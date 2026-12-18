@@ -5,6 +5,7 @@ pub mod models;
 pub mod realtime;
 pub mod reporting;
 pub mod scope;
+pub mod sms;
 pub mod sync_types;
 pub mod window;
 
