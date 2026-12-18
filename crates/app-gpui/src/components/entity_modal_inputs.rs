@@ -1,5 +1,6 @@
 //! Reusable editable input entities for entity creation/update modals
-//! (AddWallet, AddProject, AllocateProject, AddLoan, RepayLoan, AddPlan, AllocatePlan, InviteMember).
+//! (AddWallet, AddProject, AllocateProject, AddLoan, RepayLoan, AddPlan, AllocatePlan,
+//! InviteMember, AddRecurring, EditRecurring, PayRecurring).
 
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::{AppContext, Context, Entity, Subscription, Window};
@@ -39,13 +40,14 @@ pub struct EntityModalInputs {
     pub task_hour: Entity<InputState>,
     pub task_minute: Entity<InputState>,
     pub invite_phone: Entity<InputState>,
+    pub recurring_recipient_name: Entity<InputState>,
+    pub recurring_recipient_wallet: Entity<InputState>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl EntityModalInputs {
     pub fn new(locale: Locale, window: &mut Window, cx: &mut Context<RootView>) -> Self {
-        // Omit static placeholders on `primary` and `secondary` because they are paired with
-        // `FloatingInput`, whose spring-animated label acts as the resting prompt.
+        // Omit static placeholders on FloatingInput-paired inputs; FloatingInput renders the label.
         let primary = cx.new(|cx| InputState::new(window, cx));
         let secondary = cx.new(|cx| InputState::new(window, cx));
         let description = cx.new(|cx| TextareaState::new(window, cx).auto_grow(2, 5));
@@ -56,6 +58,8 @@ impl EntityModalInputs {
         let task_minute = cx.new(|cx| minute_ascii_state(minute_ph, window, cx));
         let phone_ph = umuryango_i18n::t(locale, "onboarding.phone_placeholder");
         let invite_phone = cx.new(|cx| phone_input_state(phone_ph, window, cx));
+        let recurring_recipient_name = cx.new(|cx| InputState::new(window, cx));
+        let recurring_recipient_wallet = cx.new(|cx| InputState::new(window, cx));
 
         let subscriptions = vec![
             cx.subscribe(
@@ -145,6 +149,28 @@ impl EntityModalInputs {
                     InputEvent::Focus | InputEvent::Blur => cx.notify(),
                 },
             ),
+            cx.subscribe(
+                &recurring_recipient_name,
+                |this, input, event: &InputEvent, cx| match event {
+                    InputEvent::Change => {
+                        this.state.entity_form.recurring_recipient_name =
+                            input.read(cx).value().to_string();
+                    }
+                    InputEvent::PressEnter { .. } => this.submit_entity_modal(cx),
+                    InputEvent::Focus | InputEvent::Blur => cx.notify(),
+                },
+            ),
+            cx.subscribe(
+                &recurring_recipient_wallet,
+                |this, input, event: &InputEvent, cx| match event {
+                    InputEvent::Change => {
+                        this.state.entity_form.recurring_recipient_wallet_name =
+                            input.read(cx).value().to_string();
+                    }
+                    InputEvent::PressEnter { .. } => this.submit_entity_modal(cx),
+                    InputEvent::Focus | InputEvent::Blur => cx.notify(),
+                },
+            ),
         ];
 
         Self {
@@ -155,6 +181,8 @@ impl EntityModalInputs {
             task_hour,
             task_minute,
             invite_phone,
+            recurring_recipient_name,
+            recurring_recipient_wallet,
             _subscriptions: subscriptions,
         }
     }
@@ -173,6 +201,10 @@ impl EntityModalInputs {
         self.task_minute
             .update(cx, |input, cx| input.set_value("", window, cx));
         self.invite_phone
+            .update(cx, |input, cx| input.set_value("", window, cx));
+        self.recurring_recipient_name
+            .update(cx, |input, cx| input.set_value("", window, cx));
+        self.recurring_recipient_wallet
             .update(cx, |input, cx| input.set_value("", window, cx));
     }
 }

@@ -207,6 +207,35 @@ impl Navbar {
             .font_family(theme.font_family);
 
         if state.current_screen == Screen::Transactions {
+            if let Some(rule_id) = state.selected_recurring_rule_id {
+                let rule_title = state
+                    .recurring_rules
+                    .iter()
+                    .find(|r| r.id == rule_id)
+                    .map(|r| r.title.clone())
+                    .unwrap_or_else(|| t(loc, "money_page.recurring_detail_title"));
+                return bar
+                    .child(render_mobile_back_button(
+                        "navbar-recurring-detail-back-btn",
+                        rule_title,
+                        theme,
+                        cx.listener(|this, _, _, cx| {
+                            this.close_recurring_detail(cx);
+                        }),
+                    ))
+                    .child(
+                        Button::new("navbar-recurring-edit-btn")
+                            .variant(ButtonVariant::Outline)
+                            .size(ButtonSize::Sm)
+                            .label(t(loc, "money_page.recurring_edit_btn"))
+                            .theme(theme)
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.open_edit_recurring_modal(rule_id, window, cx);
+                            })),
+                    )
+                    .into_any_element();
+            }
+
             return bar
                 .child(render_mobile_back_button(
                     "navbar-money-back-btn",

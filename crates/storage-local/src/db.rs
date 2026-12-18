@@ -205,11 +205,41 @@ impl LocalDatabase {
                 next_due_date TEXT NOT NULL,
                 wallet_id TEXT,
                 category TEXT NOT NULL,
+                recipient_member_id TEXT,
+                recipient_name TEXT,
+                recipient_wallet_id TEXT,
+                recipient_wallet_name TEXT,
                 is_active INTEGER NOT NULL DEFAULT 1,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_recurring_rules_scope ON recurring_rules(scope_type, family_id, user_id);
+
+            -- Recurring Payment Execution History (Early / On-Time / Late tracking)
+            CREATE TABLE IF NOT EXISTS recurring_payments (
+                id TEXT PRIMARY KEY,
+                recurring_rule_id TEXT NOT NULL,
+                scope_type TEXT NOT NULL,
+                family_id TEXT,
+                user_id TEXT,
+                transaction_id TEXT,
+                tx_type TEXT NOT NULL,
+                amount TEXT NOT NULL,
+                scheduled_due_date TEXT NOT NULL,
+                paid_date TEXT NOT NULL,
+                wallet_id TEXT,
+                wallet_name TEXT,
+                recipient_member_id TEXT,
+                recipient_name TEXT,
+                recipient_wallet_id TEXT,
+                recipient_wallet_name TEXT,
+                note TEXT,
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_recurring_payments_rule
+                ON recurring_payments(recurring_rule_id, paid_date DESC, created_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_recurring_payments_scope
+                ON recurring_payments(scope_type, family_id, user_id);
 
             -- Cached Remote Avatars & Images (for seamless offline rendering)
             CREATE TABLE IF NOT EXISTS cached_images (
@@ -373,6 +403,20 @@ impl LocalDatabase {
             let _ = self
                 .conn
                 .execute("ALTER TABLE projects ADD COLUMN target_time TEXT", []);
+        }
+
+        // Safe upgrade for existing local SQLite databases created prior to recipient metadata on recurring_rules
+        for col in [
+            "recipient_member_id",
+            "recipient_name",
+            "recipient_wallet_id",
+            "recipient_wallet_name",
+        ] {
+            let check_sql = format!("SELECT {col} FROM recurring_rules LIMIT 1");
+            if self.conn.prepare(&check_sql).is_err() {
+                let alter_sql = format!("ALTER TABLE recurring_rules ADD COLUMN {col} TEXT");
+                let _ = self.conn.execute(&alter_sql, []);
+            }
         }
 
         // Create scope index only after legacy projects upgrades have ensured `scope_type` & `user_id` exist.

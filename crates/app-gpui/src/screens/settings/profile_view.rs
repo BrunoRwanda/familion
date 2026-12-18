@@ -270,7 +270,12 @@ pub(super) fn render(
         );
 
     let google_btn_label = if link_pending {
-        t(loc, "auth.google_auth_opening")
+        let key = if cfg!(target_os = "android") {
+            "auth.google_auth_signing_in"
+        } else {
+            "auth.google_auth_opening"
+        };
+        t(loc, key)
     } else if current_email.is_some() {
         t(loc, "settings.change_google_email")
     } else {

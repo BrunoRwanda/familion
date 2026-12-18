@@ -5,12 +5,16 @@ use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use umuryango_core_domain::models::{
-    FamilyRole, LoanDirection, LoanStatus, ProjectStatus, RecurringFrequency, Transaction,
-    TransactionType,
+    FamilyRole, LoanDirection, LoanStatus, ProjectStatus, RecurringFrequency,
+    RecurringPaymentTiming, Transaction, TransactionType,
 };
 use umuryango_i18n::{Locale, t};
 use uuid::Uuid;
 
+use super::recurring_metrics::{
+    RecurringRuleStatus, format_recipient_summary, format_rule_status_label, rule_status,
+};
+use crate::actions_recurring::format_timing_text;
 use crate::components::dashboard::{
     BalanceHeroData, CategorySpendingItem, GoalProgressItem, GoalTarget, RecentTxItem,
     WalletStripItem, WeeklyCashflowBar,
@@ -62,6 +66,12 @@ pub struct RecurringItem {
     pub amount_text: String,
     pub tx_type: TransactionType,
     pub is_active: bool,
+    pub status: RecurringRuleStatus,
+    pub status_badge: String,
+    pub recipient_summary: Option<String>,
+    pub payments_count: usize,
+    pub last_timing: Option<RecurringPaymentTiming>,
+    pub last_timing_badge: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -162,7 +172,7 @@ impl MoneyPageSnapshot {
         let cashflow_rows = build_cashflow_rows(&period_txs, state);
         let commit_loans = build_commit_loans(state, is_family, locale);
         let commit_handovers = build_commit_handovers(&period_txs, state);
-        let recurring_items = build_recurring_items(state, locale);
+        let recurring_items = build_recurring_items(state, now, locale);
 
         Self {
             is_family,
@@ -623,7 +633,12 @@ fn build_commit_handovers(period_txs: &[&Transaction], state: &AppState) -> Vec<
         .collect()
 }
 
-fn build_recurring_items(state: &AppState, locale: Locale) -> Vec<RecurringItem> {
+fn build_recurring_items(
+    state: &AppState,
+    now: DateTime<Utc>,
+    locale: Locale,
+) -> Vec<RecurringItem> {
+    let today = now.date_naive();
     let query = state.money_recurring_search.trim().to_lowercase();
     let mut rules: Vec<_> = state
         .recurring_rules
@@ -659,14 +674,59 @@ fn build_recurring_items(state: &AppState, locale: Locale) -> Vec<RecurringItem>
                 .unwrap_or_else(|| t(locale, "wallets.unassigned_custodian"));
             let subtitle = format!("{freq_label} · {next_str} · {wallet_label}");
 
+            let recipient_person = rule
+                .recipient_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(ToOwned::to_owned)
+                .or_else(|| {
+                    rule.recipient_member_id
+                        .and_then(|uid| state.actor_name(uid))
+                });
+            let recipient_wallet = rule
+                .recipient_wallet_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(ToOwned::to_owned)
+                .or_else(|| rule.recipient_wallet_id.map(|wid| state.wallet_name(wid)));
+            let recipient_summary = if rule.tx_type == TransactionType::Expense {
+                format_recipient_summary(recipient_person.as_deref(), recipient_wallet.as_deref())
+            } else {
+                None
+            };
+
             if !query.is_empty() {
                 let matched = rule.title.to_lowercase().contains(&query)
                     || rule.category.to_lowercase().contains(&query)
-                    || subtitle.to_lowercase().contains(&query);
+                    || subtitle.to_lowercase().contains(&query)
+                    || recipient_summary
+                        .as_deref()
+                        .is_some_and(|r| r.to_lowercase().contains(&query));
                 if !matched {
                     return None;
                 }
             }
+
+            let status = rule_status(rule.is_active, rule.next_due_date, today);
+            let status_badge = format_rule_status_label(locale, status);
+
+            let matching_payments: Vec<_> = state
+                .recurring_payments
+                .iter()
+                .filter(|p| p.recurring_rule_id == rule.id)
+                .collect();
+            let payments_count = matching_payments.len();
+            let last_timing = matching_payments
+                .into_iter()
+                .max_by(|a, b| {
+                    a.paid_date
+                        .cmp(&b.paid_date)
+                        .then_with(|| a.created_at.cmp(&b.created_at))
+                })
+                .map(|p| p.timing());
+            let last_timing_badge = last_timing.map(|timing| format_timing_text(locale, timing));
 
             let prefix = match rule.tx_type {
                 TransactionType::Income => "+ ",
@@ -682,6 +742,12 @@ fn build_recurring_items(state: &AppState, locale: Locale) -> Vec<RecurringItem>
                 amount_text,
                 tx_type: rule.tx_type,
                 is_active: rule.is_active,
+                status,
+                status_badge,
+                recipient_summary,
+                payments_count,
+                last_timing,
+                last_timing_badge,
             })
         })
         .collect()
@@ -852,6 +918,10 @@ mod tests {
             amount: Decimal::from(80_000),
             category: "Salary".to_string(),
             wallet_id: Some(wid),
+            recipient_member_id: None,
+            recipient_name: None,
+            recipient_wallet_id: None,
+            recipient_wallet_name: None,
             frequency: RecurringFrequency::Monthly,
             next_due_date: now.date_naive(),
             is_active: true,
@@ -878,6 +948,10 @@ mod tests {
         assert_eq!(snap.commit_loans[0].direction_label, "Owed to Me");
         assert_eq!(snap.recurring_items.len(), 1);
         assert_eq!(snap.recurring_items[0].amount_text, "+ 80,000 RWF");
+        assert_eq!(
+            snap.recurring_items[0].status,
+            RecurringRuleStatus::DueToday
+        );
         assert_eq!(snap.savings_goals.len(), 1);
     }
 }

@@ -1,5 +1,5 @@
 //! Shared modal overlay for creating/updating wallets, projects, loans,
-//! future plans, recurring schedules, and family invitations.
+//! future plans, recurring schedules, recurring payments, and family invitations.
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -19,6 +19,7 @@ use crate::components::entity_modal_inputs::EntityModalInputs;
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::components::project_form::ProjectForm;
 use crate::components::recurring_form::RecurringForm;
+use crate::components::recurring_pay_form::RecurringPayForm;
 use crate::components::wallet_form::WalletForm;
 use crate::screens::dashboard::formatters::format_grouped_i128;
 use crate::state::{ActiveModal, AppState};
@@ -82,6 +83,22 @@ impl EntityModalDialog {
                 umuryango_i18n::t(locale, "money_page.new_recurring_title"),
                 AppIcon::SyncPending,
             ),
+            ActiveModal::EditRecurring { .. } => (
+                umuryango_i18n::t(locale, "money_page.edit_recurring_title"),
+                AppIcon::SyncPending,
+            ),
+            ActiveModal::PayRecurring { .. } => (
+                umuryango_i18n::t(locale, "money_page.recurring_pay_modal_title"),
+                AppIcon::Check,
+            ),
+        };
+
+        let submit_label = if state.is_busy {
+            umuryango_i18n::t(locale, "common.loading")
+        } else if matches!(modal, ActiveModal::PayRecurring { .. }) {
+            umuryango_i18n::t(locale, "money_page.recurring_record_payment_btn")
+        } else {
+            umuryango_i18n::t(locale, "common.save")
         };
 
         let view_for_close = cx.entity().clone();
@@ -148,11 +165,7 @@ impl EntityModalDialog {
                                     Button::new("entity-modal-submit-btn")
                                         .icon_start(AppIcon::Check)
                                         .loading(state.is_busy)
-                                        .label(if state.is_busy {
-                                            umuryango_i18n::t(locale, "common.loading")
-                                        } else {
-                                            umuryango_i18n::t(locale, "common.save")
-                                        })
+                                        .label(submit_label)
                                         .flex_1()
                                         .theme(theme)
                                         .on_click(cx.listener(|this, _, _, cx| {
@@ -309,7 +322,17 @@ impl EntityModalDialog {
             }
             ActiveModal::AddRecurring => {
                 container = container.child(RecurringForm::render_fields(
-                    state, inputs, locale, theme, cx,
+                    false, state, inputs, locale, theme, cx,
+                ));
+            }
+            ActiveModal::EditRecurring { .. } => {
+                container = container.child(RecurringForm::render_fields(
+                    true, state, inputs, locale, theme, cx,
+                ));
+            }
+            ActiveModal::PayRecurring { rule_id } => {
+                container = container.child(RecurringPayForm::render_fields(
+                    *rule_id, state, inputs, locale, theme, cx,
                 ));
             }
         }

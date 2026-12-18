@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use umuryango_core_domain::models::{
@@ -322,6 +322,12 @@ pub enum ActiveModal {
     },
     InviteMember,
     AddRecurring,
+    EditRecurring {
+        rule_id: Uuid,
+    },
+    PayRecurring {
+        rule_id: Uuid,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -352,6 +358,14 @@ pub struct EntityFormState {
     pub recurring_yearly_month: u32,
     pub recurring_yearly_day: u32,
     pub recurring_date_picker_open: bool,
+    pub recurring_next_due_override: Option<NaiveDate>,
+    pub recurring_recipient_member_id: Option<Uuid>,
+    pub recurring_recipient_name: String,
+    pub recurring_recipient_wallet_id: Option<Uuid>,
+    pub recurring_recipient_wallet_name: String,
+    pub recurring_pay_date: NaiveDate,
+    pub recurring_pay_date_picker_open: bool,
+    pub recurring_pay_wallet_id: Option<Uuid>,
 }
 
 impl Default for EntityFormState {
@@ -383,6 +397,14 @@ impl Default for EntityFormState {
             recurring_yearly_month: 1,
             recurring_yearly_day: 1,
             recurring_date_picker_open: false,
+            recurring_next_due_override: None,
+            recurring_recipient_member_id: None,
+            recurring_recipient_name: String::new(),
+            recurring_recipient_wallet_id: None,
+            recurring_recipient_wallet_name: String::new(),
+            recurring_pay_date: Utc::now().date_naive(),
+            recurring_pay_date_picker_open: false,
+            recurring_pay_wallet_id: None,
         }
     }
 }

@@ -13,6 +13,8 @@ use umuryango_core_domain::models::{FamilyRole, UpdateProfileRequest};
 use uuid::Uuid;
 
 use crate::RootView;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::actions_auth_oauth::open_oauth_browser_url;
 use crate::actions_auth_oauth::{
     normalize_registration_gender, normalize_rw_phone_input, validate_birth_date,
 };
@@ -430,12 +432,96 @@ impl RootView {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
+    fn spawn_google_browser_link_poll(
+        &mut self,
+        state_token: String,
+        locale: umuryango_i18n::Locale,
+        cx: &mut Context<Self>,
+    ) {
+        let api = self.api.clone();
+        cx.spawn(async move |this, cx| {
+            for _ in 0..150 {
+                cx.background_executor()
+                    .timer(Duration::from_millis(1200))
+                    .await;
+                let still_pending = this
+                    .update(cx, |this, _| {
+                        this.state.settings_profile_google_link_pending
+                    })
+                    .unwrap_or(false);
+                if !still_pending {
+                    return;
+                }
+                let client = api.client.clone();
+                let tok = state_token.clone();
+                let poll_res = api
+                    .run(async move { client.poll_google_auth(&tok).await })
+                    .await;
+                match poll_res {
+                    Ok(poll) if poll.status == "linked" => {
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.settings_profile_google_link_pending = false;
+                            if let Some(user) = poll.linked_user {
+                                this.apply_updated_user_profile(user);
+                            }
+                            this.state.set_toast(
+                                umuryango_i18n::t(locale, "settings.google_link_success"),
+                                false,
+                            );
+                            cx.notify();
+                        });
+                        return;
+                    }
+                    Ok(poll) if poll.status == "failed" => {
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.settings_profile_google_link_pending = false;
+                            this.state.set_toast(
+                                poll.error.unwrap_or_else(|| {
+                                    umuryango_i18n::t(locale, "auth.google_auth_failed")
+                                }),
+                                true,
+                            );
+                            cx.notify();
+                        });
+                        return;
+                    }
+                    Ok(_) => continue,
+                    Err(err) => {
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.settings_profile_google_link_pending = false;
+                            this.state.set_toast(err.user_message(locale), true);
+                            cx.notify();
+                        });
+                        return;
+                    }
+                }
+            }
+            let _ = this.update(cx, |this, cx| {
+                this.state.settings_profile_google_link_pending = false;
+                this.state.set_toast(
+                    umuryango_i18n::t(locale, "auth.google_auth_cancelled"),
+                    true,
+                );
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     pub fn start_google_email_link(&mut self, cx: &mut Context<Self>) {
         if self.state.is_busy || self.state.settings_profile_google_link_pending {
             return;
         }
         let locale = self.state.locale;
-        #[cfg(not(target_arch = "wasm32"))]
+
+        #[cfg(target_os = "android")]
+        {
+            self.start_google_email_link_android(locale, cx);
+            return;
+        }
+
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         {
             self.state.settings_profile_google_link_pending = true;
             cx.notify();
@@ -449,23 +535,21 @@ impl RootView {
 
             cx.spawn(async move |this, cx| {
                 let start_res = start_fut.await;
-                let state_token = match start_res {
-                    Ok(start) => {
-                        let ok = this.update(cx, |this, cx| {
-                            cx.open_url(&start.auth_url);
-                            this.state.set_toast(
-                                umuryango_i18n::t(locale, "settings.google_link_opening"),
-                                false,
-                            );
-                            cx.notify();
-                        });
-                        if ok.is_err() {
-                            return;
+                let _ = this.update(cx, |this, cx| {
+                    match start_res {
+                        Ok(start) => {
+                            if let Err(err) = open_oauth_browser_url(&start.auth_url, cx) {
+                                this.state.settings_profile_google_link_pending = false;
+                                this.state.set_toast(err, true);
+                            } else {
+                                this.state.set_toast(
+                                    umuryango_i18n::t(locale, "settings.google_link_opening"),
+                                    false,
+                                );
+                                this.spawn_google_browser_link_poll(start.state, locale, cx);
+                            }
                         }
-                        start.state
-                    }
-                    Err(err) => {
-                        let _ = this.update(cx, |this, cx| {
+                        Err(err) => {
                             this.state.settings_profile_google_link_pending = false;
                             let msg = match &err {
                                 umuryango_api_client::ApiClientError::ServerError {
@@ -475,74 +559,8 @@ impl RootView {
                                 _ => err.user_message(locale),
                             };
                             this.state.set_toast(msg, true);
-                            cx.notify();
-                        });
-                        return;
-                    }
-                };
-
-                for _ in 0..150 {
-                    cx.background_executor()
-                        .timer(Duration::from_millis(1200))
-                        .await;
-                    let still_pending = this
-                        .update(cx, |this, _| {
-                            this.state.settings_profile_google_link_pending
-                        })
-                        .unwrap_or(false);
-                    if !still_pending {
-                        return;
-                    }
-                    let client = api.client.clone();
-                    let tok = state_token.clone();
-                    let poll_res = api
-                        .run(async move { client.poll_google_auth(&tok).await })
-                        .await;
-                    match poll_res {
-                        Ok(poll) if poll.status == "linked" => {
-                            let _ = this.update(cx, |this, cx| {
-                                this.state.settings_profile_google_link_pending = false;
-                                if let Some(user) = poll.linked_user {
-                                    this.apply_updated_user_profile(user);
-                                }
-                                this.state.set_toast(
-                                    umuryango_i18n::t(locale, "settings.google_link_success"),
-                                    false,
-                                );
-                                cx.notify();
-                            });
-                            return;
-                        }
-                        Ok(poll) if poll.status == "failed" => {
-                            let _ = this.update(cx, |this, cx| {
-                                this.state.settings_profile_google_link_pending = false;
-                                this.state.set_toast(
-                                    poll.error.unwrap_or_else(|| {
-                                        umuryango_i18n::t(locale, "auth.google_auth_failed")
-                                    }),
-                                    true,
-                                );
-                                cx.notify();
-                            });
-                            return;
-                        }
-                        Ok(_) => continue,
-                        Err(err) => {
-                            let _ = this.update(cx, |this, cx| {
-                                this.state.settings_profile_google_link_pending = false;
-                                this.state.set_toast(err.user_message(locale), true);
-                                cx.notify();
-                            });
-                            return;
                         }
                     }
-                }
-                let _ = this.update(cx, |this, cx| {
-                    this.state.settings_profile_google_link_pending = false;
-                    this.state.set_toast(
-                        umuryango_i18n::t(locale, "auth.google_auth_cancelled"),
-                        true,
-                    );
                     cx.notify();
                 });
             })
@@ -554,6 +572,212 @@ impl RootView {
                 .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
             cx.notify();
         }
+    }
+
+    #[cfg(target_os = "android")]
+    fn start_google_email_link_android(
+        &mut self,
+        locale: umuryango_i18n::Locale,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::actions_auth_oauth::{
+            can_use_browser_oauth_fallback, should_fallback_android_google_to_browser,
+        };
+        use crate::auth_android::{
+            AndroidGoogleAuthOutcome, outcome_error_message_key, resolve_web_client_id,
+            sign_in_with_google,
+        };
+
+        self.state.settings_profile_google_link_pending = true;
+        self.state.set_toast(
+            umuryango_i18n::t(locale, "auth.google_auth_signing_in"),
+            false,
+        );
+        cx.notify();
+
+        let api = self.api.clone();
+        let api_base_url = api.base_url();
+        let compile_time_client_id = resolve_web_client_id(None);
+
+        cx.spawn(async move |this, cx| {
+            let web_client_id = match compile_time_client_id {
+                Some(id) => Some(id),
+                None => {
+                    let client = api.client.clone();
+                    let cfg_res = api
+                        .run(async move {
+                            client.set_locale(locale).await;
+                            client.get_google_mobile_config().await
+                        })
+                        .await;
+                    match cfg_res {
+                        Ok(cfg) if !cfg.web_client_id.trim().is_empty() => {
+                            Some(cfg.web_client_id)
+                        }
+                        Ok(_) => None,
+                        Err(umuryango_api_client::ApiClientError::ServerError {
+                            status: 409,
+                            ..
+                        }) => {
+                            let _ = this.update(cx, |this, cx| {
+                                this.state.settings_profile_google_link_pending = false;
+                                this.state.set_toast(
+                                    umuryango_i18n::t(locale, "auth.google_auth_not_configured"),
+                                    true,
+                                );
+                                cx.notify();
+                            });
+                            return;
+                        }
+                        Err(err) => {
+                            tracing::warn!(
+                                error = %err.user_message(locale),
+                                "Failed to fetch mobile Google config for linking; trying browser fallback"
+                            );
+                            None
+                        }
+                    }
+                }
+            };
+
+            let fallback_key = if let Some(ref client_id) = web_client_id {
+                let outcome = sign_in_with_google(client_id).await;
+                match outcome {
+                    AndroidGoogleAuthOutcome::Success { id_token } => {
+                        let client = api.client.clone();
+                        let link_res = api
+                            .run(async move {
+                                client.set_locale(locale).await;
+                                client.google_mobile_link(&id_token, Some(locale)).await
+                            })
+                            .await;
+
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.settings_profile_google_link_pending = false;
+                            match link_res {
+                                Ok(user) => {
+                                    this.apply_updated_user_profile(user);
+                                    this.state.set_toast(
+                                        umuryango_i18n::t(locale, "settings.google_link_success"),
+                                        false,
+                                    );
+                                }
+                                Err(err) => {
+                                    if err.is_unauthorized()
+                                        && !matches!(
+                                            err,
+                                            umuryango_api_client::ApiClientError::ServerError { .. }
+                                        )
+                                    {
+                                        this.handle_session_expired(cx);
+                                        return;
+                                    }
+                                    let msg = match &err {
+                                        umuryango_api_client::ApiClientError::ServerError {
+                                            status: 401,
+                                            message,
+                                        } if message.trim().is_empty() => umuryango_i18n::t(
+                                            locale,
+                                            "auth.google_auth_invalid_token",
+                                        ),
+                                        _ => err.user_message(locale),
+                                    };
+                                    this.state.set_toast(msg, true);
+                                }
+                            }
+                            cx.notify();
+                        });
+                        return;
+                    }
+                    AndroidGoogleAuthOutcome::Cancelled => {
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.settings_profile_google_link_pending = false;
+                            this.state.set_toast(
+                                umuryango_i18n::t(locale, "auth.google_auth_cancelled_native"),
+                                false,
+                            );
+                            cx.notify();
+                        });
+                        return;
+                    }
+                    other => {
+                        if !should_fallback_android_google_to_browser(&other) {
+                            let _ = this.update(cx, |this, cx| {
+                                this.state.settings_profile_google_link_pending = false;
+                                cx.notify();
+                            });
+                            return;
+                        }
+                        tracing::warn!(
+                            outcome = ?other,
+                            "Android Credential Manager Google link unavailable; trying browser OAuth fallback"
+                        );
+                        outcome_error_message_key(&other).unwrap_or("auth.google_auth_failed")
+                    }
+                }
+            } else {
+                "auth.google_auth_not_configured"
+            };
+
+            let client = api.client.clone();
+            let start_res = api
+                .run(async move {
+                    client.set_locale(locale).await;
+                    client.start_google_link(Some(locale)).await
+                })
+                .await;
+
+            let _ = this.update(cx, |this, cx| {
+                match start_res {
+                    Ok(start) if can_use_browser_oauth_fallback(&api_base_url, &start.auth_url) => {
+                        if open_oauth_browser_url(&start.auth_url, cx).is_ok() {
+                            this.state.set_toast(
+                                umuryango_i18n::t(locale, "settings.google_link_opening"),
+                                false,
+                            );
+                            this.spawn_google_browser_link_poll(start.state, locale, cx);
+                        } else {
+                            this.state.settings_profile_google_link_pending = false;
+                            this.state
+                                .set_toast(umuryango_i18n::t(locale, fallback_key), true);
+                        }
+                    }
+                    Ok(_) => {
+                        this.state.settings_profile_google_link_pending = false;
+                        this.state
+                            .set_toast(umuryango_i18n::t(locale, fallback_key), true);
+                    }
+                    Err(umuryango_api_client::ApiClientError::ServerError {
+                        status: 409,
+                        ..
+                    }) => {
+                        this.state.settings_profile_google_link_pending = false;
+                        this.state.set_toast(
+                            umuryango_i18n::t(
+                                locale,
+                                if web_client_id.is_some() {
+                                    fallback_key
+                                } else {
+                                    "auth.google_auth_not_configured"
+                                },
+                            ),
+                            true,
+                        );
+                    }
+                    Err(err) => {
+                        this.state.settings_profile_google_link_pending = false;
+                        let msg = if web_client_id.is_some() {
+                            umuryango_i18n::t(locale, fallback_key)
+                        } else {
+                            err.user_message(locale)
+                        };
+                        this.state.set_toast(msg, true);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     pub fn toggle_theme(&mut self, cx: &mut Context<Self>) {
@@ -610,7 +834,7 @@ mod tests {
 
         let today = NaiveDate::from_ymd_opt(2026, 6, 15).unwrap();
         assert_eq!(
-            validate_birth_date(Some(10), None, Some(1998), today),
+            validate_birth_date(None, Some(5), Some(2000), today),
             Err("auth.dob_required")
         );
         assert_eq!(

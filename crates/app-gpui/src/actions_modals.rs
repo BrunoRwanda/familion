@@ -7,9 +7,7 @@ use gpui_kit::{Context, Window};
 use rust_decimal::Decimal;
 #[cfg(not(target_arch = "wasm32"))]
 use umuryango_core_domain::SyncStatus;
-use umuryango_core_domain::models::{
-    CategoryKind, FamilyRole, ProjectItemKind, RecurringRule, TransactionType,
-};
+use umuryango_core_domain::models::{CategoryKind, FamilyRole, ProjectItemKind};
 #[cfg(not(target_arch = "wasm32"))]
 use umuryango_core_domain::models::{FuturePlan, Loan, LoanStatus, Wallet};
 use uuid::Uuid;
@@ -18,7 +16,6 @@ use crate::RootView;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::actions_auth_oauth::normalize_rw_phone_input;
 use crate::components::quick_entry::QuickEntryDialog;
-use crate::components::recurring_form::compute_recurring_next_due_date;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::db_facade::CacheRepository;
 use crate::state::{
@@ -38,6 +35,15 @@ impl RootView {
             cx.notify();
             return;
         }
+        if let ActiveModal::EditRecurring { rule_id } = modal {
+            self.open_edit_recurring_modal(rule_id, window, cx);
+            return;
+        }
+        if let ActiveModal::PayRecurring { rule_id } = modal {
+            self.open_pay_recurring_modal(rule_id, window, cx);
+            return;
+        }
+
         let default_custodian = if !self.state.user_id.is_nil() {
             Some(self.state.user_id)
         } else {
@@ -83,6 +89,7 @@ impl RootView {
         self.state.active_modal = None;
         self.state.entity_form.project_date_picker_open = false;
         self.state.entity_form.recurring_date_picker_open = false;
+        self.state.entity_form.recurring_pay_date_picker_open = false;
         cx.notify();
     }
 
@@ -104,6 +111,8 @@ impl RootView {
             || self.state.current_screen == Screen::Terms
             || self.state.current_screen == Screen::Notifications
             || self.state.current_screen == Screen::Settings
+            || (self.state.current_screen == Screen::Transactions
+                && self.state.selected_recurring_rule_id.is_some())
             || (self.state.current_screen == Screen::Auth
                 && self.state.auth_view_mode != AuthViewMode::Welcome)
             || (self.state.current_screen == Screen::Onboarding
@@ -169,6 +178,9 @@ impl RootView {
             }
             Screen::Members if self.state.selected_member_id.is_some() => {
                 self.close_member_detail(cx);
+            }
+            Screen::Transactions if self.state.selected_recurring_rule_id.is_some() => {
+                self.close_recurring_detail(cx);
             }
             Screen::Settings => self.settings_go_back(cx),
             Screen::Auth if self.state.auth_view_mode != AuthViewMode::Welcome => {
@@ -260,69 +272,15 @@ impl RootView {
                 return;
             }
             ActiveModal::AddRecurring => {
-                if primary.is_empty() {
-                    self.state.set_toast(
-                        umuryango_i18n::t(locale, "money_page.recurring_title_required"),
-                        true,
-                    );
-                    cx.notify();
-                    return;
-                }
-                let Ok(amount) = parse_positive_amount(&form.amount_text) else {
-                    self.state
-                        .set_toast(umuryango_i18n::t(locale, "errors.invalid_amount"), true);
-                    cx.notify();
-                    return;
-                };
-                let wallet_id = form
-                    .recurring_wallet_id
-                    .filter(|id| self.state.wallets.iter().any(|w| w.id == *id))
-                    .or_else(|| self.state.active_wallets().first().map(|w| w.id))
-                    .or_else(|| self.state.wallets.first().map(|w| w.id));
-                let category = opt_non_empty(&form.recurring_category).unwrap_or_else(|| {
-                    if form.recurring_tx_type == TransactionType::Income {
-                        "Salary".to_string()
-                    } else {
-                        "General".to_string()
-                    }
-                });
-                let now = Utc::now();
-                let next_due_date = compute_recurring_next_due_date(
-                    now.date_naive(),
-                    form.recurring_frequency,
-                    form.recurring_weekday,
-                    form.recurring_month_day,
-                    form.recurring_yearly_month,
-                    form.recurring_yearly_day,
-                );
-                let rule = RecurringRule {
-                    id: Uuid::new_v4(),
-                    scope,
-                    tx_type: form.recurring_tx_type,
-                    title: primary,
-                    amount,
-                    category,
-                    wallet_id,
-                    frequency: form.recurring_frequency,
-                    next_due_date,
-                    is_active: true,
-                    created_at: now,
-                    updated_at: now,
-                };
-                #[cfg(not(target_arch = "wasm32"))]
-                if let Some(db_lock) = self.db.as_ref().and_then(|d| d.lock().ok()) {
-                    let repo = crate::db_facade::RecurringRepository::new(&db_lock);
-                    let _ = repo.save_recurring_rule(&rule);
-                }
-                self.state.recurring_rules.insert(0, rule);
-                self.sync_android_local_reminders();
-                self.state.active_modal = None;
-                self.state.entity_form.recurring_date_picker_open = false;
-                self.state.set_toast(
-                    umuryango_i18n::t(locale, "money_page.recurring_created_toast"),
-                    false,
-                );
-                cx.notify();
+                self.submit_save_recurring_modal(None, cx);
+                return;
+            }
+            ActiveModal::EditRecurring { rule_id } => {
+                self.submit_save_recurring_modal(Some(rule_id), cx);
+                return;
+            }
+            ActiveModal::PayRecurring { rule_id } => {
+                self.submit_pay_recurring_modal(rule_id, cx);
                 return;
             }
             _ => {}
@@ -706,7 +664,9 @@ impl RootView {
             }
             ActiveModal::AddProject
             | ActiveModal::AllocateProject { .. }
-            | ActiveModal::AddRecurring => {
+            | ActiveModal::AddRecurring
+            | ActiveModal::EditRecurring { .. }
+            | ActiveModal::PayRecurring { .. } => {
                 unreachable!("handled above")
             }
         }
