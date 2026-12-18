@@ -227,6 +227,7 @@ This document tracks completed milestones, in-progress tasks, and upcoming roadm
 | **2026-12-18** | `60cd2d3` | `feat(installer): add Windows desktop installer and build pipeline` | `cargo check --workspace`, `cargo test -p umuryango-app` (160 passed), `.\installer\build.ps1 -Portable` verified `familion.exe` PE `VersionInfo`, `familion-0.1.3-windows-setup.exe` (`12.68 MB`), and `familion-0.1.3-windows-portable.zip` (`15.87 MB`), `web/` untouched |
 | **2026-12-18** | `63ec4b5` | `feat(core-domain): add MTN MoMo and Zigama SMS parsers with real fixtures` | `cargo check --workspace`, `cargo test -p umuryango-core-domain sms` (13 passed: 12 real fixtures + negative cases), `web/` untouched |
 | **2026-12-18** | `ed761ba` | `feat(core-domain): add generic SMS parser and own-wallet transfer linking` | `cargo check --workspace`, `cargo test -p umuryango-core-domain sms` (17 passed: 12 fixtures, 2 linking, duplicate skip, generic en/rw, negatives), `web/` untouched |
+| **2026-12-18** | `131b609` | `feat(storage-local): add sms_captures inbox repository` | `cargo check --workspace`, `cargo test -p umuryango-storage-local sms_capture` (2 passed: lifecycle/no-resurrection, config roundtrip), `web/` untouched |
 
 ---
 

@@ -52,6 +52,7 @@ pub struct QuickEntryForm {
     pub authorized_by: Option<Uuid>,
     pub paid_to: String,
     pub receipt_url: String,
+    pub sms_fingerprint: Option<String>,
 }
 
 impl QuickEntryForm {
@@ -79,6 +80,7 @@ impl Default for QuickEntryForm {
             authorized_by: None,
             paid_to: String::new(),
             receipt_url: String::new(),
+            sms_fingerprint: None,
         }
     }
 }

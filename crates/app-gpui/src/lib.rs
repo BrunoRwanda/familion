@@ -30,6 +30,7 @@ pub mod notifications_native;
 pub mod offline_sync;
 pub mod safe_area;
 pub mod screens;
+pub mod sms_capture;
 pub mod state;
 pub mod state_persistence;
 pub mod state_types;
@@ -88,6 +89,7 @@ pub struct RootView {
     pub db: Option<Arc<Mutex<crate::db_facade::LocalDatabase>>>,
     pub api: ApiBridge,
     pub quick_entry_form: QuickEntryForm,
+    pub sms_capture: sms_capture::SmsCaptureState,
     pub auth_inputs: AuthInputs,
     pub onboarding_inputs: OnboardingInputs,
     pub navbar_inputs: NavbarInputs,
@@ -269,6 +271,7 @@ impl RootView {
             db,
             api,
             quick_entry_form: form,
+            sms_capture: sms_capture::SmsCaptureState::default(),
             auth_inputs,
             onboarding_inputs,
             navbar_inputs,
@@ -319,6 +322,8 @@ impl RootView {
                 view.verify_restored_session(token, cx);
             }
             view.apply_pending_notification_deep_link(cx);
+            view.load_sms_capture_from_db();
+            view.apply_pending_sms_launch_action(window, cx);
         }
         view.init_updater(window, cx);
         #[cfg(all(target_os = "android", feature = "native"))]

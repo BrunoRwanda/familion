@@ -57,6 +57,7 @@ impl RootView {
 
     pub fn open_quick_entry(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.quick_entry_form.editing_tx_id = None;
+        self.quick_entry_form.sms_fingerprint = None;
         self.quick_entry_form.locked_mode = false;
         let valid_src = self
             .quick_entry_form
@@ -122,6 +123,7 @@ impl RootView {
         let paid_str = tx.paid_to.clone().unwrap_or_default();
 
         self.quick_entry_form.editing_tx_id = Some(tx.id);
+        self.quick_entry_form.sms_fingerprint = None;
         self.quick_entry_form.locked_mode = true;
         self.quick_entry_form.mode = mode;
         self.quick_entry_form.source_wallet_id = Some(tx.source_wallet_id);
@@ -141,6 +143,7 @@ impl RootView {
 
     pub fn close_quick_entry(&mut self, cx: &mut Context<Self>) {
         self.quick_entry_form.editing_tx_id = None;
+        self.quick_entry_form.sms_fingerprint = None;
         self.state.show_quick_entry = false;
         cx.notify();
     }
@@ -217,12 +220,15 @@ impl RootView {
         #[cfg(not(target_arch = "wasm32"))]
         if self.state.auth_token.is_none() || self.state.sync_status == SyncStatus::Offline {
             let actor_role = self.state.active_role;
+            let tx_id = tx.id;
             let db_lock = self.db.as_ref().and_then(|d| d.lock().ok());
             match self
                 .state
                 .log_transaction_offline(tx, actor_role, db_lock.as_deref())
             {
                 Ok(()) => {
+                    drop(db_lock);
+                    self.complete_sms_capture_after_save(tx_id, cx);
                     self.state.show_quick_entry = false;
                     self.state.set_toast(
                         umuryango_i18n::t(locale, "transactions.saved_offline"),
@@ -289,7 +295,9 @@ impl RootView {
                                     w.balance = dest_bal;
                                 }
                             }
+                            let tx_id = result.transaction.id;
                             this.state.transactions.insert(0, result.transaction);
+                            this.complete_sms_capture_after_save(tx_id, cx);
                             this.state.show_quick_entry = false;
                             this.state.set_toast(
                                 umuryango_i18n::t(locale, "transactions.transaction_recorded"),
@@ -305,6 +313,7 @@ impl RootView {
                             }
                             if err.is_network_error() {
                                 this.state.sync_status = SyncStatus::Offline;
+                                let tx_id = tx.id;
                                 let db_lock = this.db.as_ref().and_then(|d| d.lock().ok());
                                 match this.state.log_transaction_offline(
                                     tx,
@@ -312,6 +321,8 @@ impl RootView {
                                     db_lock.as_deref(),
                                 ) {
                                     Ok(()) => {
+                                        drop(db_lock);
+                                        this.complete_sms_capture_after_save(tx_id, cx);
                                         this.state.show_quick_entry = false;
                                         this.state.set_toast(
                                             umuryango_i18n::t(locale, "transactions.saved_offline"),
