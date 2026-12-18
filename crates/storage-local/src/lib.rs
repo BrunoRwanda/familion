@@ -4,6 +4,7 @@ pub mod family_cache_repo;
 pub mod image_cache_repo;
 pub mod project_repo;
 pub mod recurring_repo;
+pub mod sms_capture_repo;
 pub mod sync_queue;
 pub mod sync_reconcile;
 pub mod sync_worker;
@@ -14,6 +15,7 @@ pub use family_cache_repo::FamilyCacheRepository;
 pub use image_cache_repo::{CachedImage, ImageCacheRepository};
 pub use project_repo::ProjectRepository;
 pub use recurring_repo::RecurringRepository;
+pub use sms_capture_repo::SmsCaptureRepository;
 pub use sync_queue::{QueuedMutation, SyncMutation, SyncQueueRepository, SyncStatus};
 pub use sync_worker::{FlushReport, SyncWorker, SyncWorkerHandle};
 
