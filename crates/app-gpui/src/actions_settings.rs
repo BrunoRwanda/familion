@@ -676,6 +676,7 @@ impl RootView {
                                         umuryango_api_client::ApiClientError::ServerError {
                                             status: 401,
                                             message,
+                                            ..
                                         } if message.trim().is_empty() => umuryango_i18n::t(
                                             locale,
                                             "auth.google_auth_invalid_token",

@@ -390,7 +390,7 @@ StartupWMClass=familion
 
     // Compile native Windows resource (icon and version/product metadata)
     #[cfg(target_os = "windows")]
-    {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let ico_path = manifest_dir.join("assets/icons/app.ico");
         let mut res = winres::WindowsResource::new();
         if ico_path.exists() {
