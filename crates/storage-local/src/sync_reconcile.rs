@@ -55,6 +55,18 @@ pub fn reconcile_wallet_id(
             params![&new_s, &old_s],
         )?;
         conn.execute(
+            "UPDATE recurring_rules SET recipient_wallet_id = ?1 WHERE recipient_wallet_id = ?2",
+            params![&new_s, &old_s],
+        )?;
+        conn.execute(
+            "UPDATE recurring_payments SET wallet_id = ?1 WHERE wallet_id = ?2",
+            params![&new_s, &old_s],
+        )?;
+        conn.execute(
+            "UPDATE recurring_payments SET recipient_wallet_id = ?1 WHERE recipient_wallet_id = ?2",
+            params![&new_s, &old_s],
+        )?;
+        conn.execute(
             "UPDATE wallet_custodians_cache SET wallet_id = ?1 WHERE wallet_id = ?2",
             params![&new_s, &old_s],
         )?;

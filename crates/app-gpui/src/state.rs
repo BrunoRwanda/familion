@@ -6,8 +6,8 @@ use rust_decimal::prelude::ToPrimitive;
 use umuryango_core_domain::SyncStatus;
 use umuryango_core_domain::models::{
     CategoryKind, FamilyJoinRequestView, FamilyMemberView, FamilyRelationship, FamilyRole,
-    FamilyWithRole, FuturePlan, Loan, MoneyCategory, PendingFamilyInvite, Project, RecurringRule,
-    Transaction, TransactionType, Wallet,
+    FamilyWithRole, FuturePlan, Loan, MoneyCategory, PendingFamilyInvite, Project,
+    RecurringPaymentRecord, RecurringRule, Transaction, TransactionType, Wallet,
 };
 pub use umuryango_core_domain::models::{
     CornerRadiusPreset, NotificationPreferences, ThemePreferenceMode, UserDeviceView,
@@ -140,6 +140,9 @@ pub struct AppState {
     pub transactions: Vec<Transaction>,
     pub report_transactions: Vec<Transaction>,
     pub recurring_rules: Vec<RecurringRule>,
+    pub recurring_payments: Vec<RecurringPaymentRecord>,
+    pub selected_recurring_rule_id: Option<Uuid>,
+    pub recurring_detail_return_screen: Option<Screen>,
     pub projects: Vec<Project>,
     pub loans: Vec<Loan>,
     pub future_plans: Vec<FuturePlan>,
@@ -317,6 +320,9 @@ impl Default for AppState {
             transactions: Vec::new(),
             report_transactions: Vec::new(),
             recurring_rules: Vec::new(),
+            recurring_payments: Vec::new(),
+            selected_recurring_rule_id: None,
+            recurring_detail_return_screen: None,
             projects: Vec::new(),
             loans: Vec::new(),
             future_plans: Vec::new(),
@@ -525,6 +531,9 @@ impl AppState {
         self.transactions.clear();
         self.report_transactions.clear();
         self.recurring_rules.clear();
+        self.recurring_payments.clear();
+        self.selected_recurring_rule_id = None;
+        self.recurring_detail_return_screen = None;
         self.projects.clear();
         self.loans.clear();
         self.future_plans.clear();
@@ -576,6 +585,8 @@ impl AppState {
         self.selected_member_id = None;
         self.member_detail_return_screen = None;
         self.member_detail_tx_filter = MemberTxFilter::All;
+        self.selected_recurring_rule_id = None;
+        self.recurring_detail_return_screen = None;
         self.auth_prefs_open = false;
         self.show_command_palette = false;
         self.current_screen = screen;

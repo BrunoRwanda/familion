@@ -590,6 +590,7 @@ impl RootView {
         };
 
         let screen = parse_notification_target(&target);
+        let mut selected_recurring_rule_id = None;
         if screen == Screen::Transactions
             && let Some(ref raw_id) = item_id
             && let Ok(uuid) = uuid::Uuid::parse_str(raw_id)
@@ -600,10 +601,16 @@ impl RootView {
             } else if self.state.recurring_rules.iter().any(|r| r.id == uuid) {
                 self.state.money_tab = MoneyTab::Commit;
                 self.state.commit_sub_tab = CommitSubTab::Recurring;
+                selected_recurring_rule_id = Some(uuid);
             }
         }
 
         self.select_screen(screen, cx);
+        if let Some(rule_id) = selected_recurring_rule_id {
+            self.state.selected_recurring_rule_id = Some(rule_id);
+            self.state.recurring_detail_return_screen = Some(Screen::Transactions);
+            cx.notify();
+        }
         self.refresh_active_scope(cx);
     }
 }
@@ -710,6 +717,10 @@ mod tests {
             frequency: RecurringFrequency::Monthly,
             next_due_date: future_date,
             wallet_id: None,
+            recipient_member_id: None,
+            recipient_name: None,
+            recipient_wallet_id: None,
+            recipient_wallet_name: None,
             category: "Housing".to_string(),
             is_active: true,
             created_at: now,

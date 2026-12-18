@@ -135,6 +135,9 @@ impl AppState {
         self.recurring_rules = recurring_repo
             .list_recurring_rules(&self.active_scope)
             .unwrap_or_default();
+        self.recurring_payments = recurring_repo
+            .list_recurring_payments(&self.active_scope)
+            .unwrap_or_default();
         self.loans = repo.list_loans(&self.active_scope).unwrap_or_default();
         self.future_plans = repo
             .list_future_plans(&self.active_scope)
@@ -356,6 +359,9 @@ impl AppState {
         self.transactions.clear();
         self.report_transactions.clear();
         self.recurring_rules.clear();
+        self.recurring_payments.clear();
+        self.selected_recurring_rule_id = None;
+        self.recurring_detail_return_screen = None;
         self.projects.clear();
         self.loans.clear();
         self.future_plans.clear();

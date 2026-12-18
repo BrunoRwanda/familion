@@ -1,6 +1,6 @@
 //! Welcome phone lookup, step-by-step registration navigation, and Google OAuth 2.0 actions for `RootView`.
 
-#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 
 use chrono::{Datelike, NaiveDate, Utc};
@@ -113,6 +113,105 @@ pub fn normalize_rw_phone_input(raw: &str) -> Result<String, &'static str> {
     }
 
     Err("auth.phone_invalid")
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn is_loopback_host(raw_url: &str) -> bool {
+    let trimmed = raw_url.trim();
+    let without_scheme = trimmed
+        .strip_prefix("https://")
+        .or_else(|| trimmed.strip_prefix("http://"))
+        .unwrap_or(trimmed);
+    let host_port = without_scheme
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or("")
+        .trim();
+    let host = if host_port.starts_with('[') {
+        host_port
+            .split(']')
+            .next()
+            .unwrap_or(host_port)
+            .trim_start_matches('[')
+    } else {
+        host_port.split(':').next().unwrap_or(host_port)
+    };
+    host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1"
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn percent_decode_component(raw: &str) -> String {
+    let bytes = raw.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let (Some(hi), Some(lo)) = (
+                (bytes[i + 1] as char).to_digit(16),
+                (bytes[i + 2] as char).to_digit(16),
+            )
+        {
+            out.push((hi * 16 + lo) as u8);
+            i += 3;
+            continue;
+        }
+        out.push(if bytes[i] == b'+' { b' ' } else { bytes[i] });
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn extract_query_param(url: &str, target_key: &str) -> Option<String> {
+    let (_, query) = url.split_once('?')?;
+    let query_no_frag = query.split('#').next().unwrap_or(query);
+    for pair in query_no_frag.split('&') {
+        let (key, val) = pair.split_once('=').unwrap_or((pair, ""));
+        if key == target_key {
+            return Some(percent_decode_component(val));
+        }
+    }
+    None
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn can_use_browser_oauth_fallback(api_base_url: &str, auth_url: &str) -> bool {
+    if auth_url.trim().is_empty() {
+        return false;
+    }
+    if let Some(redirect_uri) = extract_query_param(auth_url, "redirect_uri")
+        && !is_loopback_host(api_base_url)
+        && is_loopback_host(&redirect_uri)
+    {
+        return false;
+    }
+    true
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn should_fallback_android_google_to_browser(
+    outcome: &crate::auth_android::AndroidGoogleAuthOutcome,
+) -> bool {
+    matches!(
+        outcome,
+        crate::auth_android::AndroidGoogleAuthOutcome::NoAccount(_)
+            | crate::auth_android::AndroidGoogleAuthOutcome::Error(_)
+    )
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn open_oauth_browser_url(url: &str, cx: &mut Context<RootView>) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let _ = cx;
+        crate::updater::android::open_external_url(url)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        cx.open_url(url);
+        Ok(())
+    }
 }
 
 impl RootView {
@@ -309,6 +408,140 @@ impl RootView {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn spawn_google_browser_auth_poll(
+        &mut self,
+        state_token: String,
+        locale: umuryango_i18n::Locale,
+        cx: &mut Context<Self>,
+    ) {
+        let api = self.api.clone();
+        cx.spawn(async move |this, cx| {
+            for _ in 0..150 {
+                cx.background_executor()
+                    .timer(Duration::from_millis(1200))
+                    .await;
+
+                let still_pending = this
+                    .update(cx, |this, _| this.state.google_oauth_pending)
+                    .unwrap_or(false);
+                if !still_pending {
+                    return;
+                }
+
+                let client = api.client.clone();
+                let token_ref = state_token.clone();
+                let poll_res = api
+                    .run(async move { client.poll_google_auth(&token_ref).await })
+                    .await;
+
+                match poll_res {
+                    Ok(poll) if poll.status == "completed" => {
+                        if let Some(auth) = poll.auth {
+                            let _ = this.update(cx, |this, cx| {
+                                this.state.google_oauth_pending = false;
+                                this.apply_auth_response(
+                                    auth,
+                                    String::new(),
+                                    poll.is_new_account,
+                                    cx,
+                                );
+                            });
+                        } else {
+                            let _ = this.update(cx, |this, cx| {
+                                this.state.google_oauth_pending = false;
+                                this.state.set_toast(
+                                    umuryango_i18n::t(locale, "auth.google_auth_failed"),
+                                    true,
+                                );
+                                cx.notify();
+                            });
+                        }
+                        return;
+                    }
+                    Ok(poll) if poll.status == "needs_registration" || poll.needs_registration => {
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.google_oauth_pending = false;
+                            if let Some(profile) = poll.google_profile {
+                                let name = profile.full_name.trim().to_string();
+                                let avatar = profile
+                                    .avatar_url
+                                    .as_deref()
+                                    .map(str::trim)
+                                    .filter(|s| !s.is_empty())
+                                    .map(ToOwned::to_owned);
+                                this.state.auth_google_signup_token =
+                                    Some(profile.google_signup_token);
+                                this.state.auth_google_email = profile.email;
+                                this.state.auth_google_avatar_url = avatar;
+                                this.state.auth_full_name = name.clone();
+                                this.state.pending_auth_full_name_prefill = Some(name.clone());
+                                this.state.auth_terms_accepted = false;
+                                this.state.auth_birth_day = None;
+                                this.state.auth_birth_month = None;
+                                this.state.auth_birth_year = None;
+                                this.state.auth_gender = "MALE".to_string();
+                                this.state.auth_password.clear();
+                                this.state.auth_confirm_password.clear();
+                                this.state.pending_auth_clear_passwords = true;
+                                this.state.pending_auth_focus = Some(if name.is_empty() {
+                                    AuthFocusField::FullName
+                                } else {
+                                    AuthFocusField::Phone
+                                });
+                                this.state.auth_register_step = 1;
+                                this.set_auth_view_mode(AuthViewMode::Register, cx);
+                                this.state.set_toast(
+                                    umuryango_i18n::t(locale, "auth.google_complete_registration"),
+                                    false,
+                                );
+                            } else {
+                                this.state.set_toast(
+                                    umuryango_i18n::t(locale, "auth.google_auth_failed"),
+                                    true,
+                                );
+                            }
+                            cx.notify();
+                        });
+                        return;
+                    }
+                    Ok(poll) if poll.status == "failed" => {
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.google_oauth_pending = false;
+                            let msg = poll.error.unwrap_or_else(|| {
+                                umuryango_i18n::t(locale, "auth.google_auth_failed")
+                            });
+                            this.state.set_toast(msg, true);
+                            cx.notify();
+                        });
+                        return;
+                    }
+                    Ok(_) => continue,
+                    Err(err) => {
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.google_oauth_pending = false;
+                            this.state.set_toast(err.user_message(locale), true);
+                            cx.notify();
+                        });
+                        return;
+                    }
+                }
+            }
+
+            let _ = this.update(cx, |this, cx| {
+                if this.state.google_oauth_pending {
+                    this.state.google_oauth_pending = false;
+                    this.state.set_toast(
+                        umuryango_i18n::t(locale, "auth.google_auth_cancelled"),
+                        true,
+                    );
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
     pub fn handle_google_auth(&mut self, cx: &mut Context<Self>) {
         if self.state.is_busy || self.state.google_oauth_pending {
             return;
@@ -336,25 +569,22 @@ impl RootView {
 
             cx.spawn(async move |this, cx| {
                 let start_res = start_fut.await;
-                let state_token = match start_res {
-                    Ok(start) => {
-                        let opened = this.update(cx, |this, cx| {
-                            this.state.is_busy = false;
-                            cx.open_url(&start.auth_url);
-                            this.state.set_toast(
-                                umuryango_i18n::t(locale, "auth.google_auth_opening"),
-                                false,
-                            );
-                            cx.notify();
-                        });
-                        if opened.is_err() {
-                            return;
+                let _ = this.update(cx, |this, cx| {
+                    this.state.is_busy = false;
+                    match start_res {
+                        Ok(start) => {
+                            if let Err(err) = open_oauth_browser_url(&start.auth_url, cx) {
+                                this.state.google_oauth_pending = false;
+                                this.state.set_toast(err, true);
+                            } else {
+                                this.state.set_toast(
+                                    umuryango_i18n::t(locale, "auth.google_auth_opening"),
+                                    false,
+                                );
+                                this.spawn_google_browser_auth_poll(start.state, locale, cx);
+                            }
                         }
-                        start.state
-                    }
-                    Err(err) => {
-                        let _ = this.update(cx, |this, cx| {
-                            this.state.is_busy = false;
+                        Err(err) => {
                             this.state.google_oauth_pending = false;
                             let msg = match &err {
                                 umuryango_api_client::ApiClientError::ServerError {
@@ -364,137 +594,9 @@ impl RootView {
                                 _ => err.user_message(locale),
                             };
                             this.state.set_toast(msg, true);
-                            cx.notify();
-                        });
-                        return;
-                    }
-                };
-
-                for _ in 0..150 {
-                    cx.background_executor()
-                        .timer(Duration::from_millis(1200))
-                        .await;
-
-                    let still_pending = this
-                        .update(cx, |this, _| this.state.google_oauth_pending)
-                        .unwrap_or(false);
-                    if !still_pending {
-                        return;
-                    }
-
-                    let client = api.client.clone();
-                    let token_ref = state_token.clone();
-                    let poll_res = api
-                        .run(async move { client.poll_google_auth(&token_ref).await })
-                        .await;
-
-                    match poll_res {
-                        Ok(poll) if poll.status == "completed" => {
-                            if let Some(auth) = poll.auth {
-                                let _ = this.update(cx, |this, cx| {
-                                    this.state.google_oauth_pending = false;
-                                    this.apply_auth_response(
-                                        auth,
-                                        String::new(),
-                                        poll.is_new_account,
-                                        cx,
-                                    );
-                                });
-                            } else {
-                                let _ = this.update(cx, |this, cx| {
-                                    this.state.google_oauth_pending = false;
-                                    this.state.set_toast(
-                                        umuryango_i18n::t(locale, "auth.google_auth_failed"),
-                                        true,
-                                    );
-                                    cx.notify();
-                                });
-                            }
-                            return;
-                        }
-                        Ok(poll)
-                            if poll.status == "needs_registration" || poll.needs_registration =>
-                        {
-                            let _ = this.update(cx, |this, cx| {
-                                this.state.google_oauth_pending = false;
-                                if let Some(profile) = poll.google_profile {
-                                    let name = profile.full_name.trim().to_string();
-                                    let avatar = profile
-                                        .avatar_url
-                                        .as_deref()
-                                        .map(str::trim)
-                                        .filter(|s| !s.is_empty())
-                                        .map(ToOwned::to_owned);
-                                    this.state.auth_google_signup_token =
-                                        Some(profile.google_signup_token);
-                                    this.state.auth_google_email = profile.email;
-                                    this.state.auth_google_avatar_url = avatar;
-                                    this.state.auth_full_name = name.clone();
-                                    this.state.pending_auth_full_name_prefill = Some(name.clone());
-                                    this.state.auth_terms_accepted = false;
-                                    this.state.auth_birth_day = None;
-                                    this.state.auth_birth_month = None;
-                                    this.state.auth_birth_year = None;
-                                    this.state.auth_gender = "MALE".to_string();
-                                    this.state.auth_password.clear();
-                                    this.state.auth_confirm_password.clear();
-                                    this.state.pending_auth_clear_passwords = true;
-                                    this.state.pending_auth_focus = Some(if name.is_empty() {
-                                        AuthFocusField::FullName
-                                    } else {
-                                        AuthFocusField::Phone
-                                    });
-                                    this.state.auth_register_step = 1;
-                                    this.set_auth_view_mode(AuthViewMode::Register, cx);
-                                    this.state.set_toast(
-                                        umuryango_i18n::t(
-                                            locale,
-                                            "auth.google_complete_registration",
-                                        ),
-                                        false,
-                                    );
-                                } else {
-                                    this.state.set_toast(
-                                        umuryango_i18n::t(locale, "auth.google_auth_failed"),
-                                        true,
-                                    );
-                                }
-                                cx.notify();
-                            });
-                            return;
-                        }
-                        Ok(poll) if poll.status == "failed" => {
-                            let _ = this.update(cx, |this, cx| {
-                                this.state.google_oauth_pending = false;
-                                let msg = poll.error.unwrap_or_else(|| {
-                                    umuryango_i18n::t(locale, "auth.google_auth_failed")
-                                });
-                                this.state.set_toast(msg, true);
-                                cx.notify();
-                            });
-                            return;
-                        }
-                        Ok(_) => continue,
-                        Err(err) => {
-                            let _ = this.update(cx, |this, cx| {
-                                this.state.google_oauth_pending = false;
-                                this.state.set_toast(err.user_message(locale), true);
-                                cx.notify();
-                            });
-                            return;
                         }
                     }
-                }
-
-                let _ = this.update(cx, |this, cx| {
-                    if this.state.google_oauth_pending {
-                        this.state.google_oauth_pending = false;
-                        this.state.set_toast(
-                            umuryango_i18n::t(locale, "auth.google_auth_cancelled"),
-                            true,
-                        );
-                        cx.notify();
-                    }
+                    cx.notify();
                 });
             })
             .detach();
@@ -527,11 +629,12 @@ impl RootView {
         cx.notify();
 
         let api = self.api.clone();
+        let api_base_url = api.base_url();
         let compile_time_client_id = resolve_web_client_id(None);
 
         cx.spawn(async move |this, cx| {
             let web_client_id = match compile_time_client_id {
-                Some(id) => id,
+                Some(id) => Some(id),
                 None => {
                     let client = api.client.clone();
                     let cfg_res = api
@@ -541,8 +644,14 @@ impl RootView {
                         })
                         .await;
                     match cfg_res {
-                        Ok(cfg) if !cfg.web_client_id.trim().is_empty() => cfg.web_client_id,
-                        Ok(_) => {
+                        Ok(cfg) if !cfg.web_client_id.trim().is_empty() => {
+                            Some(cfg.web_client_id)
+                        }
+                        Ok(_) => None,
+                        Err(umuryango_api_client::ApiClientError::ServerError {
+                            status: 409,
+                            ..
+                        }) => {
                             let _ = this.update(cx, |this, cx| {
                                 this.state.is_busy = false;
                                 this.state.google_oauth_pending = false;
@@ -555,76 +664,151 @@ impl RootView {
                             return;
                         }
                         Err(err) => {
-                            let _ = this.update(cx, |this, cx| {
-                                this.state.is_busy = false;
-                                this.state.google_oauth_pending = false;
-                                let msg = match &err {
-                                    umuryango_api_client::ApiClientError::ServerError {
-                                        status: 409,
-                                        ..
-                                    } => {
-                                        umuryango_i18n::t(locale, "auth.google_auth_not_configured")
-                                    }
-                                    _ => err.user_message(locale),
-                                };
-                                this.state.set_toast(msg, true);
-                                cx.notify();
-                            });
-                            return;
+                            tracing::warn!(
+                                error = %err.user_message(locale),
+                                "Failed to fetch mobile Google config; trying browser OAuth fallback"
+                            );
+                            None
                         }
                     }
                 }
             };
 
-            let outcome = sign_in_with_google(&web_client_id).await;
-            let id_token = match outcome {
-                AndroidGoogleAuthOutcome::Success { id_token } => id_token,
-                other => {
-                    let is_err = !matches!(other, AndroidGoogleAuthOutcome::Cancelled);
-                    let key =
-                        outcome_error_message_key(&other).unwrap_or("auth.google_auth_failed");
-                    let _ = this.update(cx, |this, cx| {
-                        this.state.is_busy = false;
-                        this.state.google_oauth_pending = false;
-                        this.state.set_toast(umuryango_i18n::t(locale, key), is_err);
-                        cx.notify();
-                    });
-                    return;
+            let fallback_key = if let Some(ref client_id) = web_client_id {
+                let outcome = sign_in_with_google(client_id).await;
+                match outcome {
+                    AndroidGoogleAuthOutcome::Success { id_token } => {
+                        let client = api.client.clone();
+                        let auth_res = api
+                            .run(async move {
+                                client.set_locale(locale).await;
+                                client.google_mobile_auth(&id_token, Some(locale)).await
+                            })
+                            .await;
+
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.is_busy = false;
+                            this.state.google_oauth_pending = false;
+                            match auth_res {
+                                Ok(auth) => {
+                                    let is_new_account = auth.is_new_account;
+                                    this.apply_auth_response(
+                                        auth,
+                                        String::new(),
+                                        is_new_account,
+                                        cx,
+                                    );
+                                }
+                                Err(err) => {
+                                    let msg = match &err {
+                                        umuryango_api_client::ApiClientError::ServerError {
+                                            status: 409,
+                                            ..
+                                        } => umuryango_i18n::t(
+                                            locale,
+                                            "auth.google_auth_not_configured",
+                                        ),
+                                        umuryango_api_client::ApiClientError::ServerError {
+                                            status: 401,
+                                            ..
+                                        } => umuryango_i18n::t(
+                                            locale,
+                                            "auth.google_auth_invalid_token",
+                                        ),
+                                        _ => err.user_message(locale),
+                                    };
+                                    this.state.set_toast(msg, true);
+                                    cx.notify();
+                                }
+                            }
+                        });
+                        return;
+                    }
+                    AndroidGoogleAuthOutcome::Cancelled => {
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.is_busy = false;
+                            this.state.google_oauth_pending = false;
+                            this.state.set_toast(
+                                umuryango_i18n::t(locale, "auth.google_auth_cancelled_native"),
+                                false,
+                            );
+                            cx.notify();
+                        });
+                        return;
+                    }
+                    other => {
+                        if !should_fallback_android_google_to_browser(&other) {
+                            return;
+                        }
+                        tracing::warn!(
+                            outcome = ?other,
+                            "Android Credential Manager unavailable; trying browser OAuth fallback"
+                        );
+                        outcome_error_message_key(&other).unwrap_or("auth.google_auth_failed")
+                    }
                 }
+            } else {
+                "auth.google_auth_not_configured"
             };
 
             let client = api.client.clone();
-            let auth_res = api
+            let start_res = api
                 .run(async move {
                     client.set_locale(locale).await;
-                    client.google_mobile_auth(&id_token, Some(locale)).await
+                    client.start_google_auth(Some(locale)).await
                 })
                 .await;
 
             let _ = this.update(cx, |this, cx| {
                 this.state.is_busy = false;
-                this.state.google_oauth_pending = false;
-                match auth_res {
-                    Ok(auth) => {
-                        let is_new_account = auth.is_new_account;
-                        this.apply_auth_response(auth, String::new(), is_new_account, cx);
+                match start_res {
+                    Ok(start) if can_use_browser_oauth_fallback(&api_base_url, &start.auth_url) => {
+                        if open_oauth_browser_url(&start.auth_url, cx).is_ok() {
+                            this.state.google_oauth_pending = true;
+                            this.state.set_toast(
+                                umuryango_i18n::t(locale, "auth.google_auth_opening"),
+                                false,
+                            );
+                            this.spawn_google_browser_auth_poll(start.state, locale, cx);
+                        } else {
+                            this.state.google_oauth_pending = false;
+                            this.state
+                                .set_toast(umuryango_i18n::t(locale, fallback_key), true);
+                        }
+                    }
+                    Ok(_) => {
+                        this.state.google_oauth_pending = false;
+                        this.state
+                            .set_toast(umuryango_i18n::t(locale, fallback_key), true);
+                    }
+                    Err(umuryango_api_client::ApiClientError::ServerError {
+                        status: 409,
+                        ..
+                    }) => {
+                        this.state.google_oauth_pending = false;
+                        this.state.set_toast(
+                            umuryango_i18n::t(
+                                locale,
+                                if web_client_id.is_some() {
+                                    fallback_key
+                                } else {
+                                    "auth.google_auth_not_configured"
+                                },
+                            ),
+                            true,
+                        );
                     }
                     Err(err) => {
-                        let msg = match &err {
-                            umuryango_api_client::ApiClientError::ServerError {
-                                status: 409,
-                                ..
-                            } => umuryango_i18n::t(locale, "auth.google_auth_not_configured"),
-                            umuryango_api_client::ApiClientError::ServerError {
-                                status: 401,
-                                ..
-                            } => umuryango_i18n::t(locale, "auth.google_auth_invalid_token"),
-                            _ => err.user_message(locale),
+                        this.state.google_oauth_pending = false;
+                        let msg = if web_client_id.is_some() {
+                            umuryango_i18n::t(locale, fallback_key)
+                        } else {
+                            err.user_message(locale)
                         };
                         this.state.set_toast(msg, true);
-                        cx.notify();
                     }
                 }
+                cx.notify();
             });
         })
         .detach();
@@ -712,5 +896,48 @@ mod tests {
             validate_birth_date(Some(1), Some(1), Some(1900), today),
             Err("auth.dob_invalid")
         );
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn browser_oauth_fallback_rejects_loopback_redirect_for_remote_api() {
+        let remote_api = "https://familion-api.onrender.com";
+        let local_redirect_auth = "https://accounts.google.com/o/oauth2/v2/auth?client_id=abc&redirect_uri=http%3A%2F%2Flocalhost%3A4433%2Fapi%2Fv1%2Fauth%2Fgoogle%2Fcallback&state=xyz";
+        let remote_redirect_auth = "https://accounts.google.com/o/oauth2/v2/auth?client_id=abc&redirect_uri=https%3A%2F%2Ffamilion-api.onrender.com%2Fapi%2Fv1%2Fauth%2Fgoogle%2Fcallback&state=xyz";
+
+        assert!(!can_use_browser_oauth_fallback(
+            remote_api,
+            local_redirect_auth
+        ));
+        assert!(can_use_browser_oauth_fallback(
+            remote_api,
+            remote_redirect_auth
+        ));
+        assert!(can_use_browser_oauth_fallback(
+            "http://127.0.0.1:4433",
+            local_redirect_auth
+        ));
+        assert!(!can_use_browser_oauth_fallback(remote_api, "   "));
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn android_fallback_triggers_only_on_no_account_or_error() {
+        use crate::auth_android::AndroidGoogleAuthOutcome;
+
+        assert!(!should_fallback_android_google_to_browser(
+            &AndroidGoogleAuthOutcome::Success {
+                id_token: "tok".to_string()
+            }
+        ));
+        assert!(!should_fallback_android_google_to_browser(
+            &AndroidGoogleAuthOutcome::Cancelled
+        ));
+        assert!(should_fallback_android_google_to_browser(
+            &AndroidGoogleAuthOutcome::NoAccount("no credentials".to_string())
+        ));
+        assert!(should_fallback_android_google_to_browser(
+            &AndroidGoogleAuthOutcome::Error("provider unavailable".to_string())
+        ));
     }
 }

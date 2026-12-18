@@ -201,6 +201,26 @@ impl ApiClient {
         self.set_token(Some(parsed.token.clone())).await;
         Ok(parsed)
     }
+
+    pub async fn google_mobile_link(
+        &self,
+        id_token: &str,
+        preferred_locale: Option<Locale>,
+    ) -> Result<User, ApiClientError> {
+        let url = format!("{}{}", self.base_url, ApiEndpoints::GOOGLE_MOBILE_LINK);
+        let req = GoogleMobileAuthRequest {
+            id_token: id_token.to_string(),
+            preferred_locale,
+        };
+        let resp = self
+            .http
+            .post(&url)
+            .headers(self.build_headers(None).await)
+            .json(&req)
+            .send()
+            .await?;
+        Self::handle_response(resp).await
+    }
 }
 
 #[cfg(test)]

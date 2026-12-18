@@ -2,7 +2,8 @@
 //! across Mobile (single-column stack) and Tablet/Desktop (2-column bento grid).
 //!
 //! 4 primary tabs (`Overview | Cash Flow | Commit | Savings`), with Cash Flow sub-tabs
-//! (`Cash Flow | Categories`) and Commit sub-tabs (`Loans & Debts | Handovers | Recurring`).
+//! (`Cash Flow | Categories`) and Commit sub-tabs (`Loans & Debts | Handovers | Recurring`),
+//! plus a dedicated detail & payment history view when a recurring rule is selected.
 
 pub mod cashflow_tab;
 pub mod categories;
@@ -10,6 +11,9 @@ pub mod commit_tab;
 pub mod inputs;
 pub mod metrics;
 pub mod overview_tab;
+pub mod recurring_detail;
+pub mod recurring_metrics;
+pub mod recurring_tab;
 pub mod savings_tab;
 
 use chrono::Utc;
@@ -35,6 +39,7 @@ use self::commit_tab::render_commit_tab;
 use self::inputs::MoneyScreenInputs;
 use self::metrics::MoneyPageSnapshot;
 use self::overview_tab::render_overview_tab;
+use self::recurring_detail::RecurringDetailView;
 use self::savings_tab::render_savings_tab;
 
 pub struct TransactionsScreen;
@@ -49,6 +54,18 @@ impl TransactionsScreen {
         window: &Window,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
+        if let Some(rule_id) = state.selected_recurring_rule_id {
+            return RecurringDetailView::render(
+                "screen-recurring-detail",
+                state,
+                rule_id,
+                theme,
+                window,
+                cx,
+            )
+            .into_any_element();
+        }
+
         let raw_vw = viewport_width(window);
         let sidebar_w = if state.sidebar_open && raw_vw >= 768.0 {
             DESKTOP_SIDEBAR_WIDTH_PX
@@ -156,6 +173,7 @@ impl TransactionsScreen {
                     .items_center()
                     .child(content),
             )
+            .into_any_element()
     }
 
     fn render_desktop_header(

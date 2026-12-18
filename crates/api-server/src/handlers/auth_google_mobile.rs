@@ -15,7 +15,8 @@ use crate::handlers::auth::{
     resolve_registration_avatar,
 };
 use crate::handlers::auth_oauth::{GoogleUserInfo, clean_non_empty, extract_google_display_name};
-use crate::middleware::{RequestLocale, create_jwt};
+use crate::handlers::profile::link_google_email_to_user;
+use crate::middleware::{AuthenticatedUser, RequestLocale, create_jwt};
 use crate::state::{AppState, CachedGoogleJwks};
 
 const GOOGLE_JWKS_URL: &str = "https://www.googleapis.com/oauth2/v3/certs";
@@ -462,6 +463,56 @@ pub async fn google_mobile_auth(
     }))
 }
 
+/// Verify an Android Google Credential Manager `id_token` and link that Google email to the authenticated user
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/google/mobile/link",
+    tag = "Auth",
+    security(("bearer_auth" = [])),
+    request_body = GoogleMobileAuthPayload,
+    params(
+        ("Accept-Language" = Option<String>, Header, description = "Language preference (rw or en)")
+    ),
+    responses(
+        (status = 200, description = "Google email linked to authenticated user profile", body = User),
+        (status = 401, description = "Unauthorized or invalid Google ID token", body = LocalizedErrorResponse),
+        (status = 409, description = "Google OAuth not configured or email already linked to another user", body = LocalizedErrorResponse),
+        (status = 500, description = "Internal server error", body = LocalizedErrorResponse)
+    )
+)]
+pub async fn google_mobile_link(
+    data: web::Data<AppState>,
+    user: AuthenticatedUser,
+    payload: web::Json<GoogleMobileAuthPayload>,
+) -> Result<HttpResponse, ApiError> {
+    let loc = payload.preferred_locale.unwrap_or(user.locale);
+
+    let Some(expected_client_id) = data.effective_google_web_client_id() else {
+        return Err(ApiError::conflict(
+            umuryango_i18n::t(loc, "auth.google_auth_not_configured"),
+            loc,
+        ));
+    };
+
+    let id_token = payload.id_token.trim();
+    if id_token.is_empty() {
+        return Err(invalid_token_error(loc));
+    }
+
+    let claims = verify_google_id_token(&data, id_token, expected_client_id, loc).await?;
+    let user_info = GoogleUserInfo {
+        sub: claims.sub.trim().to_string(),
+        email: clean_non_empty(claims.email.as_deref()),
+        name: claims.name,
+        given_name: claims.given_name,
+        family_name: claims.family_name,
+        picture: claims.picture,
+    };
+
+    let updated_user = link_google_email_to_user(&data.db, user.user_id, user_info, loc).await?;
+    Ok(HttpResponse::Ok().json(updated_user))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -688,5 +739,46 @@ bibQ2UCtQPFjnm1tRK3OLrk=\n\
             .to_request();
         let empty_tok_resp = actix_test::call_service(&app_configured, empty_tok_req).await;
         assert_eq!(empty_tok_resp.status(), 401);
+    }
+
+    #[actix_web::test]
+    async fn google_mobile_link_requires_auth_and_validates_config_and_token() {
+        let state = web::Data::new(dummy_state(Some(TEST_CLIENT_ID)));
+        let app = actix_test::init_service(App::new().app_data(state).route(
+            "/api/v1/auth/google/mobile/link",
+            web::post().to(google_mobile_link),
+        ))
+        .await;
+
+        let unauth_req = actix_test::TestRequest::post()
+            .uri("/api/v1/auth/google/mobile/link")
+            .set_json(serde_json::json!({ "id_token": "abc.def.ghi", "preferred_locale": "en" }))
+            .to_request();
+        let unauth_resp = actix_test::call_service(&app, unauth_req).await;
+        assert_eq!(unauth_resp.status(), 401);
+
+        let jwt = create_jwt(Uuid::new_v4(), Locale::En, "test_secret", 1).expect("test jwt");
+        let empty_req = actix_test::TestRequest::post()
+            .uri("/api/v1/auth/google/mobile/link")
+            .insert_header(("Authorization", format!("Bearer {jwt}")))
+            .set_json(serde_json::json!({ "id_token": "   ", "preferred_locale": "en" }))
+            .to_request();
+        let empty_resp = actix_test::call_service(&app, empty_req).await;
+        assert_eq!(empty_resp.status(), 401);
+
+        let unconfigured_state = web::Data::new(dummy_state(None));
+        let app_unconfigured =
+            actix_test::init_service(App::new().app_data(unconfigured_state).route(
+                "/api/v1/auth/google/mobile/link",
+                web::post().to(google_mobile_link),
+            ))
+            .await;
+        let unconfigured_req = actix_test::TestRequest::post()
+            .uri("/api/v1/auth/google/mobile/link")
+            .insert_header(("Authorization", format!("Bearer {jwt}")))
+            .set_json(serde_json::json!({ "id_token": "abc.def.ghi", "preferred_locale": "rw" }))
+            .to_request();
+        let unconfigured_resp = actix_test::call_service(&app_unconfigured, unconfigured_req).await;
+        assert_eq!(unconfigured_resp.status(), 409);
     }
 }

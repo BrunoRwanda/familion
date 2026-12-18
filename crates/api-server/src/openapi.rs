@@ -104,6 +104,7 @@ impl Modify for SecurityAddon {
         auth_oauth::google_poll,
         auth_google_mobile::google_mobile_config,
         auth_google_mobile::google_mobile_auth,
+        auth_google_mobile::google_mobile_link,
         families::list_families,
         families::list_family_members,
         families::invite_member_by_phone,

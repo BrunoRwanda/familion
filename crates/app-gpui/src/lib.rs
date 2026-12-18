@@ -8,6 +8,7 @@ mod actions_modals_offline;
 mod actions_money;
 mod actions_projects;
 mod actions_realtime;
+mod actions_recurring;
 mod actions_report;
 mod actions_settings;
 mod actions_settings_extra;

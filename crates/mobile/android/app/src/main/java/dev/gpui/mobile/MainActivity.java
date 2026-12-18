@@ -161,7 +161,19 @@ public class MainActivity extends GpuiActivity implements LifecycleOwner, OnBack
     }
 
     public void openExternalUrl(String url) {
-        runOnUiThread(() -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
+        if (url == null || url.trim().isEmpty()) {
+            return;
+        }
+        final String target = url.trim();
+        runOnUiThread(() -> {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(target));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+            } catch (RuntimeException error) {
+                Log.e(TAG, "Failed to open external URL: " + target, error);
+            }
+        });
     }
 
     public void launchGoogleSignIn(String webClientId) {

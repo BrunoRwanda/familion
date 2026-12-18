@@ -1,5 +1,5 @@
-//! Creation form for Recurring Rules (`ActiveModal::AddRecurring`),
-//! using `RadioGroup`, `Select`, and `Calendar` (inside `Popover`) primitives.
+//! Creation & Edit form for Recurring Rules (`ActiveModal::AddRecurring` / `EditRecurring`),
+//! using `RadioGroup`, `Select`, `Calendar` (inside `Popover`), and `RecurringRecipientPicker`.
 
 use chrono::{Datelike, Duration, Months, NaiveDate, Utc};
 use gpui_kit::{
@@ -19,14 +19,16 @@ use crate::components::entity_modal_inputs::EntityModalInputs;
 use crate::components::entity_modals::EntityModalDialog;
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::components::quick_entry::QuickEntryDialog;
+use crate::components::recurring_recipient_picker::RecurringRecipientPicker;
 use crate::screens::dashboard::formatters::{month_full_name, month_short_name};
-use crate::state::AppState;
+use crate::state::{ActiveModal, AppState};
 use crate::theme::{SemanticTheme, ThemeMode};
 
 pub struct RecurringForm;
 
 impl RecurringForm {
     pub fn render_fields(
+        is_edit: bool,
         state: &AppState,
         inputs: &EntityModalInputs,
         locale: Locale,
@@ -35,7 +37,7 @@ impl RecurringForm {
     ) -> impl IntoElement {
         let freq = state.entity_form.recurring_frequency;
         let today = Utc::now().date_naive();
-        let next_due = compute_recurring_next_due_date(
+        let computed_due = compute_recurring_next_due_date(
             today,
             freq,
             state.entity_form.recurring_weekday,
@@ -43,6 +45,14 @@ impl RecurringForm {
             state.entity_form.recurring_yearly_month,
             state.entity_form.recurring_yearly_day,
         );
+        let next_due = if is_edit {
+            state
+                .entity_form
+                .recurring_next_due_override
+                .unwrap_or(computed_due)
+        } else {
+            computed_due
+        };
         let preview_date = format!(
             "{} {}, {}",
             month_short_name(locale, next_due.month()),
@@ -50,7 +60,7 @@ impl RecurringForm {
             next_due.year()
         );
 
-        div()
+        let mut form = div()
             .w_full()
             .flex()
             .flex_col()
@@ -98,14 +108,36 @@ impl RecurringForm {
                                 ),
                             )),
                     )
-                    .child(div().text_xs().text_color(theme.text_muted).child(t_args(
-                        locale,
-                        "money_page.recurring_next_due_preview",
-                        &[("date", &preview_date)],
-                    ))),
-            )
+                    .children((!is_edit).then(|| {
+                        div().text_xs().text_color(theme.text_muted).child(t_args(
+                            locale,
+                            "money_page.recurring_next_due_preview",
+                            &[("date", &preview_date)],
+                        ))
+                    })),
+            );
+
+        if is_edit {
+            form = form.child(Self::render_next_due_override_picker(
+                next_due,
+                state.entity_form.recurring_date_picker_open,
+                locale,
+                theme,
+                cx,
+            ));
+        }
+
+        form = form
             .child(Self::render_wallet_select(state, locale, theme, cx))
-            .child(Self::render_category_select(state, locale, theme, cx))
+            .child(Self::render_category_select(state, locale, theme, cx));
+
+        if state.entity_form.recurring_tx_type == TransactionType::Expense {
+            form = form.child(RecurringRecipientPicker::render(
+                state, inputs, locale, theme, cx,
+            ));
+        }
+
+        form
     }
 
     fn render_type_radio(
@@ -186,6 +218,21 @@ impl RecurringForm {
                 view.update(cx, |this, cx| {
                     this.state.entity_form.recurring_frequency = freq;
                     this.state.entity_form.recurring_date_picker_open = false;
+                    if matches!(
+                        this.state.active_modal,
+                        Some(ActiveModal::EditRecurring { .. })
+                    ) {
+                        let f = &this.state.entity_form;
+                        let recomputed = compute_recurring_next_due_date(
+                            Utc::now().date_naive(),
+                            f.recurring_frequency,
+                            f.recurring_weekday,
+                            f.recurring_month_day,
+                            f.recurring_yearly_month,
+                            f.recurring_yearly_day,
+                        );
+                        this.state.entity_form.recurring_next_due_override = Some(recomputed);
+                    }
                     cx.notify();
                 });
             });
@@ -257,6 +304,21 @@ impl RecurringForm {
                 if let Ok(day_idx) = val.parse::<u32>() {
                     view.update(cx, |this, cx| {
                         this.state.entity_form.recurring_weekday = day_idx.min(6);
+                        if matches!(
+                            this.state.active_modal,
+                            Some(ActiveModal::EditRecurring { .. })
+                        ) {
+                            let f = &this.state.entity_form;
+                            let recomputed = compute_recurring_next_due_date(
+                                Utc::now().date_naive(),
+                                f.recurring_frequency,
+                                f.recurring_weekday,
+                                f.recurring_month_day,
+                                f.recurring_yearly_month,
+                                f.recurring_yearly_day,
+                            );
+                            this.state.entity_form.recurring_next_due_override = Some(recomputed);
+                        }
                         cx.notify();
                     });
                 }
@@ -303,6 +365,21 @@ impl RecurringForm {
                 if let Ok(day) = val.parse::<u32>() {
                     view.update(cx, |this, cx| {
                         this.state.entity_form.recurring_month_day = day.clamp(1, 31);
+                        if matches!(
+                            this.state.active_modal,
+                            Some(ActiveModal::EditRecurring { .. })
+                        ) {
+                            let f = &this.state.entity_form;
+                            let recomputed = compute_recurring_next_due_date(
+                                Utc::now().date_naive(),
+                                f.recurring_frequency,
+                                f.recurring_weekday,
+                                f.recurring_month_day,
+                                f.recurring_yearly_month,
+                                f.recurring_yearly_day,
+                            );
+                            this.state.entity_form.recurring_next_due_override = Some(recomputed);
+                        }
                         cx.notify();
                     });
                 }
@@ -336,24 +413,12 @@ impl RecurringForm {
             &[("month", &month_label), ("day", &day_str)],
         );
 
-        let month_names: [SharedString; 12] =
-            std::array::from_fn(|i| SharedString::from(month_full_name(locale, (i + 1) as u32)));
-        let weekday_labels: [SharedString; 7] = [
-            t(locale, "projects.wk_sun").into(),
-            t(locale, "projects.wk_mon").into(),
-            t(locale, "projects.wk_tue").into(),
-            t(locale, "projects.wk_wed").into(),
-            t(locale, "projects.wk_thu").into(),
-            t(locale, "projects.wk_fri").into(),
-            t(locale, "projects.wk_sat").into(),
-        ];
-
-        let view_cal = cx.entity().clone();
         let calendar_date = if next_due >= today { next_due } else { today };
+        let view_cal = cx.entity().clone();
         let calendar = Calendar::new("modal-recurring-yearly-calendar")
             .selected_date(Some(calendar_date))
-            .month_names(month_names)
-            .weekday_labels(weekday_labels)
+            .month_names(localized_month_names(locale))
+            .weekday_labels(localized_weekday_labels(locale))
             .transparent_surface(true)
             .theme(theme)
             .on_select(move |sel, _window, cx| {
@@ -362,63 +427,23 @@ impl RecurringForm {
                         this.state.entity_form.recurring_yearly_month = date.month();
                         this.state.entity_form.recurring_yearly_day = date.day();
                         this.state.entity_form.recurring_date_picker_open = false;
+                        if matches!(
+                            this.state.active_modal,
+                            Some(ActiveModal::EditRecurring { .. })
+                        ) {
+                            this.state.entity_form.recurring_next_due_override = Some(*date);
+                        }
                         cx.notify();
                     });
                 }
             });
 
-        let border_color = if is_open {
-            theme.primary_hover
-        } else {
-            control_border_color(theme)
-        };
-
-        let trigger = div()
-            .id("modal-recurring-yearly-trigger")
-            .w_full()
-            .h(px(40.0))
-            .px(px(12.0))
-            .rounded(theme.radius_lg())
-            .bg(theme.bg_canvas)
-            .border_1()
-            .border_color(border_color)
-            .cursor_pointer()
-            .flex()
-            .flex_row()
-            .items_center()
-            .justify_between()
-            .gap(px(6.0))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .gap(px(6.0))
-                    .child(app_icon(
-                        AppIcon::Calendar,
-                        IconSize::Sm,
-                        IconTone::AccentPrimary,
-                        theme,
-                    ))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .text_sm()
-                            .text_color(theme.text_primary)
-                            .child(display_label),
-                    ),
-            )
-            .child(app_icon(
-                AppIcon::ChevronDown,
-                IconSize::Sm,
-                IconTone::Muted,
-                theme,
-            ));
-
+        let trigger = date_trigger(
+            "modal-recurring-yearly-trigger",
+            display_label,
+            is_open,
+            theme,
+        );
         let view_open = cx.entity().clone();
         let popover = Popover::new("modal-recurring-yearly-popover")
             .w_full()
@@ -449,6 +474,79 @@ impl RecurringForm {
             .child(popover)
     }
 
+    fn render_next_due_override_picker(
+        next_due: NaiveDate,
+        is_open: bool,
+        locale: Locale,
+        theme: &SemanticTheme,
+        cx: &Context<RootView>,
+    ) -> impl IntoElement {
+        let display_label = format!(
+            "{} {}, {} ({})",
+            month_full_name(locale, next_due.month()),
+            next_due.day(),
+            next_due.year(),
+            next_due.format("%Y-%m-%d")
+        );
+
+        let view_cal = cx.entity().clone();
+        let calendar = Calendar::new("modal-recurring-next-due-calendar")
+            .selected_date(Some(next_due))
+            .month_names(localized_month_names(locale))
+            .weekday_labels(localized_weekday_labels(locale))
+            .transparent_surface(true)
+            .theme(theme)
+            .on_select(move |sel, _window, cx| {
+                if let CalendarSelection::Single(date) = sel {
+                    view_cal.update(cx, |this, cx| {
+                        this.state.entity_form.recurring_next_due_override = Some(*date);
+                        this.state.entity_form.recurring_weekday =
+                            date.weekday().num_days_from_monday();
+                        this.state.entity_form.recurring_month_day = date.day();
+                        this.state.entity_form.recurring_yearly_month = date.month();
+                        this.state.entity_form.recurring_yearly_day = date.day();
+                        this.state.entity_form.recurring_date_picker_open = false;
+                        cx.notify();
+                    });
+                }
+            });
+
+        let trigger = date_trigger(
+            "modal-recurring-next-due-trigger",
+            display_label,
+            is_open,
+            theme,
+        );
+        let view_open = cx.entity().clone();
+        let popover = Popover::new("modal-recurring-next-due-popover")
+            .w_full()
+            .open(is_open)
+            .on_open_change(move |open, _window, cx| {
+                let next = *open;
+                view_open.update(cx, |this, cx| {
+                    this.state.entity_form.recurring_date_picker_open = next;
+                    cx.notify();
+                });
+            })
+            .trigger(trigger)
+            .content(
+                PopoverContent::new()
+                    .side(PopoverSide::Bottom)
+                    .align(PopoverAlign::Start)
+                    .w(px(276.0))
+                    .p(px(6.0))
+                    .gap(px(4.0))
+                    .theme(theme)
+                    .child(calendar),
+            );
+
+        Field::new()
+            .gap(px(6.0))
+            .theme(theme)
+            .child(Label::new(t(locale, "money_page.recurring_next_due_label")).theme(theme))
+            .child(popover)
+    }
+
     fn render_wallet_select(
         state: &AppState,
         locale: Locale,
@@ -461,6 +559,12 @@ impl RecurringForm {
             .recurring_wallet_id
             .filter(|id| wallets.iter().any(|w| w.id == *id))
             .or_else(|| wallets.first().map(|w| w.id));
+
+        let wallet_label = if state.entity_form.recurring_tx_type == TransactionType::Expense {
+            t(locale, "money_page.recurring_source_wallet_label")
+        } else {
+            t(locale, "money_page.recurring_income_wallet_label")
+        };
 
         let view = cx.entity().clone();
         let mut select = styled_outlined_select("modal-recurring-wallet-select", theme)
@@ -494,7 +598,7 @@ impl RecurringForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "money_page.modal_wallet_label")).theme(theme))
+            .child(Label::new(wallet_label).theme(theme))
             .child(select)
     }
 
@@ -541,6 +645,81 @@ impl RecurringForm {
             .child(Label::new(t(locale, "transactions.category")).theme(theme))
             .child(select)
     }
+}
+
+fn localized_month_names(locale: Locale) -> [SharedString; 12] {
+    std::array::from_fn(|i| SharedString::from(month_full_name(locale, (i + 1) as u32)))
+}
+
+fn localized_weekday_labels(locale: Locale) -> [SharedString; 7] {
+    [
+        t(locale, "projects.wk_sun").into(),
+        t(locale, "projects.wk_mon").into(),
+        t(locale, "projects.wk_tue").into(),
+        t(locale, "projects.wk_wed").into(),
+        t(locale, "projects.wk_thu").into(),
+        t(locale, "projects.wk_fri").into(),
+        t(locale, "projects.wk_sat").into(),
+    ]
+}
+
+fn date_trigger(
+    id: &'static str,
+    display_label: String,
+    is_open: bool,
+    theme: &SemanticTheme,
+) -> impl IntoElement {
+    let border_color = if is_open {
+        theme.primary_hover
+    } else {
+        control_border_color(theme)
+    };
+
+    div()
+        .id(id)
+        .w_full()
+        .h(px(40.0))
+        .px(px(12.0))
+        .rounded(theme.radius_lg())
+        .bg(theme.bg_canvas)
+        .border_1()
+        .border_color(border_color)
+        .cursor_pointer()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .gap(px(6.0))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(6.0))
+                .child(app_icon(
+                    AppIcon::Calendar,
+                    IconSize::Sm,
+                    IconTone::AccentPrimary,
+                    theme,
+                ))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .text_sm()
+                        .text_color(theme.text_primary)
+                        .child(display_label),
+                ),
+        )
+        .child(app_icon(
+            AppIcon::ChevronDown,
+            IconSize::Sm,
+            IconTone::Muted,
+            theme,
+        ))
 }
 
 pub(crate) fn category_kind_for_tx(tx_type: TransactionType) -> CategoryKind {
@@ -682,7 +861,6 @@ mod tests {
 
     #[test]
     fn weekly_schedule_picks_same_day_or_wraps_next_week() {
-        // 2026-04-06 is Monday (0)
         let mon = d(2026, 4, 6);
         assert_eq!(
             compute_recurring_next_due_date(mon, RecurringFrequency::Weekly, 0, 1, 1, 1),
@@ -693,7 +871,6 @@ mod tests {
             d(2026, 4, 10)
         );
 
-        // 2026-04-10 is Friday (4) -> Monday (0) wraps to 2026-04-13
         let fri = d(2026, 4, 10);
         assert_eq!(
             compute_recurring_next_due_date(fri, RecurringFrequency::Weekly, 0, 1, 1, 1),
@@ -703,7 +880,6 @@ mod tests {
 
     #[test]
     fn monthly_and_quarterly_clamp_short_months_and_advance_when_passed() {
-        // Day 31 in February 2026 -> Feb 28
         assert_eq!(
             compute_recurring_next_due_date(
                 d(2026, 2, 1),
@@ -715,7 +891,6 @@ mod tests {
             ),
             d(2026, 2, 28)
         );
-        // Day 10 on Apr 15 -> May 10
         assert_eq!(
             compute_recurring_next_due_date(
                 d(2026, 4, 15),
@@ -727,7 +902,6 @@ mod tests {
             ),
             d(2026, 5, 10)
         );
-        // Quarterly day 31 on Jan 31 -> same day
         assert_eq!(
             compute_recurring_next_due_date(
                 d(2026, 1, 31),
@@ -743,7 +917,6 @@ mod tests {
 
     #[test]
     fn yearly_schedule_rolls_over_and_handles_leap_day() {
-        // Dec 25 from Apr 6 -> same year
         assert_eq!(
             compute_recurring_next_due_date(
                 d(2026, 4, 6),
@@ -755,12 +928,10 @@ mod tests {
             ),
             d(2026, 12, 25)
         );
-        // Jan 15 from Apr 6 -> next year
         assert_eq!(
             compute_recurring_next_due_date(d(2026, 4, 6), RecurringFrequency::Yearly, 0, 1, 1, 15),
             d(2027, 1, 15)
         );
-        // Feb 29 from Apr 6, 2026 -> Feb 29, 2028
         assert_eq!(
             compute_recurring_next_due_date(d(2026, 4, 6), RecurringFrequency::Yearly, 0, 1, 2, 29),
             d(2028, 2, 29)

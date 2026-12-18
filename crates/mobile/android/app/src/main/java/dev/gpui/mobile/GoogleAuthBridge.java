@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CredentialOption;
 import androidx.credentials.CustomCredential;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
@@ -16,6 +17,7 @@ import androidx.credentials.exceptions.GetCredentialException;
 import androidx.credentials.exceptions.NoCredentialException;
 
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
 
@@ -34,45 +36,67 @@ public final class GoogleAuthBridge {
         }
 
         activity.runOnUiThread(() -> {
-            try {
-                CredentialManager credentialManager = CredentialManager.create(activity);
-                GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                nativeOnGoogleSignInCancelled();
+                return;
+            }
+            launchCredentialRequest(activity, clientId, true);
+        });
+    }
+
+    private static void launchCredentialRequest(
+            @NonNull Activity activity,
+            @NonNull String clientId,
+            boolean tryGoogleIdFirst
+    ) {
+        try {
+            CredentialManager credentialManager = CredentialManager.create(activity);
+            CredentialOption option;
+            if (tryGoogleIdFirst) {
+                option = new GetGoogleIdOption.Builder()
                         .setFilterByAuthorizedAccounts(false)
                         .setServerClientId(clientId)
                         .setAutoSelectEnabled(false)
                         .build();
-
-                GetCredentialRequest request = new GetCredentialRequest.Builder()
-                        .addCredentialOption(googleIdOption)
+            } else {
+                option = new GetSignInWithGoogleOption.Builder(clientId)
                         .build();
-
-                credentialManager.getCredentialAsync(
-                        activity,
-                        request,
-                        null,
-                        ContextCompat.getMainExecutor(activity),
-                        new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
-                            @Override
-                            public void onResult(@NonNull GetCredentialResponse result) {
-                                handleCredentialResult(result);
-                            }
-
-                            @Override
-                            public void onError(@NonNull GetCredentialException error) {
-                                handleCredentialError(error);
-                            }
-                        }
-                );
-            } catch (Throwable error) {
-                Log.e(TAG, "Failed to launch Google Credential Manager", error);
-                String message = error.getMessage();
-                nativeOnGoogleSignInError(
-                        message != null && !message.trim().isEmpty()
-                                ? message
-                                : "Failed to launch Google account picker."
-                );
             }
-        });
+
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                    .addCredentialOption(option)
+                    .build();
+
+            credentialManager.getCredentialAsync(
+                    activity,
+                    request,
+                    null,
+                    ContextCompat.getMainExecutor(activity),
+                    new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                        @Override
+                        public void onResult(@NonNull GetCredentialResponse result) {
+                            handleCredentialResult(result);
+                        }
+
+                        @Override
+                        public void onError(@NonNull GetCredentialException error) {
+                            handleCredentialError(activity, clientId, error, tryGoogleIdFirst);
+                        }
+                    }
+            );
+        } catch (Throwable error) {
+            Log.e(TAG, "Failed to launch Google Credential Manager", error);
+            if (tryGoogleIdFirst) {
+                launchCredentialRequest(activity, clientId, false);
+                return;
+            }
+            String message = error.getMessage();
+            nativeOnGoogleSignInError(
+                    message != null && !message.trim().isEmpty()
+                            ? message
+                            : "Failed to launch Google account picker."
+            );
+        }
     }
 
     private static void handleCredentialResult(@NonNull GetCredentialResponse result) {
@@ -107,13 +131,34 @@ public final class GoogleAuthBridge {
         }
     }
 
-    private static void handleCredentialError(@NonNull GetCredentialException error) {
+    private static void handleCredentialError(
+            @NonNull Activity activity,
+            @NonNull String clientId,
+            @NonNull GetCredentialException error,
+            boolean allowSignInWithGoogleFallback
+    ) {
         if (error instanceof GetCredentialCancellationException) {
             nativeOnGoogleSignInCancelled();
             return;
         }
         if (error instanceof NoCredentialException) {
             String message = error.getMessage();
+            if (allowSignInWithGoogleFallback) {
+                Log.w(
+                        TAG,
+                        "GetGoogleIdOption returned NoCredentialException ("
+                                + message
+                                + "); falling back to GetSignInWithGoogleOption"
+                );
+                launchCredentialRequest(activity, clientId, false);
+                return;
+            }
+            Log.w(
+                    TAG,
+                    "Google Credential Manager returned NoCredentialException after GetSignInWithGoogleOption: "
+                            + message,
+                    error
+            );
             nativeOnGoogleSignInNoAccount(
                     message != null && !message.trim().isEmpty()
                             ? message

@@ -11,5 +11,7 @@
 -keep class dev.gpui.mobile.LocalReminderBridge { *; }
 -keep class dev.gpui.mobile.ReminderAlarmReceiver { *; }
 -keep class dev.gpui.mobile.ReminderBootReceiver { *; }
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
 -keep class androidx.core.content.FileProvider { public static android.net.Uri getUriForFile(android.content.Context, java.lang.String, java.io.File); }
 -dontwarn com.google.firebase.**

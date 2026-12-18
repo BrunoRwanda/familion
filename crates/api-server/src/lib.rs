@@ -110,6 +110,10 @@ pub fn configure_app(cfg: &mut web::ServiceConfig) {
                     .route(
                         "/google/mobile",
                         web::post().to(handlers::auth_google_mobile::google_mobile_auth),
+                    )
+                    .route(
+                        "/google/mobile/link",
+                        web::post().to(handlers::auth_google_mobile::google_mobile_link),
                     ),
             )
             .service(

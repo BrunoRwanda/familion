@@ -12,6 +12,8 @@ pub mod project_form;
 pub mod quick_entry;
 pub mod quick_entry_inputs;
 pub mod recurring_form;
+pub mod recurring_pay_form;
+pub mod recurring_recipient_picker;
 pub mod scope_switcher;
 pub mod sidebar;
 pub mod titlebar;
@@ -39,6 +41,10 @@ pub use project_form::ProjectForm;
 pub use quick_entry::{QuickEntryDialog, QuickEntryForm, QuickEntryMode};
 #[allow(unused_imports)]
 pub use recurring_form::RecurringForm;
+#[allow(unused_imports)]
+pub use recurring_pay_form::RecurringPayForm;
+#[allow(unused_imports)]
+pub use recurring_recipient_picker::RecurringRecipientPicker;
 #[allow(unused_imports)]
 pub use scope_switcher::ScopeSwitcher;
 pub use sidebar::Sidebar;

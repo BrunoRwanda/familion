@@ -13,6 +13,7 @@ impl ApiEndpoints {
     pub const GOOGLE_POLL: &'static str = "/api/v1/auth/google/poll";
     pub const GOOGLE_MOBILE_CONFIG: &'static str = "/api/v1/auth/google/mobile/config";
     pub const GOOGLE_MOBILE: &'static str = "/api/v1/auth/google/mobile";
+    pub const GOOGLE_MOBILE_LINK: &'static str = "/api/v1/auth/google/mobile/link";
     pub const FAMILIES: &'static str = "/api/v1/families";
     pub const WALLETS: &'static str = "/api/v1/wallets";
     pub const CATEGORIES: &'static str = "/api/v1/categories";
