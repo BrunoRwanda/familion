@@ -46,3 +46,5 @@ config.bat
 node_modules
 
 .env.production.local
+.env
+.env.production
