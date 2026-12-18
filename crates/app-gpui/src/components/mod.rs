@@ -15,6 +15,7 @@ pub mod recurring_form;
 pub mod recurring_pay_form;
 pub mod recurring_recipient_picker;
 pub mod scope_switcher;
+pub mod settings;
 pub mod sidebar;
 pub mod titlebar;
 pub mod tx_row;

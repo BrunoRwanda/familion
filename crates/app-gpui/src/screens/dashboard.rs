@@ -23,6 +23,7 @@ use crate::components::dashboard::{
     RecentTransactionsCard, RecentTxMode, ScopeNetworkCard, WalletStrip, WalletStripVariant,
     WeeklyCashflowCard,
 };
+use crate::components::money::SmsPendingBanner;
 use crate::components::quick_entry::QuickEntryMode;
 use crate::hooks::use_mobile::viewport_width;
 use crate::state::AppState;
@@ -36,6 +37,7 @@ impl DashboardScreen {
     pub fn render(
         id: impl Into<ElementId>,
         state: &AppState,
+        sms_pending_count: usize,
         theme: &SemanticTheme,
         window: &Window,
         cx: &Context<RootView>,
@@ -158,7 +160,19 @@ impl DashboardScreen {
             cx,
         );
 
-        let mut content = div().w_full().max_w(px(1440.0)).flex().flex_col().gap(gap);
+        let mut content = div()
+            .w_full()
+            .max_w(px(1440.0))
+            .flex()
+            .flex_col()
+            .gap(gap)
+            .children(SmsPendingBanner::render(
+                "dash-sms-pending-banner",
+                sms_pending_count,
+                locale,
+                theme,
+                cx,
+            ));
 
         if is_mobile {
             content = content

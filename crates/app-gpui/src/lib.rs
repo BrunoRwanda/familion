@@ -594,10 +594,15 @@ impl RootView {
                 cx,
             )
             .into_any_element(),
-            Screen::Dashboard => {
-                screens::DashboardScreen::render("screen-dashboard", &self.state, theme, window, cx)
-                    .into_any_element()
-            }
+            Screen::Dashboard => screens::DashboardScreen::render(
+                "screen-dashboard",
+                &self.state,
+                self.sms_capture.pending.len(),
+                theme,
+                window,
+                cx,
+            )
+            .into_any_element(),
             Screen::Transactions => screens::TransactionsScreen::render(
                 "screen-txs",
                 &self.state,
@@ -637,6 +642,7 @@ impl RootView {
             Screen::Settings => screens::SettingsScreen::render(
                 "screen-settings",
                 &self.state,
+                &self.sms_capture,
                 &self.settings_inputs,
                 &self.onboarding_inputs,
                 theme,
@@ -888,6 +894,19 @@ impl Render for RootView {
                         &theme,
                         cx,
                     ))
+                    .children(if self.sms_capture.show_inbox_sheet {
+                        Some(components::money::SmsInboxSheet::render(
+                            "app-sms-inbox-sheet",
+                            &self.sms_capture.pending,
+                            !self.state.families.is_empty(),
+                            self.state.locale,
+                            &theme,
+                            window,
+                            cx,
+                        ))
+                    } else {
+                        None
+                    })
                     .children(if self.state.show_quick_entry {
                         let wallets = self.state.active_wallets();
                         let is_family = self.state.active_scope.is_family();

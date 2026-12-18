@@ -18,6 +18,8 @@ pub struct SettingsScreenInputs {
     pub family_name: Entity<InputState>,
     pub family_desc: Entity<TextareaState>,
     pub family_invite_phone: Entity<InputState>,
+    pub sms_sender_name: Entity<InputState>,
+    pub sms_own_name: Entity<InputState>,
     last_locale: Cell<Locale>,
     _subscriptions: Vec<Subscription>,
 }
@@ -38,6 +40,10 @@ impl SettingsScreenInputs {
                 .placeholder(&fam_desc_ph)
         });
         let family_invite_phone = cx.new(|cx| phone_input_state(&phone_ph, window, cx));
+        let sms_sender_ph = t(locale, "sms_capture.sender_name_placeholder");
+        let sms_own_ph = t(locale, "sms_capture.own_name_placeholder");
+        let sms_sender_name = cx.new(|cx| InputState::new(window, cx).placeholder(&sms_sender_ph));
+        let sms_own_name = cx.new(|cx| InputState::new(window, cx).placeholder(&sms_own_ph));
 
         let subscriptions = vec![
             subscribe_draft(
@@ -83,6 +89,8 @@ impl SettingsScreenInputs {
             family_name,
             family_desc,
             family_invite_phone,
+            sms_sender_name,
+            sms_own_name,
             last_locale: Cell::new(locale),
             _subscriptions: subscriptions,
         }

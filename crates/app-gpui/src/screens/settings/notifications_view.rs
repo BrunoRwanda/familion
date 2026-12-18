@@ -8,11 +8,16 @@ use crate::RootView;
 use crate::common::{
     Button, ButtonSize, Card, CardContent, CardHeader, CardSize, CardTitle, Switch,
 };
+use crate::components::settings::SmsCaptureSection;
+use crate::screens::settings::SettingsScreenInputs;
+use crate::sms_capture::SmsCaptureState;
 use crate::state::AppState;
 use crate::theme::SemanticTheme;
 
 pub(super) fn render(
     state: &AppState,
+    sms_capture: &SmsCaptureState,
+    inputs: &SettingsScreenInputs,
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
@@ -174,4 +179,11 @@ pub(super) fn render(
                         )),
                 ),
         )
+        .child(SmsCaptureSection::render(
+            state,
+            sms_capture,
+            inputs,
+            theme,
+            cx,
+        ))
 }
