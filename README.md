@@ -87,6 +87,20 @@ cargo check --workspace
 cargo test --workspace
 ```
 
+### Windows Desktop Build & Installer
+Requires **Windows 10+ (x64)** and **Inno Setup 6**:
+```powershell
+winget install -e --id JRSoftware.InnoSetup
+```
+
+Build the release binary, Windows installer (`installer/output/familion-<version>-windows-setup.exe`), and optional portable ZIP (`installer/output/familion-<version>-windows-portable.zip`):
+```powershell
+.\installer\build.ps1
+.\installer\build.ps1 -Portable
+```
+
+The installer configures a per-user installation under `%LOCALAPPDATA%\Programs\Familion` without UAC prompts and optionally removes `%APPDATA%\familion` on interactive uninstall.
+
 ### 5. Run the Web Application with Bun
 ```bash
 cd web

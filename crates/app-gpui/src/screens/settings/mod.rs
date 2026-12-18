@@ -36,6 +36,7 @@ impl SettingsScreen {
     pub fn render(
         id: impl Into<ElementId>,
         state: &AppState,
+        sms_capture: &crate::sms_capture::SmsCaptureState,
         inputs: &SettingsScreenInputs,
         onboarding_inputs: &OnboardingInputs,
         theme: &SemanticTheme,
@@ -66,7 +67,7 @@ impl SettingsScreen {
                 appearance_view::render(state, theme, cx).into_any_element()
             }
             SettingsSubpage::Notifications => {
-                notifications_view::render(state, theme, cx).into_any_element()
+                notifications_view::render(state, sms_capture, inputs, theme, cx).into_any_element()
             }
             SettingsSubpage::Devices => devices_view::render(state, theme, cx).into_any_element(),
             SettingsSubpage::About => about_view::render(state, theme, cx).into_any_element(),

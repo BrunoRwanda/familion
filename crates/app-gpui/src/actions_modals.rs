@@ -212,9 +212,21 @@ impl RootView {
     pub(crate) fn spawn_android_ui_listener(&self, cx: &mut Context<Self>) -> gpui_kit::Task<()> {
         let mut rx = crate::safe_area::platform::install_android_ui_channel();
         let mut notif_rx = crate::notifications_native::install_android_notification_channel();
+        let mut sms_rx = crate::sms_capture::install_android_sms_channel();
         cx.spawn(async move |this, cx| {
             loop {
                 tokio::select! {
+                    maybe_sms = sms_rx.recv() => {
+                        let Some(signal) = maybe_sms else { break; };
+                        let keep_going = this
+                            .update(cx, |this, cx| {
+                                this.handle_android_sms_signal(signal, cx);
+                            })
+                            .is_ok();
+                        if !keep_going {
+                            break;
+                        }
+                    }
                     maybe_signal = rx.recv() => {
                         let Some(signal) = maybe_signal else { break; };
                         let keep_going = this

@@ -360,15 +360,34 @@ function detectAndroidEnv(baseEnv) {
   const env = { ...baseEnv };
   const home = os.homedir();
 
-  // 1. Detect Android SDK
+  // 1. Detect Android SDK (including local.properties and C:\Android\Sdk on Windows)
+  const localPropsPath = path.join(rootDir, "crates", "mobile", "android", "local.properties");
+  let localPropsSdk = "";
+  if (existsSync(localPropsPath)) {
+    for (const line of readFileSync(localPropsPath, "utf8").split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith("sdk.dir=")) {
+        localPropsSdk = trimmed
+          .slice("sdk.dir=".length)
+          .replace(/\\:/g, ":")
+          .replace(/\\\\/g, "\\");
+        break;
+      }
+    }
+  }
+
   const sdkCandidates = [
     env.ANDROID_HOME,
     env.ANDROID_SDK_ROOT,
-    process.platform === "win32"
-      ? path.join(env.LOCALAPPDATA || path.join(home, "AppData", "Local"), "Android", "Sdk")
+    localPropsSdk,
+    ...(process.platform === "win32"
+      ? [
+          path.join(env.LOCALAPPDATA || path.join(home, "AppData", "Local"), "Android", "Sdk"),
+          "C:\\Android\\Sdk",
+        ]
       : process.platform === "darwin"
-        ? path.join(home, "Library", "Android", "sdk")
-        : path.join(home, "Android", "Sdk"),
+        ? [path.join(home, "Library", "Android", "sdk")]
+        : [path.join(home, "Android", "Sdk")]),
   ].filter(Boolean);
 
   const sdkPath = sdkCandidates.find((p) => existsSync(p));

@@ -22,6 +22,8 @@ next-env.d.ts
 *.sqlite3
 
 # Environment & Local Secrets
+.env
+.env.*
 !.env.example
 
 # Android build outputs, keystores & Release artifacts
@@ -35,6 +37,7 @@ crates/mobile/android/local.properties
 crates/mobile/android/keystore.properties
 data/releases/
 dist/
+installer/output/
 
 # IDEs & System
 .idea/
@@ -44,7 +47,6 @@ dist/
 Thumbs.db
 config.bat
 node_modules
-
 .env.production.local
 .env
 .env.production

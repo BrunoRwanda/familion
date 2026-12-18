@@ -27,6 +27,7 @@ public final class NotificationChannels {
     public static final String CHANNEL_MONEY_ACTIVITY = "money_activity";
     public static final String CHANNEL_PLANS_REMINDERS = "plans_reminders";
     public static final String CHANNEL_SYSTEM_UPDATES = "system_updates";
+    public static final String CHANNEL_MONEY_SMS = "money_sms";
 
     public static final String EXTRA_TARGET_SCREEN = "target_screen";
     public static final String EXTRA_ITEM_ID = "item_id";
@@ -85,10 +86,22 @@ public final class NotificationChannels {
         system.setDescription("App updates and background sync status");
         system.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
 
+        NotificationChannel moneySms = new NotificationChannel(
+                CHANNEL_MONEY_SMS,
+                "Payments from SMS",
+                NotificationManager.IMPORTANCE_HIGH
+        );
+        moneySms.setDescription("Detected MoMo and bank payment SMS ready to record");
+        moneySms.enableLights(true);
+        moneySms.setLightColor(ACCENT_COLOR_HEX);
+        moneySms.enableVibration(true);
+        moneySms.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+
         manager.createNotificationChannel(approvals);
         manager.createNotificationChannel(money);
         manager.createNotificationChannel(plans);
         manager.createNotificationChannel(system);
+        manager.createNotificationChannel(moneySms);
     }
 
     @NonNull
@@ -103,6 +116,8 @@ public final class NotificationChannels {
                 return CHANNEL_PLANS_REMINDERS;
             case CHANNEL_SYSTEM_UPDATES:
                 return CHANNEL_SYSTEM_UPDATES;
+            case CHANNEL_MONEY_SMS:
+                return CHANNEL_MONEY_SMS;
             case CHANNEL_MONEY_ACTIVITY:
             default:
                 return CHANNEL_MONEY_ACTIVITY;

@@ -388,14 +388,27 @@ StartupWMClass=familion
         &gpui_icons_dir.join("text-logo-white-512.png"),
     );
 
-    // Compile native Windows resource (taskbar and exe icon)
+    // Compile native Windows resource (icon and version/product metadata)
     #[cfg(target_os = "windows")]
-    {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let ico_path = manifest_dir.join("assets/icons/app.ico");
+        let mut res = winres::WindowsResource::new();
         if ico_path.exists() {
-            let mut res = winres::WindowsResource::new();
             res.set_icon(&ico_path.to_string_lossy());
-            let _ = res.compile();
+        }
+        let version = env!("CARGO_PKG_VERSION");
+        res.set("ProductName", "Familion");
+        res.set(
+            "FileDescription",
+            "Familion - Family & Personal Finance Accountability",
+        );
+        res.set("CompanyName", "Familion Contributors");
+        res.set("FileVersion", version);
+        res.set("ProductVersion", version);
+        res.set("InternalName", "familion");
+        res.set("OriginalFilename", "familion.exe");
+        if let Err(err) = res.compile() {
+            panic!("Failed to compile Windows resources: {err}");
         }
     }
 }

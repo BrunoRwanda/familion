@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use gpui::{App, AppContext, Application, WindowAppearance, WindowOptions};
 use gpui_mobile::android::jni as mobile_jni;
 use jni::objects::{JClass, JObject, JString, JValue};
-use jni::sys::jboolean;
+use jni::sys::{jboolean, jstring};
 use jni::{JNIEnv, JavaVM};
 use log::{error, info, warn};
 use umuryango_app::RootView;
@@ -21,6 +21,10 @@ use umuryango_app::notifications_native::{
     register_android_notification_bridge,
 };
 use umuryango_app::safe_area::SafeAreaInsets;
+use umuryango_app::sms_capture::{
+    AndroidSmsBridge, notify_android_sms_action, notify_android_sms_permission_result,
+    register_android_sms_bridge,
+};
 use umuryango_app::state::{AppState, ThemePreferenceMode};
 use umuryango_app::theme::{ThemeMode, archivo_font_bytes};
 use umuryango_app::updater::android::{
@@ -192,6 +196,154 @@ impl AndroidNotificationBridge for AndroidPlatformBridge {
             .ok()?;
         parse_notification_tap_json(&raw)
     }
+}
+
+impl AndroidSmsBridge for AndroidPlatformBridge {
+    fn has_permission(&self) -> bool {
+        self.with_env(|env, activity| {
+            let granted = env
+                .call_method(activity, "hasSmsPermission", "()Z", &[])?
+                .z()?;
+            Ok(granted)
+        })
+        .unwrap_or(false)
+    }
+
+    fn request_permission(&self) -> Result<(), String> {
+        self.with_env(|env, activity| {
+            env.call_method(activity, "requestSmsPermission", "()V", &[])?;
+            Ok(())
+        })
+    }
+
+    fn sync_config_json(&self, config_json: &str) -> Result<(), String> {
+        let payload = config_json.to_owned();
+        self.with_env(|env, activity| {
+            let jpayload = env.new_string(payload)?;
+            env.call_method(
+                activity,
+                "syncSmsCaptureConfig",
+                "(Ljava/lang/String;)V",
+                &[JValue::Object(&jpayload)],
+            )?;
+            Ok(())
+        })
+    }
+
+    fn take_pending_json(&self) -> Option<String> {
+        let raw = self
+            .with_env(|env, activity| {
+                let value = env
+                    .call_method(activity, "takePendingSmsJson", "()Ljava/lang/String;", &[])?
+                    .l()?;
+                Ok(jni_string_to_rust(env, JString::from(value)))
+            })
+            .ok()?;
+        let trimmed = raw.trim();
+        if trimmed.is_empty() || trimmed == "[]" {
+            None
+        } else {
+            Some(trimmed.to_string())
+        }
+    }
+
+    fn remove_pending(&self, fingerprint: &str) -> Result<(), String> {
+        let fp = fingerprint.to_owned();
+        self.with_env(|env, activity| {
+            let jfp = env.new_string(fp)?;
+            env.call_method(
+                activity,
+                "removePendingSms",
+                "(Ljava/lang/String;)V",
+                &[JValue::Object(&jfp)],
+            )?;
+            Ok(())
+        })
+    }
+
+    fn consume_launch_sms_action(&self) -> Option<(String, String)> {
+        let raw = self
+            .with_env(|env, activity| {
+                let value = env
+                    .call_method(
+                        activity,
+                        "consumeLaunchSmsActionJson",
+                        "()Ljava/lang/String;",
+                        &[],
+                    )?
+                    .l()?;
+                Ok(jni_string_to_rust(env, JString::from(value)))
+            })
+            .ok()?;
+        let val: serde_json::Value = serde_json::from_str(raw.trim()).ok()?;
+        let fp = val.get("fingerprint")?.as_str()?.trim().to_string();
+        if fp.is_empty() {
+            return None;
+        }
+        let scope = val
+            .get("scope")
+            .and_then(|v| v.as_str())
+            .unwrap_or("personal")
+            .trim()
+            .to_string();
+        Some((fp, scope))
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn Java_dev_gpui_mobile_SmsCaptureBridge_nativeProcessSms(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    sender: JString<'_>,
+    body: JString<'_>,
+    received_at_iso: JString<'_>,
+    config_json: JString<'_>,
+    pending_json: JString<'_>,
+) -> jstring {
+    let sender_s = jni_string_to_rust(&mut env, sender);
+    let body_s = jni_string_to_rust(&mut env, body);
+    let received_s = jni_string_to_rust(&mut env, received_at_iso);
+    let config_s = jni_string_to_rust(&mut env, config_json);
+    let pending_s = jni_string_to_rust(&mut env, pending_json);
+
+    let cfg: umuryango_core_domain::sms::SmsCaptureConfig =
+        serde_json::from_str(&config_s).unwrap_or_default();
+    let pending: Vec<umuryango_core_domain::sms::PendingSms> =
+        serde_json::from_str::<Vec<serde_json::Value>>(&pending_s)
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|v| serde_json::from_value(v).ok())
+            .collect();
+    let ts = chrono::DateTime::parse_from_rfc3339(&received_s)
+        .map(|dt| dt.with_timezone(&chrono::Utc))
+        .unwrap_or_else(|_| chrono::Utc::now());
+
+    let action = umuryango_core_domain::sms::process_sms(&sender_s, &body_s, ts, &cfg, &pending);
+    let out_json = serde_json::to_string(&action).unwrap_or_else(|_| r#"{"action":"skip"}"#.into());
+    env.new_string(out_json)
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn Java_dev_gpui_mobile_SmsCaptureBridge_nativeOnSmsAction(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    fingerprint: JString<'_>,
+    scope: JString<'_>,
+) {
+    let fp = jni_string_to_rust(&mut env, fingerprint);
+    let sc = jni_string_to_rust(&mut env, scope);
+    notify_android_sms_action(fp, sc);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn Java_dev_gpui_mobile_SmsCaptureBridge_nativeOnSmsPermissionResult(
+    _env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    granted: jboolean,
+) {
+    notify_android_sms_permission_result(granted != 0);
 }
 
 fn jni_string_to_rust(env: &mut JNIEnv<'_>, input: JString<'_>) -> String {
@@ -373,6 +525,9 @@ pub extern "C" fn android_main(app: android_activity::AndroidApp) {
         Arc::clone(&bridge) as Arc<dyn AndroidNotificationBridge>
     ) {
         warn!("Android notification bridge was already registered");
+    }
+    if !register_android_sms_bridge(Arc::clone(&bridge) as Arc<dyn AndroidSmsBridge>) {
+        warn!("Android SMS bridge was already registered");
     }
     let contrast_bridge = Arc::clone(&bridge);
     umuryango_app::safe_area::platform::register_system_bars_contrast_handler(Arc::new(

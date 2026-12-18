@@ -1,6 +1,4 @@
 #!/usr/bin/env bun
-import { watch as fsWatch, existsSync } from "node:fs";
-import path from "node:path";
 import {
   CARGO_WATCH_INSTALL,
   DEBOUNCE_MS,
@@ -8,9 +6,9 @@ import {
   cargoRunCommand,
   cargoWatchCommand,
   hasCargoWatch,
-  isIgnoredPath,
   spawnTree,
   stopTree,
+  watchServicePaths,
 } from "./lib/cargo-dev.js";
 
 const args = process.argv.slice(2);
@@ -350,29 +348,16 @@ function scheduleRestart(svc, changedFile) {
 
 function startWatchers(svc) {
   if (svc.watch.length === 0) return [];
-
-  const roots = svc.watch
-    .map((p) => path.resolve(process.cwd(), p))
-    .filter((p) => {
-      if (existsSync(p)) return true;
-      console.warn(
-        `${svc.color}[${svc.name}]${colors.reset} ${colors.dim}watch path not found, skipping: ${p}${colors.reset}`,
-      );
-      return false;
-    });
-
-  let timer = null;
-  let lastFile = "";
-
-  return roots.map((root) =>
-    fsWatch(root, { recursive: true }, (_eventType, filename) => {
-      const file = filename ?? path.basename(root);
-      if (isIgnoredPath(file)) return;
-      lastFile = file;
-      clearTimeout(timer);
-      timer = setTimeout(() => scheduleRestart(svc, lastFile), DEBOUNCE_MS);
-    }),
-  );
+  return [
+    watchServicePaths(
+      svc.watch,
+      (file) => scheduleRestart(svc, file),
+      (missingPath) =>
+        console.warn(
+          `${svc.color}[${svc.name}]${colors.reset} ${colors.dim}watch path not found, skipping: ${missingPath}${colors.reset}`,
+        ),
+    ),
+  ];
 }
 
 // ---- Startup ----
@@ -382,7 +367,7 @@ for (const svc of servicesToStart) {
   launch(svc);
 }
 
-const watchers = servicesToStart.flatMap((svc) => startWatchers(svc));
+const stopWatchers = servicesToStart.flatMap((svc) => startWatchers(svc));
 
 // ---- Shutdown ----
 
@@ -391,9 +376,9 @@ async function shutdown() {
   stopping = true;
   console.log(`\n${colors.yellow}[system] Shutting down development services...${colors.reset}`);
 
-  for (const w of watchers) {
+  for (const stopWatcher of stopWatchers) {
     try {
-      w.close();
+      stopWatcher();
     } catch {}
   }
 

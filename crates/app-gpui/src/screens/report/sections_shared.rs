@@ -25,62 +25,6 @@ use super::types::{
     TaskSummaryRow,
 };
 
-pub fn render_scope_banner(
-    snap: &ReportSnapshot,
-    theme: &SemanticTheme,
-) -> impl IntoElement + use<> {
-    let loc = snap.locale;
-    let (icon, notice, accent) = if snap.is_family {
-        (
-            AppIcon::FamilyLedger,
-            t(loc, "report.family_audit_notice"),
-            theme.warning_color,
-        )
-    } else {
-        (
-            AppIcon::PersonalWallet,
-            t(loc, "report.personal_isolation_notice"),
-            theme.primary,
-        )
-    };
-
-    div()
-        .w_full()
-        .px(px(14.0))
-        .py(px(10.0))
-        .bg(theme.bg_surface)
-        .border_1()
-        .border_color(theme.border_subtle)
-        .border_l_4()
-        .border_color(accent)
-        .flex()
-        .flex_row()
-        .items_center()
-        .justify_between()
-        .gap(px(10.0))
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(px(10.0))
-                .min_w_0()
-                .flex_1()
-                .child(app_icon(icon, IconSize::Sm, IconTone::AccentPrimary, theme))
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(theme.text_secondary)
-                        .child(notice),
-                ),
-        )
-        .child(
-            Badge::new(snap.scope_title.clone())
-                .variant(BadgeVariant::Secondary)
-                .theme(theme),
-        )
-}
-
 pub fn render_core_kpis_grid(
     snap: &ReportSnapshot,
     is_mobile: bool,

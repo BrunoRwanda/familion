@@ -30,6 +30,7 @@ pub mod notifications_native;
 pub mod offline_sync;
 pub mod safe_area;
 pub mod screens;
+pub mod sms_capture;
 pub mod state;
 pub mod state_persistence;
 pub mod state_types;
@@ -88,6 +89,7 @@ pub struct RootView {
     pub db: Option<Arc<Mutex<crate::db_facade::LocalDatabase>>>,
     pub api: ApiBridge,
     pub quick_entry_form: QuickEntryForm,
+    pub sms_capture: sms_capture::SmsCaptureState,
     pub auth_inputs: AuthInputs,
     pub onboarding_inputs: OnboardingInputs,
     pub navbar_inputs: NavbarInputs,
@@ -269,6 +271,7 @@ impl RootView {
             db,
             api,
             quick_entry_form: form,
+            sms_capture: sms_capture::SmsCaptureState::default(),
             auth_inputs,
             onboarding_inputs,
             navbar_inputs,
@@ -319,6 +322,8 @@ impl RootView {
                 view.verify_restored_session(token, cx);
             }
             view.apply_pending_notification_deep_link(cx);
+            view.load_sms_capture_from_db();
+            view.apply_pending_sms_launch_action(window, cx);
         }
         view.init_updater(window, cx);
         #[cfg(all(target_os = "android", feature = "native"))]
@@ -589,10 +594,15 @@ impl RootView {
                 cx,
             )
             .into_any_element(),
-            Screen::Dashboard => {
-                screens::DashboardScreen::render("screen-dashboard", &self.state, theme, window, cx)
-                    .into_any_element()
-            }
+            Screen::Dashboard => screens::DashboardScreen::render(
+                "screen-dashboard",
+                &self.state,
+                self.sms_capture.pending.len(),
+                theme,
+                window,
+                cx,
+            )
+            .into_any_element(),
             Screen::Transactions => screens::TransactionsScreen::render(
                 "screen-txs",
                 &self.state,
@@ -632,6 +642,7 @@ impl RootView {
             Screen::Settings => screens::SettingsScreen::render(
                 "screen-settings",
                 &self.state,
+                &self.sms_capture,
                 &self.settings_inputs,
                 &self.onboarding_inputs,
                 theme,
@@ -883,6 +894,19 @@ impl Render for RootView {
                         &theme,
                         cx,
                     ))
+                    .children(if self.sms_capture.show_inbox_sheet {
+                        Some(components::money::SmsInboxSheet::render(
+                            "app-sms-inbox-sheet",
+                            &self.sms_capture.pending,
+                            !self.state.families.is_empty(),
+                            self.state.locale,
+                            &theme,
+                            window,
+                            cx,
+                        ))
+                    } else {
+                        None
+                    })
                     .children(if self.state.show_quick_entry {
                         let wallets = self.state.active_wallets();
                         let is_family = self.state.active_scope.is_family();

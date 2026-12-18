@@ -318,6 +318,27 @@ impl LocalDatabase {
                 updated_at TEXT NOT NULL
             );
 
+            -- Auto-captured MoMo & Bank SMS Inbox
+            CREATE TABLE IF NOT EXISTS sms_captures (
+                fingerprint TEXT PRIMARY KEY,
+                sender TEXT NOT NULL,
+                provider TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                transfer_to TEXT,
+                amount TEXT NOT NULL,
+                fee TEXT,
+                counterparty TEXT,
+                counterparty_code TEXT,
+                reference TEXT,
+                account_hint TEXT,
+                category_hint TEXT,
+                received_at TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                tx_id TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_sms_captures_status
+                ON sms_captures(status, received_at DESC);
+
             -- Sync Queue for offline mutations
             CREATE TABLE IF NOT EXISTS sync_queue (
                 id TEXT PRIMARY KEY,
