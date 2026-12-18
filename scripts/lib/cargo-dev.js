@@ -2,7 +2,8 @@
 // Used by dev-all.js, dev-backend.js and dev-native.js so watch paths,
 // cargo commands and process-tree handling live in exactly one place.
 import { spawn } from "node:child_process";
-import { existsSync, watch as fsWatch } from "node:fs";
+import { existsSync, statSync, watch as fsWatch } from "node:fs";
+import path from "node:path";
 
 // Paths are relative to the repo root. Shared crates appear in both lists,
 // so a change there restarts both services.
@@ -91,11 +92,14 @@ export function spawnTree(cmd, options = {}) {
 }
 
 export function killTree(child, signal = "SIGTERM") {
-  if (!child || child.pid == null) return;
+  if (!child || child.pid == null) return Promise.resolve();
   if (process.platform === "win32") {
     // taskkill /T kills the whole tree (cargo -> built binary)
-    spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
-    return;
+    return new Promise((resolve) => {
+      const killer = spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+      killer.once("exit", resolve);
+      killer.once("error", resolve);
+    });
   }
   try {
     process.kill(-child.pid, signal);
@@ -104,17 +108,18 @@ export function killTree(child, signal = "SIGTERM") {
       child.kill(signal);
     } catch {}
   }
+  return Promise.resolve();
 }
 
 export async function stopTree(child) {
   if (!child) return;
   if (child.exitCode === null && child.signalCode === null) {
     const exited = new Promise((resolve) => child.once("exit", resolve));
-    killTree(child, "SIGINT");
+    await killTree(child, "SIGINT");
     await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, KILL_TIMEOUT_MS))]);
   }
   // Kill leftovers (e.g. the compiled API server still holding port 4433)
-  killTree(child, "SIGKILL");
+  await killTree(child, "SIGKILL");
 }
 
 function runOnce(cmd) {
@@ -125,16 +130,70 @@ function runOnce(cmd) {
   child.on("exit", (code) => process.exit(code ?? 0));
 }
 
+/**
+ * Watches a service's paths while filtering ignored outputs and spurious Windows
+ * metadata/read events (where mtime is older than watcher startup or unchanged).
+ */
+export function watchServicePaths(watchPaths, onChange, onMissing) {
+  const watcherStartMs = Date.now();
+  const lastSeen = new Map();
+  const watchers = [];
+  let timer = null;
+  let lastFile = "";
+
+  for (const rel of watchPaths) {
+    const abs = path.resolve(process.cwd(), rel);
+    if (!existsSync(abs)) {
+      onMissing?.(abs);
+      continue;
+    }
+
+    const isDir = statSync(abs).isDirectory();
+    const watcher = fsWatch(abs, isDir ? { recursive: true } : {}, (eventType, filename) => {
+      const displayFile = filename ?? (isDir ? path.basename(abs) : rel);
+      if (isIgnoredPath(displayFile)) return;
+
+      const targetPath = isDir && filename ? path.resolve(abs, filename) : abs;
+      try {
+        const st = statSync(targetPath);
+        if (st.isDirectory()) return;
+        // Ignore spurious Windows ReadDirectoryChangesW events for unmodified files.
+        if (eventType === "change" && st.mtimeMs < watcherStartMs) return;
+        const stamp = `${st.mtimeMs}:${st.size}`;
+        if (lastSeen.get(targetPath) === stamp) return;
+        lastSeen.set(targetPath, stamp);
+      } catch {
+        // File removed/renamed: allow rebuild if it was a real file event.
+        if (isDir && !filename) return;
+        lastSeen.delete(targetPath);
+      }
+
+      lastFile = displayFile;
+      clearTimeout(timer);
+      timer = setTimeout(() => onChange(lastFile), DEBOUNCE_MS);
+    });
+    watchers.push(watcher);
+  }
+
+  return () => {
+    clearTimeout(timer);
+    for (const w of watchers) w.close();
+  };
+}
+
 // Fallback used only when cargo-watch is not installed.
 function runWithFsWatcher(service) {
   const cmd = cargoRunCommand(service);
   let child = spawnTree(cmd);
   let chain = Promise.resolve();
-  let timer;
+  let pendingRestart = false;
   let stopping = false;
 
   const restart = (file) => {
+    if (stopping || pendingRestart) return;
+    pendingRestart = true;
     chain = chain.then(async () => {
+      pendingRestart = false;
       if (stopping) return;
       console.log(`[${service.name}] change in ${file}, rebuilding...`);
       await stopTree(child);
@@ -142,20 +201,12 @@ function runWithFsWatcher(service) {
     });
   };
 
-  const watchers = existingPaths(service.watch).map((root) =>
-    fsWatch(root, { recursive: true }, (_event, filename) => {
-      const file = filename ?? root;
-      if (isIgnoredPath(file)) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => restart(file), DEBOUNCE_MS);
-    }),
-  );
+  const stopWatching = watchServicePaths(service.watch, restart);
 
   const stop = async () => {
     if (stopping) return;
     stopping = true;
-    clearTimeout(timer);
-    for (const w of watchers) w.close();
+    stopWatching();
     await stopTree(child);
     process.exit(0);
   };
