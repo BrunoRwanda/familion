@@ -229,6 +229,7 @@ This document tracks completed milestones, in-progress tasks, and upcoming roadm
 | **2026-12-18** | `ed761ba` | `feat(core-domain): add generic SMS parser and own-wallet transfer linking` | `cargo check --workspace`, `cargo test -p umuryango-core-domain sms` (17 passed: 12 fixtures, 2 linking, duplicate skip, generic en/rw, negatives), `web/` untouched |
 | **2026-12-18** | `131b609` | `feat(storage-local): add sms_captures inbox repository` | `cargo check --workspace`, `cargo test -p umuryango-storage-local sms_capture` (2 passed: lifecycle/no-resurrection, config roundtrip), `web/` untouched |
 | **2026-12-18** | `56b8c1d` | `feat(app): add SMS capture bridge, wallet matching and pre-filled quick entry` | `cargo check --workspace`, `cargo test -p umuryango-app sms_capture` (2 passed: wallet/transfer matching, fee+description), `web/` untouched |
+| **2026-12-18** | `6946d4f` | `feat(app): add MoMo & bank SMS settings section and pending inbox sheet` | `cargo check --workspace`, `cargo test -p umuryango-i18n` (7 passed incl. `locale_parity`), `cargo test -p umuryango-app sms` (2 passed), `web/` untouched |
 
 ---
 

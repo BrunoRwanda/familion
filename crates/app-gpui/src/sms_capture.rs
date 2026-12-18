@@ -524,6 +524,32 @@ impl RootView {
             self.open_quick_entry_from_sms(&fp, &scope, window, cx);
         }
     }
+
+    #[cfg_attr(not(all(target_os = "android", feature = "native")), allow(dead_code))]
+    pub fn handle_android_sms_signal(
+        &mut self,
+        signal: AndroidSmsSignal,
+        cx: &mut Context<Self>,
+    ) {
+        match signal {
+            AndroidSmsSignal::PermissionResult(granted) => {
+                self.sms_capture.has_permission = granted;
+                let key = if granted {
+                    "sms_capture.permission_granted_toast"
+                } else {
+                    "sms_capture.permission_denied_toast"
+                };
+                self.state.set_toast(umuryango_i18n::t(self.state.locale, key), !granted);
+                cx.notify();
+            }
+            AndroidSmsSignal::OpenAction { fingerprint, scope } => {
+                self.import_pending_sms(cx);
+                self.sms_capture.pending_launch_action = Some((fingerprint, scope));
+                self.sms_capture.show_inbox_sheet = true;
+                cx.notify();
+            }
+        }
+    }
 }
 
 #[cfg(test)]
