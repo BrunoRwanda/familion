@@ -19,7 +19,7 @@ use crate::theme::SemanticTheme;
 use super::charts::{render_cashflow_bars_card, render_category_breakdown_card};
 use super::sections_shared::{
     kpi_box, render_core_kpis_grid, render_events_and_tasks_list, render_handover_audit_box,
-    render_scope_banner, render_velocity_strip,
+    render_velocity_strip,
 };
 use super::types::ReportSnapshot;
 
@@ -72,7 +72,6 @@ pub fn render_day_tab(
         .flex()
         .flex_col()
         .gap(px(16.0))
-        .child(render_scope_banner(snap, theme))
         .child(
             Card::new()
                 .size(CardSize::Sm)
@@ -365,7 +364,6 @@ pub fn render_week_tab(
         .flex()
         .flex_col()
         .gap(px(16.0))
-        .child(render_scope_banner(snap, theme))
         .child(render_core_kpis_grid(snap, is_mobile, theme))
         .child(
             div()

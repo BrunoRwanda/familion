@@ -234,6 +234,7 @@ This document tracks completed milestones, in-progress tasks, and upcoming roadm
 | **2026-12-18** | `682ac60` | `docs(context): update the 07-sms-money-capture spec with final details and the tracker` | `cargo check --workspace`, `cargo test -p umuryango-core-domain sms` (17 passed), `cargo test -p umuryango-storage-local sms_capture` (2 passed), `cargo test -p umuryango-app sms` (2 passed), `cargo test -p umuryango-i18n` (7 passed), `web/` untouched |
 | **2026-12-18** | `a4bfcb2` | `fix(android): fix Windows-to-Android cross-compilation and mobile crate deps` | `cargo ndk -t arm64-v8a --platform 26 -o crates/mobile/android/app/src/main/jniLibs build -p umuryango-mobile --release`, `./gradlew assembleSideloadDebug` (`BUILD SUCCESSFUL` -> `app-sideload-debug.apk`, 77.58 MB), `web/` untouched |
 | **2026-12-19** | `89d1e30` | `fix(scripts): auto-detect C:\Android\Sdk and local.properties in build:android` | `bun run build:android` (`BUILD SUCCESSFUL` -> `dist/familion-android-arm64.apk` + `.sha256`), `web/` untouched |
+| **2026-12-19** | `pending` | `fix(reports): remove overlapping scope banner from Reports screen` | `cargo check -p umuryango-app`, `cargo test -p umuryango-app report` (10 passed), `web/` untouched |
 
 ---
 

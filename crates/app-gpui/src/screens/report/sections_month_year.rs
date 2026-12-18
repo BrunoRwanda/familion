@@ -17,7 +17,7 @@ use crate::theme::SemanticTheme;
 use super::charts::{render_cashflow_bars_card, render_category_breakdown_card};
 use super::sections_shared::{
     kpi_box, render_commitments_pair, render_core_kpis_grid, render_events_and_tasks_list,
-    render_handover_audit_box, render_scope_banner, render_velocity_strip,
+    render_handover_audit_box, render_velocity_strip,
     render_wallets_custody_card,
 };
 use super::types::ReportSnapshot;
@@ -50,7 +50,6 @@ pub fn render_month_tab(
         .flex()
         .flex_col()
         .gap(px(16.0))
-        .child(render_scope_banner(snap, theme))
         .child(
             Card::new()
                 .size(CardSize::Sm)
@@ -275,7 +274,6 @@ pub fn render_year_tab(
         .flex()
         .flex_col()
         .gap(px(16.0))
-        .child(render_scope_banner(snap, theme))
         .child(
             Card::new()
                 .size(CardSize::Sm)
