@@ -825,6 +825,7 @@ fn opt_non_empty(s: &str) -> Option<String> {
     }
 }
 
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 fn parse_positive_amount(raw: &str) -> Result<Decimal, ()> {
     let cleaned = raw.trim().replace([',', ' '], "");
     let dec = Decimal::from_str(&cleaned).map_err(|_| ())?;
