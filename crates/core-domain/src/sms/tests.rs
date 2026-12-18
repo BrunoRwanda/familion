@@ -173,3 +173,105 @@ fn negative_cases_return_none() {
     // Balance check
     assert!(parse_money_sms("M-Money", "Your balance is 43,294 RWF.", &cfg).is_none());
 }
+
+#[test]
+fn linking_merges_mtn_and_zigama_by_reference_within_15_minutes() {
+    let cfg = enabled_cfg();
+    let t0 = chrono::Utc::now();
+    let mtn_msg = "TransactionId: 32678907272 Your payment of 60000 RWF to Bruno Happy Heart RWANDA at Zigama CSS with token and ET Id: SUCCESSFUL at 2026-12-17T15:51:04.120+02:00.Fee : 20 RWF. Balance 57694 RWF.";
+    let zigama_msg = "Dear Bruno Happy Heart RWANDA\nYou have received RWF 60000 from Bruno Happy Heart RWANDA ********7274\nNew Balance: RWF 60022\nReference: 32678907272.";
+
+    let act1 = process_sms("M-Money", mtn_msg, t0, &cfg, &[]);
+    let first = match act1 {
+        ProcessAction::New { item } => {
+            assert_eq!(
+                item.kind,
+                SmsKind::Transfer {
+                    from: SmsProvider::MtnMomo,
+                    to: SmsProvider::Zigama
+                }
+            );
+            item
+        }
+        other => panic!("expected New, got {other:?}"),
+    };
+
+    let act2 = process_sms(
+        "Zigama CSS",
+        zigama_msg,
+        t0 + chrono::Duration::seconds(30),
+        &cfg,
+        &[first.clone()],
+    );
+    match act2 {
+        ProcessAction::MergeInto { fingerprint, merged } => {
+            assert_eq!(fingerprint, first.fingerprint);
+            assert_eq!(
+                merged.kind,
+                SmsKind::Transfer {
+                    from: SmsProvider::MtnMomo,
+                    to: SmsProvider::Zigama
+                }
+            );
+            assert_eq!(merged.amount, Decimal::new(60000, 0));
+            assert_eq!(merged.fee, Some(Decimal::new(20, 0)));
+        }
+        other => panic!("expected MergeInto, got {other:?}"),
+    }
+}
+
+#[test]
+fn linking_detects_single_sms_transfer_from_zigama_fsp_to_momo() {
+    let cfg = enabled_cfg();
+    let msg = "You have received 147544 RWF from Bruno Happy Heart RWANDA (*********915) on your mobile money account at 2026-12-12 11:21:34. Message from Sender:Bruno Happy Heart RWANDA,AcctId:XXXX653,FSP:Zigama CSS. Your new balance:153438 RWF. Financial Transaction Id: 32562262715.";
+    let act = process_sms("M-Money", msg, chrono::Utc::now(), &cfg, &[]);
+    match act {
+        ProcessAction::New { item } => {
+            assert_eq!(
+                item.kind,
+                SmsKind::Transfer {
+                    from: SmsProvider::Zigama,
+                    to: SmsProvider::MtnMomo
+                }
+            );
+            assert_eq!(item.account_hint.as_deref(), Some("653"));
+        }
+        other => panic!("expected New transfer, got {other:?}"),
+    }
+}
+
+#[test]
+fn linking_skips_duplicate_fingerprint() {
+    let cfg = enabled_cfg();
+    let t0 = chrono::Utc::now();
+    let msg = "TxId:32682246553*S*Your payment of 14,400 RWF to DAY TO DAY 025044 was completed at 2026-12-17 17:54:37.  Balance: 43,294 RWF. Fee 0 RWF.*EN#";
+    let first = match process_sms("M-Money", msg, t0, &cfg, &[]) {
+        ProcessAction::New { item } => item,
+        other => panic!("expected New, got {other:?}"),
+    };
+    let second = process_sms("M-Money", msg, t0 + chrono::Duration::seconds(5), &cfg, &[first]);
+    assert_eq!(second, ProcessAction::Skip);
+}
+
+#[test]
+fn generic_parser_handles_enabled_bank_and_rejects_ambiguous() {
+    let mut cfg = enabled_cfg();
+    for rule in &mut cfg.rules {
+        if rule.provider == SmsProvider::BankOfKigali {
+            rule.enabled = true;
+        }
+    }
+    let inc = parse_money_sms("BK", "Account credited with 25,000 RWF from Alice.", &cfg)
+        .expect("income");
+    assert_eq!(inc.provider, SmsProvider::BankOfKigali);
+    assert_eq!(inc.kind, SmsKind::Income);
+    assert_eq!(inc.amount, Decimal::new(25000, 0));
+
+    let exp = parse_money_sms("BK", "Wakiriye? Oya, wishyuye 5,000 RWF to Bob.", &cfg);
+    // Both "wakiriye" and "wishyuye" -> ambiguous -> None!
+    assert!(exp.is_none());
+
+    let rw_exp = parse_money_sms("BK", "Wishyuye 5,000 RWF kuri Bob.", &cfg).expect("rw expense");
+    assert_eq!(rw_exp.kind, SmsKind::Expense);
+    assert_eq!(rw_exp.amount, Decimal::new(5000, 0));
+}

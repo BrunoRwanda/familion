@@ -1,6 +1,10 @@
 pub mod amount;
+pub mod generic;
+pub mod linking;
 pub mod provider_mtn;
 pub mod provider_zigama;
+
+pub use linking::{PendingSms, ProcessAction, compute_fingerprint, is_own_name, process_sms};
 
 #[cfg(test)]
 mod tests;
@@ -245,6 +249,6 @@ pub fn parse_money_sms(sender: &str, body: &str, cfg: &SmsCaptureConfig) -> Opti
     match rule.provider {
         SmsProvider::MtnMomo => provider_mtn::parse(body),
         SmsProvider::Zigama => provider_zigama::parse(body),
-        _ => None,
+        other => generic::parse(other, body),
     }
 }
