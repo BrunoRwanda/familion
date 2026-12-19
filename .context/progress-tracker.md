@@ -238,6 +238,7 @@ This document tracks completed milestones, in-progress tasks, and upcoming roadm
 | **2026-12-18** | `a4bfcb2` | `fix(android): fix Windows-to-Android cross-compilation and mobile crate deps` | `cargo ndk -t arm64-v8a --platform 26 -o crates/mobile/android/app/src/main/jniLibs build -p umuryango-mobile --release`, `./gradlew assembleSideloadDebug` (`BUILD SUCCESSFUL` -> `app-sideload-debug.apk`, 77.58 MB), `web/` untouched |
 | **2026-12-19** | `89d1e30` | `fix(scripts): auto-detect C:\Android\Sdk and local.properties in build:android` | `bun run build:android` (`BUILD SUCCESSFUL` -> `dist/familion-android-arm64.apk` + `.sha256`), `web/` untouched |
 | **2026-12-19** | `pending` | `fix(reports): remove overlapping scope banner from Reports screen` | `cargo check -p umuryango-app`, `cargo test -p umuryango-app report` (10 passed), `web/` untouched |
+| **2026-12-19** | `3e44858` | `feat(android): replace RECEIVE_SMS with zero-permission Share SMS import` | `cargo check --workspace`, `cargo test --workspace` (all passed incl. 33 `core-domain`, 3 `locale_parity`), `bun run build:android` (`assemblePlayRelease` -> `dist/familion-android-arm64.apk`), `apkanalyzer manifest permissions` verified zero sensitive permissions, `web/` untouched |
 
 ---
 
