@@ -128,7 +128,11 @@ pub fn process_sms(
     ProcessAction::New {
         item: PendingSms {
             fingerprint,
-            sender: sender.to_string(),
+            sender: if sender.trim().is_empty() {
+                parsed.provider.display_name().to_string()
+            } else {
+                sender.to_string()
+            },
             provider: parsed.provider,
             kind,
             transfer_to,

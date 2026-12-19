@@ -275,3 +275,28 @@ fn generic_parser_handles_enabled_bank_and_rejects_ambiguous() {
     assert_eq!(rw_exp.kind, SmsKind::Expense);
     assert_eq!(rw_exp.amount, Decimal::new(5000, 0));
 }
+
+#[test]
+fn shared_sms_without_sender_detects_mtn_and_zigama_even_when_disabled() {
+    let cfg = SmsCaptureConfig::default();
+    let mtn_body = "TxId:32682246553*S*Your payment of 14,400 RWF to DAY TO DAY 025044 was completed at 2026-12-17 17:54:37. Balance: 43,294 RWF. Fee 0 RWF.*EN#";
+    let zigama_body = "Dear Bruno Happy Heart RWANDA\nYour transfer of 500.00 RWF to BIZIMANA Boniface has succeeded\nReference: ZOU13439961\nService fee: RWF20";
+
+    match process_sms("", mtn_body, chrono::Utc::now(), &cfg, &[]) {
+        ProcessAction::New { item } => {
+            assert_eq!(item.provider, SmsProvider::MtnMomo);
+            assert_eq!(item.sender, "MTN MoMo");
+            assert_eq!(item.amount, Decimal::new(14400, 0));
+        }
+        other => panic!("expected MTN New, got {other:?}"),
+    }
+
+    match process_sms("", zigama_body, chrono::Utc::now(), &cfg, &[]) {
+        ProcessAction::New { item } => {
+            assert_eq!(item.provider, SmsProvider::Zigama);
+            assert_eq!(item.sender, "Zigama CSS");
+            assert_eq!(item.amount, Decimal::new(50000, 2));
+        }
+        other => panic!("expected Zigama New, got {other:?}"),
+    }
+}

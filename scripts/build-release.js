@@ -516,7 +516,7 @@ function buildAndroid(buildConfig) {
     return;
   }
 
-  runCommand(gradlew, ["assembleSideloadRelease", "-PallowDebugSigning=true"], {
+  runCommand(gradlew, ["assemblePlayRelease", "-PallowDebugSigning=true"], {
     cwd: androidDir,
     env: gradleEnv,
   });
@@ -528,9 +528,9 @@ function buildAndroid(buildConfig) {
       "build",
       "outputs",
       "apk",
-      "sideload",
+      "play",
       "release",
-      "app-sideload-release.apk",
+      "app-play-release.apk",
     ),
     path.join(
       androidDir,
@@ -538,9 +538,9 @@ function buildAndroid(buildConfig) {
       "build",
       "outputs",
       "apk",
-      "sideload",
+      "play",
       "release",
-      "app-sideload-release-unsigned.apk",
+      "app-play-release-unsigned.apk",
     ),
   ];
 

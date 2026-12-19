@@ -35,7 +35,6 @@ public class MainActivity extends GpuiActivity implements LifecycleOwner, OnBack
 
     private static final String TAG = "Familion";
     private static final int REQ_POST_NOTIFICATIONS = 9021;
-    private static final int REQ_RECEIVE_SMS = 9022;
     private boolean keepScreenOnRequested;
     private final LifecycleRegistry mLifecycleRegistry = new LifecycleRegistry(this);
     private final OnBackPressedDispatcher mBackPressedDispatcher = new OnBackPressedDispatcher(new Runnable() {
@@ -77,26 +76,63 @@ public class MainActivity extends GpuiActivity implements LifecycleOwner, OnBack
         });
 
         super.onCreate(savedInstanceState);
-        SmsCaptureBridge.storeLaunchAction(getIntent());
+        handleSmsIntent(getIntent(), false);
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent != null) {
-            String fp = intent.getStringExtra(SmsCaptureBridge.EXTRA_SMS_ID);
-            if (fp != null && !fp.trim().isEmpty()) {
-                String scope = intent.getStringExtra(SmsCaptureBridge.EXTRA_SMS_SCOPE);
-                try {
-                    SmsCaptureBridge.nativeOnSmsAction(
-                            fp.trim(),
-                            scope != null && !scope.trim().isEmpty() ? scope.trim() : "personal"
-                    );
-                } catch (UnsatisfiedLinkError ignored) {
-                    SmsCaptureBridge.storeLaunchAction(intent);
+        handleSmsIntent(intent, true);
+    }
+
+    private void handleSmsIntent(Intent intent, boolean deliverLive) {
+        if (intent == null) {
+            return;
+        }
+        String sharedText = extractSharedText(intent);
+        if (sharedText != null && !sharedText.trim().isEmpty()) {
+            String fp = SmsCaptureBridge.handleSharedSmsText(this, sharedText);
+            if (fp != null && !fp.isEmpty()) {
+                if (deliverLive) {
+                    try {
+                        SmsCaptureBridge.nativeOnSmsAction(fp, "personal");
+                    } catch (UnsatisfiedLinkError ignored) {
+                        SmsCaptureBridge.storeLaunchAction(fp, "personal");
+                    }
+                } else {
+                    SmsCaptureBridge.storeLaunchAction(fp, "personal");
                 }
             }
+            return;
         }
+        String fp = intent.getStringExtra(SmsCaptureBridge.EXTRA_SMS_ID);
+        if (fp != null && !fp.trim().isEmpty()) {
+            String scope = intent.getStringExtra(SmsCaptureBridge.EXTRA_SMS_SCOPE);
+            String resolvedScope = scope != null && !scope.trim().isEmpty() ? scope.trim() : "personal";
+            if (deliverLive) {
+                try {
+                    SmsCaptureBridge.nativeOnSmsAction(fp.trim(), resolvedScope);
+                } catch (UnsatisfiedLinkError ignored) {
+                    SmsCaptureBridge.storeLaunchAction(fp.trim(), resolvedScope);
+                }
+            } else {
+                SmsCaptureBridge.storeLaunchAction(fp.trim(), resolvedScope);
+            }
+        }
+    }
+
+    private static String extractSharedText(Intent intent) {
+        String action = intent.getAction();
+        if (Intent.ACTION_SEND.equals(action)
+                && intent.getType() != null
+                && intent.getType().startsWith("text/")) {
+            return intent.getStringExtra(Intent.EXTRA_TEXT);
+        }
+        if (Intent.ACTION_PROCESS_TEXT.equals(action)) {
+            CharSequence cs = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
+            return cs != null ? cs.toString() : null;
+        }
+        return null;
     }
 
     @Override
@@ -236,34 +272,18 @@ public class MainActivity extends GpuiActivity implements LifecycleOwner, OnBack
             boolean granted = grantResults.length > 0
                     && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             GpuiActivity.notifyPermissionResult(granted);
-        } else if (requestCode == REQ_RECEIVE_SMS) {
-            boolean granted = grantResults.length > 0
-                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            try {
-                SmsCaptureBridge.nativeOnSmsPermissionResult(granted);
-            } catch (UnsatisfiedLinkError ignored) {
-            }
         }
     }
 
     public boolean hasSmsPermission() {
-        return ContextCompat.checkSelfPermission(this, Manifest.permission.RECEIVE_SMS)
-                == PackageManager.PERMISSION_GRANTED;
+        return true;
     }
 
     public void requestSmsPermission() {
-        if (hasSmsPermission()) {
-            try {
-                SmsCaptureBridge.nativeOnSmsPermissionResult(true);
-            } catch (UnsatisfiedLinkError ignored) {
-            }
-            return;
+        try {
+            SmsCaptureBridge.nativeOnSmsPermissionResult(true);
+        } catch (UnsatisfiedLinkError ignored) {
         }
-        runOnUiThread(() -> ActivityCompat.requestPermissions(
-                this,
-                new String[]{Manifest.permission.RECEIVE_SMS},
-                REQ_RECEIVE_SMS
-        ));
     }
 
     public void syncSmsCaptureConfig(String configJson) {

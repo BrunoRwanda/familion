@@ -137,6 +137,65 @@ public final class SmsCaptureBridge {
         return s.replaceAll("[\\s-]+", "").toLowerCase(Locale.ROOT);
     }
 
+    @Nullable
+    public static String handleSharedSmsText(@NonNull Context context, @NonNull String body) {
+        String trimmed = body.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        Context appCtx = context.getApplicationContext();
+        String configJson = getConfigJson(appCtx);
+        String nowIso = nowIsoUtc();
+        if (!ensureNativeLoaded(appCtx)) {
+            queueRawFallback(appCtx, "", trimmed, nowIso);
+            return null;
+        }
+
+        synchronized (LOCK) {
+            JSONArray pendingArr = loadPendingArray(appCtx);
+            String resultJson;
+            try {
+                resultJson = nativeProcessSms("", trimmed, nowIso, configJson, pendingArr.toString());
+            } catch (UnsatisfiedLinkError err) {
+                queueRawFallback(appCtx, "", trimmed, nowIso);
+                return null;
+            }
+            if (resultJson == null || resultJson.isEmpty()) {
+                return null;
+            }
+            try {
+                JSONObject res = new JSONObject(resultJson);
+                String action = res.optString("action", "skip");
+                if ("new".equals(action)) {
+                    JSONObject item = res.optJSONObject("item");
+                    if (item != null) {
+                        pendingArr.put(item);
+                        trimToMax(pendingArr);
+                        savePendingArray(appCtx, pendingArr);
+                        return item.optString("fingerprint", null);
+                    }
+                } else if ("merge_into".equals(action)) {
+                    String fp = res.optString("fingerprint", "");
+                    JSONObject merged = res.optJSONObject("merged");
+                    if (merged != null && !fp.isEmpty()) {
+                        for (int i = 0; i < pendingArr.length(); i++) {
+                            JSONObject existing = pendingArr.optJSONObject(i);
+                            if (existing != null && fp.equals(existing.optString("fingerprint", ""))) {
+                                pendingArr.put(i, merged);
+                                break;
+                            }
+                        }
+                        savePendingArray(appCtx, pendingArr);
+                        return merged.optString("fingerprint", fp);
+                    }
+                }
+            } catch (JSONException err) {
+                Log.w(TAG, "Failed to parse shared SMS nativeProcessSms output", err);
+            }
+        }
+        return null;
+    }
+
     public static void handleIncomingSms(
             @NonNull Context context,
             @NonNull String sender,
@@ -247,6 +306,18 @@ public final class SmsCaptureBridge {
         }
     }
 
+    public static void storeLaunchAction(@NonNull String fp, @Nullable String scope) {
+        if (fp.trim().isEmpty()) {
+            return;
+        }
+        synchronized (LOCK) {
+            sPendingLaunchFp = fp.trim();
+            sPendingLaunchScope = (scope != null && !scope.trim().isEmpty())
+                    ? scope.trim()
+                    : "personal";
+        }
+    }
+
     public static void storeLaunchAction(@Nullable Intent intent) {
         if (intent == null) {
             return;
@@ -255,13 +326,7 @@ public final class SmsCaptureBridge {
         if (fp == null || fp.trim().isEmpty()) {
             return;
         }
-        String scope = intent.getStringExtra(EXTRA_SMS_SCOPE);
-        synchronized (LOCK) {
-            sPendingLaunchFp = fp.trim();
-            sPendingLaunchScope = (scope != null && !scope.trim().isEmpty())
-                    ? scope.trim()
-                    : "personal";
-        }
+        storeLaunchAction(fp, intent.getStringExtra(EXTRA_SMS_SCOPE));
     }
 
     @NonNull
