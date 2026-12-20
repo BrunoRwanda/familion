@@ -168,7 +168,7 @@ mod tests {
     fn recurring_rule_legacy_json_deserializes_with_default_recipients() {
         let legacy = serde_json::json!({
             "id": Uuid::new_v4(),
-            "scope": { "Personal": { "user_id": Uuid::new_v4() } },
+            "scope": { "type": "personal", "user_id": Uuid::new_v4() },
             "tx_type": "expense",
             "title": "Water Bill",
             "amount": "15000",

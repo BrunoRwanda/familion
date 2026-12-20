@@ -238,7 +238,30 @@ pub fn is_non_transaction_sms(body: &str) -> bool {
     is_balance_check
 }
 
+/// Parse a user-shared or selected SMS body without an SMS sender header.
+pub fn parse_shared_money_sms(body: &str) -> Option<ParsedMoneySms> {
+    if is_non_transaction_sms(body) {
+        return None;
+    }
+    let lower = body.to_ascii_lowercase();
+    let prefer_zigama = lower.trim_start().starts_with("dear ")
+        || lower.contains("your transfer of ")
+        || (lower.contains("zigama") && !lower.contains("mobile money account"));
+    let parsed = if prefer_zigama {
+        provider_zigama::parse(body).or_else(|| provider_mtn::parse(body))
+    } else {
+        provider_mtn::parse(body).or_else(|| provider_zigama::parse(body))
+    };
+    parsed.or_else(|| {
+        let provider = detect_provider_mention(body).unwrap_or(SmsProvider::Custom);
+        generic::parse(provider, body)
+    })
+}
+
 pub fn parse_money_sms(sender: &str, body: &str, cfg: &SmsCaptureConfig) -> Option<ParsedMoneySms> {
+    if sender.trim().is_empty() {
+        return parse_shared_money_sms(body);
+    }
     if !cfg.enabled {
         return None;
     }
