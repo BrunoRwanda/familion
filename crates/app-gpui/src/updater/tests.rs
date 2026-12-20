@@ -312,28 +312,48 @@ fn test_dismissed_release_persists_across_restarts_and_resets_for_newer_version(
 
 #[cfg(target_os = "windows")]
 #[test]
-fn test_windows_cleanup_old_executables_and_staged_swap() {
+fn test_windows_cleanup_and_installer_validation() {
     let dir = tempfile::tempdir().expect("tempdir");
-    let current = dir.path().join("familion.exe");
-    let old_leftover = dir.path().join("previous-run.exe.old");
-    let unrelated = dir.path().join("notes.txt");
+    let old_setup = dir.path().join("familion-0.1.2-windows-setup.exe");
+    let unrelated_exe = dir.path().join("other-tool.exe");
+    let new_setup = dir.path().join("familion-0.1.3-windows-setup.exe");
 
-    std::fs::write(&current, b"v1-binary").expect("write v1");
-    std::fs::write(&old_leftover, b"v0-binary").expect("write v0 old");
-    std::fs::write(&unrelated, b"keep-me").expect("write unrelated");
+    std::fs::write(&old_setup, b"old-setup").expect("write old setup");
+    std::fs::write(&unrelated_exe, b"keep-me").expect("write unrelated");
 
-    let cleaned = super::windows::cleanup_old_executables_in_dir(dir.path());
+    let cleaned = super::windows::cleanup_old_installers_in_dir(dir.path());
     assert_eq!(cleaned, 1);
-    assert!(!old_leftover.exists());
-    assert!(unrelated.exists());
+    assert!(!old_setup.exists());
+    assert!(unrelated_exe.exists());
 
-    let (new_exe, old_exe) = super::windows::stage_paths_for_exe(&current);
-    std::fs::write(&new_exe, b"v2-binary").expect("write v2");
+    std::fs::write(&new_setup, b"new-setup").expect("write new setup");
+    assert!(super::windows::validate_installer_path(&new_setup, dir.path()).is_ok());
 
-    super::windows::apply_staged_binary_swap(&current, &new_exe, &old_exe)
-        .expect("staged swap should succeed");
+    let outside = tempfile::tempdir().expect("outside tempdir");
+    let outside_exe = outside.path().join("familion-0.1.3-windows-setup.exe");
+    std::fs::write(&outside_exe, b"outside").expect("write outside");
+    assert!(super::windows::validate_installer_path(&outside_exe, dir.path()).is_err());
 
-    assert_eq!(std::fs::read(&current).unwrap(), b"v2-binary");
-    assert_eq!(std::fs::read(&old_exe).unwrap(), b"v1-binary");
-    assert!(!new_exe.exists());
+    let non_exe = dir.path().join("familion-0.1.3-windows-setup.zip");
+    std::fs::write(&non_exe, b"zip").expect("write non-exe");
+    assert!(super::windows::validate_installer_path(&non_exe, dir.path()).is_err());
+
+    let install_dir = tempfile::tempdir().expect("install tempdir");
+    let installed_exe = install_dir.path().join("familion.exe");
+    std::fs::write(&installed_exe, b"exe").expect("write exe");
+    assert!(!super::windows::is_installed_mode(&installed_exe));
+
+    std::fs::write(install_dir.path().join("unins000.exe"), b"unins").expect("write unins");
+    assert!(super::windows::is_installed_mode(&installed_exe));
+
+    assert_eq!(
+        super::windows::installer_filename_from_url(
+            "https://familion-app.vercel.app/downloads/familion-0.1.4-windows-setup.exe?dl=1"
+        ),
+        "familion-0.1.4-windows-setup.exe"
+    );
+    assert_eq!(
+        super::windows::installer_filename_from_url("https://familion-app.vercel.app/download"),
+        "familion-windows-setup.exe"
+    );
 }

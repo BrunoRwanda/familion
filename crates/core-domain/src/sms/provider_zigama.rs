@@ -73,7 +73,11 @@ fn extract_dear_name(text: &str) -> Option<String> {
         return None;
     };
     let name = rest.trim_end_matches([',', '.']).trim();
-    if name.is_empty() { None } else { Some(name.to_string()) }
+    if name.is_empty() {
+        None
+    } else {
+        Some(name.to_string())
+    }
 }
 
 fn extract_reference(text: &str) -> Option<String> {
@@ -87,7 +91,11 @@ fn extract_reference(text: &str) -> Option<String> {
     if token.is_empty() { None } else { Some(token) }
 }
 
-fn extract_after_ci<'a>(haystack: &'a str, start_marker: &str, end_markers: &[&str]) -> Option<&'a str> {
+fn extract_after_ci<'a>(
+    haystack: &'a str,
+    start_marker: &str,
+    end_markers: &[&str],
+) -> Option<&'a str> {
     let lower = haystack.to_ascii_lowercase();
     let start_pos = lower.find(start_marker)? + start_marker.len();
     let tail_lower = &lower[start_pos..];

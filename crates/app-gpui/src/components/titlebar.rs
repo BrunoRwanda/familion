@@ -71,7 +71,7 @@ impl TitleBar {
                     .gap(px(8.0))
                     .flex_shrink_0()
                     .window_control_area(WindowControlArea::Drag)
-                    .child(brand_mark(BrandMark::AppIcon, 18.0))
+                    .child(brand_mark(BrandMark::Logo, 18.0))
                     .child(
                         div()
                             .text_xs()

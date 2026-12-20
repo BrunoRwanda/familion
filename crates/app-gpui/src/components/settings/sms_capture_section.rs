@@ -163,39 +163,44 @@ impl SmsCaptureSection {
                                     ),
                             )
                     }))
-                    .children((cfg.enabled && !sms.has_permission && cfg!(target_os = "android")).then(|| {
-                        div()
-                            .p(px(10.0))
-                            .rounded(px(8.0))
-                            .bg(theme.bg_canvas)
-                            .border_1()
-                            .border_color(theme.accent_primary)
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .gap(px(8.0))
-                            .child(
+                    .children(
+                        (cfg.enabled && !sms.has_permission && cfg!(target_os = "android")).then(
+                            || {
                                 div()
-                                    .flex_1()
-                                    .text_size(px(12.0))
-                                    .text_color(theme.text_secondary)
-                                    .child(t(loc, "sms_capture.permission_required")),
-                            )
-                            .child(
-                                Button::new("sms-grant-perm-btn")
-                                    .variant(ButtonVariant::Default)
-                                    .size(ButtonSize::Xs)
-                                    .theme(theme)
-                                    .label(t(loc, "sms_capture.grant_permission"))
-                                    .on_click(move |_, _, cx| {
-                                        view_perm.update(cx, |this, cx| {
-                                            let _ = request_sms_permission();
-                                            this.sms_capture.has_permission = has_sms_permission();
-                                            cx.notify();
-                                        });
-                                    }),
-                            )
-                    }))
+                                    .p(px(10.0))
+                                    .rounded(px(8.0))
+                                    .bg(theme.bg_canvas)
+                                    .border_1()
+                                    .border_color(theme.accent_primary)
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .gap(px(8.0))
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .text_size(px(12.0))
+                                            .text_color(theme.text_secondary)
+                                            .child(t(loc, "sms_capture.permission_required")),
+                                    )
+                                    .child(
+                                        Button::new("sms-grant-perm-btn")
+                                            .variant(ButtonVariant::Default)
+                                            .size(ButtonSize::Xs)
+                                            .theme(theme)
+                                            .label(t(loc, "sms_capture.grant_permission"))
+                                            .on_click(move |_, _, cx| {
+                                                view_perm.update(cx, |this, cx| {
+                                                    let _ = request_sms_permission();
+                                                    this.sms_capture.has_permission =
+                                                        has_sms_permission();
+                                                    cx.notify();
+                                                });
+                                            }),
+                                    )
+                            },
+                        ),
+                    )
                     .child(
                         div()
                             .flex()
@@ -525,10 +530,7 @@ impl RootView {
         if name.is_empty() {
             return;
         }
-        let id = format!(
-            "custom-{}",
-            name.to_ascii_lowercase().replace(' ', "-")
-        );
+        let id = format!("custom-{}", name.to_ascii_lowercase().replace(' ', "-"));
         self.sms_capture.config.rules.push(SenderRule {
             id,
             sender_match: name,

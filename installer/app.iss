@@ -3,7 +3,10 @@
 #endif
 
 #define MyAppName "Familion"
-#define MyAppPublisher "Familion Contributors"
+#define MyAppPublisher "Bruno Rwanda"
+#define MyAppURL "https://familion-app.vercel.app"
+#define MyAppOrg "familion-app.vercel.app"
+#define MyAppDataDirName "familion"
 #define MyAppExeName "familion.exe"
 
 [Setup]
@@ -13,17 +16,30 @@ AppName={#MyAppName}
 AppVersion={#AppVersion}
 AppVerName={#MyAppName} {#AppVersion}
 AppPublisher={#MyAppPublisher}
+AppPublisherURL={#MyAppURL}
+AppSupportURL={#MyAppURL}
+AppUpdatesURL={#MyAppURL}
 DefaultDirName={localappdata}\Programs\{#MyAppName}
+DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
+CreateAppDir=yes
+Uninstallable=yes
+CreateUninstallRegKey=yes
+UninstallDisplayName={#MyAppName}
+UninstallDisplayIcon={app}\{#MyAppExeName}
 OutputDir=output
 OutputBaseFilename=familion-{#AppVersion}-windows-setup
 SetupIconFile=..\crates\app-gpui\assets\icons\app.ico
-UninstallDisplayIcon={app}\{#MyAppExeName}
+LicenseFile=..\assets\branding\TERMS.txt
 WizardStyle=modern dynamic
+DisableWelcomePage=no
+DisableDirPage=no
+DisableReadyPage=no
+DisableFinishedPage=no
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
@@ -33,14 +49,16 @@ UsePreviousTasks=yes
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
 Source: "..\target\release\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\assets\branding\TERMS.txt"; DestDir: "{app}\licenses"; DestName: "TERMS.txt"; Flags: ignoreversion
 Source: "..\assets\fontawesome\LICENSE.txt"; DestDir: "{app}\licenses"; DestName: "FONTAWESOME-LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{autoprograms}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{userdesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
@@ -56,7 +74,7 @@ begin
   begin
     if not UninstallSilent() then
     begin
-      DataDir := ExpandConstant('{userappdata}\familion');
+      DataDir := ExpandConstant('{userappdata}\{#MyAppOrg}\{#MyAppDataDirName}\data');
       if DirExists(DataDir) then
       begin
         if MsgBox(

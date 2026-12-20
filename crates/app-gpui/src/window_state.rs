@@ -1,7 +1,7 @@
 //! Persistent window bounds memory and screen-aware sizing helpers.
 //!
 //! Stores user window geometry (`width`, `height`, `x`, `y`, `is_maximized`) in
-//! the OS config directory (`familion/window_state.json`) using atomic
+//! the OS application data directory (`familion-app.vercel.app/familion/data/window_state.json`) using atomic
 //! temp-file writes, and validates restored coordinates against currently
 //! connected displays so windows never launch off-screen.
 
@@ -321,7 +321,8 @@ pub fn window_state_path() -> Option<std::path::PathBuf> {
     if cfg!(target_os = "android") {
         return None;
     }
-    dirs::config_dir().map(|dir| dir.join("familion").join("window_state.json"))
+    directories::ProjectDirs::from("app", "familion-app.vercel.app", "familion")
+        .map(|proj_dirs| proj_dirs.data_dir().join("window_state.json"))
 }
 
 #[cfg(feature = "native")]

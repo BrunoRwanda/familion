@@ -215,7 +215,10 @@ pub fn match_wallet_for_provider(
     wallets: &[Wallet],
     cfg: &SmsCaptureConfig,
 ) -> Option<Uuid> {
-    if let Some(rule) = cfg.rules.iter().find(|r| r.enabled && r.provider == provider)
+    if let Some(rule) = cfg
+        .rules
+        .iter()
+        .find(|r| r.enabled && r.provider == provider)
         && let Some(default_id) = rule.default_wallet_id
         && wallets.iter().any(|w| w.is_active && w.id == default_id)
     {
@@ -240,9 +243,9 @@ pub fn match_wallet_for_provider(
             .as_deref()
             .unwrap_or("")
             .to_ascii_lowercase();
-        let hint_match = account_hint
-            .filter(|h| !h.is_empty())
-            .is_some_and(|h| acct_l.contains(&h.to_ascii_lowercase()) || name_l.contains(&h.to_ascii_lowercase()));
+        let hint_match = account_hint.filter(|h| !h.is_empty()).is_some_and(|h| {
+            acct_l.contains(&h.to_ascii_lowercase()) || name_l.contains(&h.to_ascii_lowercase())
+        });
         let kw_match = keywords
             .iter()
             .any(|kw| name_l.contains(kw) || acct_l.contains(kw));
@@ -380,7 +383,10 @@ impl RootView {
                             .iter()
                             .any(|n| n.eq_ignore_ascii_case(own.trim()))
                     {
-                        self.sms_capture.config.own_names.push(own.trim().to_string());
+                        self.sms_capture
+                            .config
+                            .own_names
+                            .push(own.trim().to_string());
                         cfg_changed = true;
                     }
                     let _ = repo.upsert_pending(&item);
@@ -476,7 +482,8 @@ impl RootView {
         }
 
         self.quick_entry_inputs.set_amount(&amt_str, window, cx);
-        self.quick_entry_inputs.set_description(&desc_str, window, cx);
+        self.quick_entry_inputs
+            .set_description(&desc_str, window, cx);
         self.quick_entry_inputs.set_paid_to(&paid_str, window, cx);
         cx.notify();
     }
@@ -526,11 +533,7 @@ impl RootView {
     }
 
     #[cfg_attr(not(all(target_os = "android", feature = "native")), allow(dead_code))]
-    pub fn handle_android_sms_signal(
-        &mut self,
-        signal: AndroidSmsSignal,
-        cx: &mut Context<Self>,
-    ) {
+    pub fn handle_android_sms_signal(&mut self, signal: AndroidSmsSignal, cx: &mut Context<Self>) {
         match signal {
             AndroidSmsSignal::PermissionResult(granted) => {
                 self.sms_capture.has_permission = granted;
@@ -539,7 +542,8 @@ impl RootView {
                 } else {
                     "sms_capture.permission_denied_toast"
                 };
-                self.state.set_toast(umuryango_i18n::t(self.state.locale, key), !granted);
+                self.state
+                    .set_toast(umuryango_i18n::t(self.state.locale, key), !granted);
                 cx.notify();
             }
             AndroidSmsSignal::OpenAction { fingerprint, scope } => {
@@ -579,7 +583,11 @@ mod tests {
     #[test]
     fn sms_capture_wallet_matching_and_transfer_wallets() {
         let cfg = SmsCaptureConfig::default();
-        let momo = mk_wallet("My MTN MoMo", WalletChannel::MobileMoney, Some("0788123456"));
+        let momo = mk_wallet(
+            "My MTN MoMo",
+            WalletChannel::MobileMoney,
+            Some("0788123456"),
+        );
         let zigama = mk_wallet("Zigama Savings", WalletChannel::Bank, Some("XXXX653"));
         let cash = mk_wallet("Pocket Cash", WalletChannel::CashInHand, None);
         let wallets = vec![momo.clone(), zigama.clone(), cash];

@@ -122,9 +122,7 @@ fn extract_counterparty(text: &str, kind: SmsKind) -> Option<String> {
     let lower = text.to_ascii_lowercase();
     let pos = lower.find(marker)? + marker.len();
     let tail = &text[pos..];
-    let end = tail
-        .find(['.', '\n', ','])
-        .unwrap_or(tail.len());
+    let end = tail.find(['.', '\n', ',']).unwrap_or(tail.len());
     let candidate = tail[..end].trim();
     if candidate.is_empty() {
         None

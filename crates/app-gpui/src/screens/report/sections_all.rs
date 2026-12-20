@@ -16,8 +16,7 @@ use crate::theme::SemanticTheme;
 
 use super::sections_shared::{
     kpi_box, render_commitments_pair, render_core_kpis_grid, render_events_and_tasks_list,
-    render_handover_audit_box, render_velocity_strip,
-    render_wallets_custody_card,
+    render_handover_audit_box, render_velocity_strip, render_wallets_custody_card,
 };
 use super::types::ReportSnapshot;
 

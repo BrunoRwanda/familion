@@ -33,7 +33,11 @@ impl SmsPendingBanner {
             t(locale, "sms_capture.pending_banner_one")
         } else {
             let count_str = pending_count.to_string();
-            t_args(locale, "sms_capture.pending_banner_many", &[("count", &count_str)])
+            t_args(
+                locale,
+                "sms_capture.pending_banner_many",
+                &[("count", &count_str)],
+            )
         };
         let view = cx.entity().clone();
         Some(
@@ -105,13 +109,12 @@ impl SmsInboxSheet {
         let _ = id;
         DialogPortal::new()
             .child(
-                SheetOverlay::new("sms-inbox-overlay")
-                    .on_click(move |_, _, cx| {
-                        view_backdrop.update(cx, |this, cx| {
-                            this.sms_capture.show_inbox_sheet = false;
-                            cx.notify();
-                        });
-                    }),
+                SheetOverlay::new("sms-inbox-overlay").on_click(move |_, _, cx| {
+                    view_backdrop.update(cx, |this, cx| {
+                        this.sms_capture.show_inbox_sheet = false;
+                        cx.notify();
+                    });
+                }),
             )
             .child(
                 SheetContent::new("sms-inbox-content")
@@ -126,8 +129,7 @@ impl SmsInboxSheet {
                     })
                     .child(
                         SheetHeader::new().child(
-                            SheetTitle::new(t(locale, "sms_capture.inbox_title"))
-                                .theme(theme),
+                            SheetTitle::new(t(locale, "sms_capture.inbox_title")).theme(theme),
                         ),
                     )
                     .child(
@@ -175,12 +177,20 @@ fn render_pending_row(
 ) -> impl IntoElement {
     let amt = format_money_with_commas(&effective_amount(item).normalize().to_string());
     let (badge_label, badge_variant) = match item.kind {
-        SmsKind::Income => (t(locale, "sms_capture.kind_income"), BadgeVariant::Secondary),
+        SmsKind::Income => (
+            t(locale, "sms_capture.kind_income"),
+            BadgeVariant::Secondary,
+        ),
         SmsKind::Expense => (t(locale, "sms_capture.kind_expense"), BadgeVariant::Default),
-        SmsKind::Transfer { .. } => (t(locale, "sms_capture.kind_transfer"), BadgeVariant::Outline),
+        SmsKind::Transfer { .. } => (
+            t(locale, "sms_capture.kind_transfer"),
+            BadgeVariant::Outline,
+        ),
     };
     let subtitle = match item.kind {
-        SmsKind::Transfer { from, to } => format!("{} -> {}", from.display_name(), to.display_name()),
+        SmsKind::Transfer { from, to } => {
+            format!("{} -> {}", from.display_name(), to.display_name())
+        }
         _ => item
             .counterparty
             .clone()
@@ -216,11 +226,7 @@ fn render_pending_row(
                         .flex()
                         .items_center()
                         .gap(px(6.0))
-                        .child(
-                            Badge::new(badge_label)
-                                .variant(badge_variant)
-                                .theme(theme),
-                        )
+                        .child(Badge::new(badge_label).variant(badge_variant).theme(theme))
                         .child(
                             div()
                                 .text_size(px(12.0))

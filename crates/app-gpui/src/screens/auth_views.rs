@@ -36,16 +36,7 @@ pub(crate) fn render_welcome_view(
     } else {
         BrandMark::TextLogoBlack
     };
-    let google_label = if state.google_oauth_pending {
-        let key = if cfg!(target_os = "android") {
-            "auth.google_auth_signing_in"
-        } else {
-            "auth.google_auth_opening"
-        };
-        umuryango_i18n::t(state.locale, key)
-    } else {
-        umuryango_i18n::t(state.locale, "auth.continue_with_google")
-    };
+    let google_label = umuryango_i18n::t(state.locale, "auth.continue_with_google");
     let continue_label = umuryango_i18n::t(state.locale, "auth.continue_btn");
     let divider_color = divider_stroke(theme);
 
@@ -76,6 +67,7 @@ pub(crate) fn render_welcome_view(
                 .gap(px(layout.form_gap))
                 .child(render_google_button(
                     google_label,
+                    state.google_oauth_pending,
                     state.is_busy || state.google_oauth_pending,
                     theme,
                     cx,
@@ -197,6 +189,7 @@ pub(crate) fn render_login_view(
 
 fn render_google_button(
     label: String,
+    loading: bool,
     disabled: bool,
     theme: &SemanticTheme,
     cx: &Context<RootView>,
@@ -230,20 +223,23 @@ fn render_google_button(
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(fg);
 
+    if loading {
+        btn = btn.child(Spinner::new().size(IconSize::Sm).color(fg));
+    } else {
+        btn = btn.child(
+            gpui_kit::img(AppAssets::GOOGLE_G_PATH)
+                .w(px(18.0))
+                .h(px(18.0))
+                .flex_shrink_0(),
+        );
+    }
+
     if disabled {
-        btn = btn
-            .opacity(0.65)
-            .child(Spinner::new().size(IconSize::Sm).color(fg));
+        btn = btn.opacity(0.65);
     } else {
         btn = btn
             .cursor_pointer()
             .hover(move |s| s.bg(hover_bg))
-            .child(
-                gpui_kit::img(AppAssets::GOOGLE_G_PATH)
-                    .w(px(18.0))
-                    .h(px(18.0))
-                    .flex_shrink_0(),
-            )
             .on_click(cx.listener(|this, _, _, cx| this.handle_google_auth(cx)));
     }
 

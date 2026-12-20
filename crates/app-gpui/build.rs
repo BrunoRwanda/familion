@@ -402,7 +402,7 @@ StartupWMClass=familion
             "FileDescription",
             "Familion - Family & Personal Finance Accountability",
         );
-        res.set("CompanyName", "Familion Contributors");
+        res.set("CompanyName", "Bruno Rwanda");
         res.set("FileVersion", version);
         res.set("ProductVersion", version);
         res.set("InternalName", "familion");

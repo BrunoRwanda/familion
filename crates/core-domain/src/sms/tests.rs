@@ -63,7 +63,10 @@ fn fixture_05_mtn_payment_alu() {
     let p = parse_money_sms("M-Money", msg, &cfg).expect("parsed");
     assert_eq!(p.kind, SmsKind::Expense);
     assert_eq!(p.amount, Decimal::new(147544, 0));
-    assert_eq!(p.counterparty.as_deref(), Some("AFRICAN LEADERSHIP UNIVERSITY"));
+    assert_eq!(
+        p.counterparty.as_deref(),
+        Some("AFRICAN LEADERSHIP UNIVERSITY")
+    );
     assert_eq!(p.counterparty_code.as_deref(), Some("56333"));
 }
 
@@ -127,7 +130,10 @@ fn fixture_10_zigama_received_and_learns_own_name() {
     assert_eq!(p.amount, Decimal::new(60000, 0));
     assert_eq!(p.reference.as_deref(), Some("32678907272"));
     assert_eq!(p.balance_after, Some(Decimal::new(60022, 0)));
-    assert_eq!(p.learned_own_name.as_deref(), Some("Bruno Happy Heart RWANDA"));
+    assert_eq!(
+        p.learned_own_name.as_deref(),
+        Some("Bruno Happy Heart RWANDA")
+    );
 }
 
 #[test]
@@ -162,14 +168,42 @@ fn negative_cases_return_none() {
     // OTP
     assert!(parse_money_sms("M-Money", "Your OTP is 482910. Do not share.", &cfg).is_none());
     // Promotion
-    assert!(parse_money_sms("M-Money", "Y'ello! Enjoy 50% promo bonus on data today.", &cfg).is_none());
+    assert!(
+        parse_money_sms(
+            "M-Money",
+            "Y'ello! Enjoy 50% promo bonus on data today.",
+            &cfg
+        )
+        .is_none()
+    );
     // Failed transaction
-    assert!(parse_money_sms("M-Money", "Your payment of 5,000 RWF FAILED due to insufficient funds.", &cfg).is_none());
-    assert!(parse_money_sms("Zigama CSS", "Dear Bruno\nYour transfer of 500.00 RWF has failed.", &cfg).is_none());
+    assert!(
+        parse_money_sms(
+            "M-Money",
+            "Your payment of 5,000 RWF FAILED due to insufficient funds.",
+            &cfg
+        )
+        .is_none()
+    );
+    assert!(
+        parse_money_sms(
+            "Zigama CSS",
+            "Dear Bruno\nYour transfer of 500.00 RWF has failed.",
+            &cfg
+        )
+        .is_none()
+    );
     // Disabled sender (BK is disabled by default)
     assert!(parse_money_sms("BK", "You have received 10,000 RWF from Alice.", &cfg).is_none());
     // Unknown sender
-    assert!(parse_money_sms("+250788123456", "You have received 10,000 RWF from Alice.", &cfg).is_none());
+    assert!(
+        parse_money_sms(
+            "+250788123456",
+            "You have received 10,000 RWF from Alice.",
+            &cfg
+        )
+        .is_none()
+    );
     // Balance check
     assert!(parse_money_sms("M-Money", "Your balance is 43,294 RWF.", &cfg).is_none());
 }
@@ -204,7 +238,10 @@ fn linking_merges_mtn_and_zigama_by_reference_within_15_minutes() {
         &[first.clone()],
     );
     match act2 {
-        ProcessAction::MergeInto { fingerprint, merged } => {
+        ProcessAction::MergeInto {
+            fingerprint,
+            merged,
+        } => {
             assert_eq!(fingerprint, first.fingerprint);
             assert_eq!(
                 merged.kind,
@@ -249,7 +286,13 @@ fn linking_skips_duplicate_fingerprint() {
         ProcessAction::New { item } => item,
         other => panic!("expected New, got {other:?}"),
     };
-    let second = process_sms("M-Money", msg, t0 + chrono::Duration::seconds(5), &cfg, &[first]);
+    let second = process_sms(
+        "M-Money",
+        msg,
+        t0 + chrono::Duration::seconds(5),
+        &cfg,
+        &[first],
+    );
     assert_eq!(second, ProcessAction::Skip);
 }
 

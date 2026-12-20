@@ -204,7 +204,10 @@ pub fn detect_provider_mention(text: &str) -> Option<SmsProvider> {
         Some(SmsProvider::Equity)
     } else if lower.contains("i&m") {
         Some(SmsProvider::ImBank)
-    } else if lower.contains("m-money") || lower.contains("mtn momo") || lower.contains("mobile money") {
+    } else if lower.contains("m-money")
+        || lower.contains("mtn momo")
+        || lower.contains("mobile money")
+    {
         Some(SmsProvider::MtnMomo)
     } else {
         None
@@ -230,7 +233,8 @@ pub fn is_non_transaction_sms(body: &str) -> bool {
         return true;
     }
     // Balance-check messages have no payment/received/transfer verb.
-    let is_balance_check = (lower.contains("your balance is") || lower.contains("available balance is"))
+    let is_balance_check = (lower.contains("your balance is")
+        || lower.contains("available balance is"))
         && !lower.contains("received")
         && !lower.contains("payment")
         && !lower.contains("transfer")

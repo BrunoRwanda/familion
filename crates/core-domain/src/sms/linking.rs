@@ -31,8 +31,13 @@ pub struct PendingSms {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case")]
 pub enum ProcessAction {
-    New { item: PendingSms },
-    MergeInto { fingerprint: String, merged: PendingSms },
+    New {
+        item: PendingSms,
+    },
+    MergeInto {
+        fingerprint: String,
+        merged: PendingSms,
+    },
     Skip,
 }
 
@@ -99,7 +104,8 @@ pub fn process_sms(
     }
 
     if let Some(ref_str) = parsed.reference.as_deref()
-        && let Some(existing) = find_linkable_pending(pending, ref_str, parsed.provider, received_at)
+        && let Some(existing) =
+            find_linkable_pending(pending, ref_str, parsed.provider, received_at)
     {
         let (from, to) = match (existing.kind, parsed.kind) {
             (SmsKind::Expense, SmsKind::Income) => (existing.provider, parsed.provider),
@@ -110,9 +116,15 @@ pub fn process_sms(
         let mut merged = existing.clone();
         merged.kind = SmsKind::Transfer { from, to };
         merged.transfer_to = Some(to);
-        merged.fee = existing.fee.filter(|f| *f > Decimal::ZERO).or(parsed.fee).or(existing.fee);
+        merged.fee = existing
+            .fee
+            .filter(|f| *f > Decimal::ZERO)
+            .or(parsed.fee)
+            .or(existing.fee);
         merged.account_hint = existing.account_hint.clone().or(parsed.account_hint);
-        merged.learned_own_name = parsed.learned_own_name.or(existing.learned_own_name.clone());
+        merged.learned_own_name = parsed
+            .learned_own_name
+            .or(existing.learned_own_name.clone());
         return ProcessAction::MergeInto {
             fingerprint: existing.fingerprint.clone(),
             merged,

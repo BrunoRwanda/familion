@@ -23,6 +23,7 @@ native = [
     "dep:reqwest",
     "dep:anyhow",
     "dep:dirs",
+    "dep:directories",
 ]
 
 [dependencies]
@@ -48,6 +49,7 @@ umuryango-api-client = { workspace = true, optional = true }
 reqwest = { workspace = true, optional = true }
 anyhow = { workspace = true, optional = true }
 dirs = { version = "5", optional = true }
+directories = { workspace = true, optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = "0.3"

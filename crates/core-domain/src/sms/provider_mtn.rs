@@ -17,7 +17,11 @@ pub fn parse(raw_body: &str) -> Option<ParsedMoneySms> {
     if let Some(pos) = lower.find("your payment of ") {
         let after_of = &clean[pos + "your payment of ".len()..];
         let amount = extract_rwf_amount(after_of)?;
-        let target_raw = extract_between_ci(after_of, " to ", &[" was completed", " with token", " at 20"])?;
+        let target_raw = extract_between_ci(
+            after_of,
+            " to ",
+            &[" was completed", " with token", " at 20"],
+        )?;
         let (counterparty, counterparty_code, target_provider) = split_payment_target(target_raw);
         let category_hint = detect_category_hint(raw_body, counterparty.as_deref());
         return Some(ParsedMoneySms {
@@ -43,7 +47,13 @@ pub fn parse(raw_body: &str) -> Option<ParsedMoneySms> {
         let from_raw = extract_between_ci(
             after_rec,
             " from ",
-            &[" on your mobile money account", " at 20", ". message from sender", ". balance", " balance"],
+            &[
+                " on your mobile money account",
+                " at 20",
+                ". message from sender",
+                ". balance",
+                " balance",
+            ],
         )?;
         let counterparty = clean_masked_party(from_raw);
         let category_hint = detect_category_hint(raw_body, counterparty.as_deref());
@@ -132,7 +142,11 @@ fn extract_acct_id(text: &str) -> Option<String> {
         .take_while(|c| c.is_ascii_alphanumeric())
         .collect();
     let digits: String = token.chars().filter(|c| c.is_ascii_digit()).collect();
-    if digits.is_empty() { None } else { Some(digits) }
+    if digits.is_empty() {
+        None
+    } else {
+        Some(digits)
+    }
 }
 
 fn extract_fsp(text: &str) -> Option<SmsProvider> {
@@ -143,7 +157,11 @@ fn extract_fsp(text: &str) -> Option<SmsProvider> {
     detect_provider_mention(&rest[..end])
 }
 
-fn extract_between_ci<'a>(haystack: &'a str, start_marker: &str, end_markers: &[&str]) -> Option<&'a str> {
+fn extract_between_ci<'a>(
+    haystack: &'a str,
+    start_marker: &str,
+    end_markers: &[&str],
+) -> Option<&'a str> {
     let lower = haystack.to_ascii_lowercase();
     let start_pos = lower.find(start_marker)? + start_marker.len();
     let tail_lower = &lower[start_pos..];
@@ -179,7 +197,11 @@ fn split_payment_target(raw: &str) -> (Option<String>, Option<String>, Option<Sm
     }
 
     (
-        if trimmed.is_empty() { None } else { Some(trimmed.to_string()) },
+        if trimmed.is_empty() {
+            None
+        } else {
+            Some(trimmed.to_string())
+        },
         None,
         None,
     )
@@ -200,7 +222,11 @@ pub(crate) fn clean_masked_party(raw: &str) -> Option<String> {
         .filter(|t| !t.starts_with("***"))
         .collect();
     let joined = tokens.join(" ").trim().to_string();
-    if joined.is_empty() { None } else { Some(joined) }
+    if joined.is_empty() {
+        None
+    } else {
+        Some(joined)
+    }
 }
 
 fn detect_category_hint(raw_body: &str, counterparty: Option<&str>) -> Option<CategoryHint> {
@@ -220,7 +246,8 @@ fn detect_category_hint(raw_body: &str, counterparty: Option<&str>) -> Option<Ca
 fn extract_occurred_at(text: &str) -> Option<NaiveDateTime> {
     for token in text.split_whitespace() {
         let cleaned = token.trim_end_matches(['.', ',']);
-        if cleaned.contains('T') && cleaned.len() >= 19
+        if cleaned.contains('T')
+            && cleaned.len() >= 19
             && let Ok(dt) = DateTime::parse_from_rfc3339(cleaned)
         {
             return Some(dt.naive_local());

@@ -95,27 +95,33 @@ impl WebKeepAwake {
         let sentinel: Rc<RefCell<Option<JsValue>>> = Rc::new(RefCell::new(None));
         Self::request_lock(Rc::clone(&sentinel));
 
-        let listener = web_sys::window().and_then(|w| w.document()).and_then(|doc| {
-            let sentinel_ref = Rc::clone(&sentinel);
-            let cb = Closure::wrap(Box::new(move |_event: web_sys::Event| {
-                if let Some(doc) = web_sys::window().and_then(|w| w.document())
-                    && let Ok(vis) = js_sys::Reflect::get(doc.as_ref(), &"visibilityState".into())
-                    && vis.as_string().as_deref() == Some("visible")
-                {
-                    Self::request_lock(Rc::clone(&sentinel_ref));
-                }
-            }) as Box<dyn FnMut(web_sys::Event)>);
+        let listener = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|doc| {
+                let sentinel_ref = Rc::clone(&sentinel);
+                let cb = Closure::wrap(Box::new(move |_event: web_sys::Event| {
+                    if let Some(doc) = web_sys::window().and_then(|w| w.document())
+                        && let Ok(vis) =
+                            js_sys::Reflect::get(doc.as_ref(), &"visibilityState".into())
+                        && vis.as_string().as_deref() == Some("visible")
+                    {
+                        Self::request_lock(Rc::clone(&sentinel_ref));
+                    }
+                }) as Box<dyn FnMut(web_sys::Event)>);
 
-            let target: &web_sys::EventTarget = doc.as_ref();
-            if target
-                .add_event_listener_with_callback("visibilitychange", cb.as_ref().unchecked_ref())
-                .is_ok()
-            {
-                Some(cb)
-            } else {
-                None
-            }
-        });
+                let target: &web_sys::EventTarget = doc.as_ref();
+                if target
+                    .add_event_listener_with_callback(
+                        "visibilitychange",
+                        cb.as_ref().unchecked_ref(),
+                    )
+                    .is_ok()
+                {
+                    Some(cb)
+                } else {
+                    None
+                }
+            });
 
         Self {
             sentinel,

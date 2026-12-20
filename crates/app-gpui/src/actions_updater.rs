@@ -25,6 +25,8 @@ enum DownloadProgressEvent {
 #[derive(Debug, Clone, Copy)]
 enum BinaryInstallResult {
     Ready,
+    #[cfg(target_os = "windows")]
+    WindowsManualRequired,
     #[cfg(target_os = "android")]
     AndroidPermissionRequired,
 }
@@ -427,15 +429,22 @@ impl RootView {
 
                             #[cfg(target_os = "windows")]
                             {
-                                crate::updater::windows::download_and_apply_windows_update(
+                                match crate::updater::windows::download_and_apply_windows_update(
                                     &download_url,
                                     &checksum,
                                     &on_progress,
                                     &on_verifying,
                                     &on_installing,
                                 )
-                                .await
-                                .map(|_| BinaryInstallResult::Ready)
+                                .await?
+                                {
+                                    crate::updater::windows::WindowsInstallOutcome::Launched => {
+                                        Ok(BinaryInstallResult::Ready)
+                                    }
+                                    crate::updater::windows::WindowsInstallOutcome::ManualRequired => {
+                                        Ok(BinaryInstallResult::WindowsManualRequired)
+                                    }
+                                }
                             }
 
                             #[cfg(target_os = "android")]
@@ -501,6 +510,13 @@ impl RootView {
                                 is_mandatory,
                                 is_android: cfg!(target_os = "android"),
                             };
+                        }
+                        #[cfg(target_os = "windows")]
+                        BinaryUpdateOutcome::Completed(Ok(
+                            BinaryInstallResult::WindowsManualRequired,
+                        )) => {
+                            cx.open_url(crate::updater::windows::MANUAL_DOWNLOAD_URL);
+                            this.state.updater.status = UpdateStatus::Idle;
                         }
                         #[cfg(target_os = "android")]
                         BinaryUpdateOutcome::Completed(Ok(

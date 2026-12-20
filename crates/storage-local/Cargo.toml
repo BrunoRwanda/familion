@@ -19,3 +19,4 @@ tokio = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 getrandom = { workspace = true }
+directories = { workspace = true }

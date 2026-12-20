@@ -27,11 +27,24 @@ impl LocalDatabase {
 
     /// Opens or creates the default offline database (`umuryango_offline.db`).
     pub fn open_default() -> Result<Self> {
-        Self::open(Self::default_db_path())
+        let path = Self::default_db_path();
+        if let Some(parent) = path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        Self::open(path)
     }
 
-    /// Returns the standard path for the local SQLite database.
+    /// Returns the standard path for the local SQLite database inside the OS
+    /// application data directory (`%APPDATA%\familion-app.vercel.app\familion\data\umuryango_offline.db` on Windows).
     pub fn default_db_path() -> PathBuf {
+        #[cfg(not(target_os = "android"))]
+        if let Some(proj_dirs) =
+            directories::ProjectDirs::from("app", "familion-app.vercel.app", "familion")
+        {
+            return proj_dirs.data_dir().join("umuryango_offline.db");
+        }
         PathBuf::from("umuryango_offline.db")
     }
 

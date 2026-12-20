@@ -1,0 +1,18 @@
+FAMILION — END-USER LICENSE & TERMS OF USE
+Publisher: Bruno Rwanda
+Website: https://familion-app.vercel.app
+License: MIT OR Apache-2.0
+
+By installing or using Familion, you agree to the following terms:
+
+1. LICENSE GRANT
+Familion is dual-licensed under the MIT License or the Apache License, Version 2.0, at your option. You may use, copy, modify, and distribute this software in accordance with either license.
+
+2. PRIVACY & LOCAL DATA
+Familion stores your local offline database and preferences in your Windows user profile (%APPDATA%\familion-app.vercel.app\familion\data) so that upgrades preserve your settings and records.
+
+3. DISCLAIMER OF WARRANTY
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE USE OF THIS SOFTWARE.
+
+4. THIRD-PARTY ASSETS
+Bundled FontAwesome icon assets are subject to their respective license included in the installation licenses directory.
