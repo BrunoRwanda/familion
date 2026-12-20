@@ -5,6 +5,13 @@ import { MothersReportCard } from "@/components/MothersReportCard";
 import { t } from "@/lib/i18n";
 import { LocalizedReportData } from "@/lib/api";
 
+export function generateStaticParams() {
+  return [
+    { locale: "en", token: "demo" },
+    { locale: "rw", token: "demo" },
+  ];
+}
+
 export default async function ZeroLoginReportPage({
   params,
 }: {

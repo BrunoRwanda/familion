@@ -1,0 +1,22 @@
+---
+title: Overview & Quick Start
+description: Multi-tenant bilingual (en / rw) family and personal financial accountability platform.
+---
+
+Familion separates private **PERSONAL** finances from shared **FAMILY** ledgers while tracking who holds every franc across Bank, Mobile Money (`MoMo`), and Cash custody wallets.
+
+## Architecture at a Glance
+
+| Layer | Technology | Purpose |
+| :--- | :--- | :--- |
+| **Domain & i18n** | Rust (`crates/core-domain`, `crates/i18n`) | Pure ledger rules, custody math, and centralized `en`/`rw` JSON translations |
+| **Backend API** | Actix-web 4, SQLx 0.8, PostgreSQL 16 | Multi-tenant REST API with Row-Level Security (RLS) and WebSocket hub |
+| **Native & Mobile UI** | GPUI + GPUI Kit (`crates/app-gpui`, `crates/mobile`) | Desktop (Windows, Linux, macOS) and Android client with SQLite offline sync |
+| **Browser App** | WebAssembly (`wasm32-unknown-unknown`) | Full GPUI app compiled to WASM and hosted at `/app` |
+| **Website & Reports** | Next.js 16, Fumadocs, Tailwind CSS, Bun | Static-export documentation, downloads, and zero-login Mother's Report |
+
+## Next Steps
+
+- [Install Familion](/docs/install) on Windows, Linux, macOS, Android, or run in your browser.
+- [Explore Features](/docs/features) including Dual Scopes, Handovers, and Mother's Summary Report.
+- [Build from Source](/docs/development) using Cargo and Bun.

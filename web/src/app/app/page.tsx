@@ -257,7 +257,7 @@ export default function GpuiAppPage() {
             <p className="text-sm text-[#b1a7a6]">{state.reason}</p>
             <div className="pt-2 flex justify-center gap-3">
               <Link
-                href="/"
+                href="/download"
                 className="inline-flex items-center gap-2 rounded-md px-4 py-2 bg-[#ba181b] hover:bg-[#e5383b] text-white text-sm font-medium transition"
               >
                 <Download className="w-4 h-4" />
@@ -286,7 +286,7 @@ export default function GpuiAppPage() {
             </p>
             <div className="pt-2 flex justify-center gap-3">
               <Link
-                href="/"
+                href="/download"
                 className="inline-flex items-center gap-2 rounded-md px-4 py-2 bg-[#ba181b] hover:bg-[#e5383b] text-white text-sm font-medium transition"
               >
                 <ArrowLeft className="w-4 h-4" />

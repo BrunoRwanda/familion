@@ -1,0 +1,48 @@
+---
+title: Development & Building from Source
+description: Run the Rust workspace, WebAssembly build, and Next.js website locally.
+---
+
+## Prerequisites
+
+- **Rust Toolchain** (Edition 2024, `wasm32-unknown-unknown` target + `wasm-bindgen-cli` for web builds)
+- **Bun 1.4+** (exclusive JavaScript/TypeScript runtime and package manager)
+- **Docker & Docker Compose** (for local PostgreSQL 16)
+
+## 1. Backend & Database
+
+```bash
+cp .env.example .env
+docker compose up -d
+sqlx migrate run
+cargo test --workspace
+```
+
+## 2. Native GPUI App
+
+```bash
+cargo run -p umuryango-app --bin familion
+```
+
+## 3. WebAssembly Runtime (`/app`)
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File scripts/build-web.ps1
+```
+
+```bash
+# Linux / macOS
+bash scripts/build-web.sh
+```
+
+This compiles `crates/app-gpui` with `[profile.web]` (`opt-level = "z"`, LTO) and outputs hashed `.wasm` and `.js` glue files plus `build.json` into `web/public/runtime/`.
+
+## 4. Website & Documentation
+
+```bash
+cd web
+bun install
+bun run typecheck
+bun run build
+```

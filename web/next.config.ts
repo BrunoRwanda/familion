@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
 import path from "path";
+import { createMDX } from "fumadocs-mdx/next";
+
+const withMDX = createMDX();
 
 const nextConfig: NextConfig = {
+  output: "export",
+  images: {
+    unoptimized: true,
+  },
   turbopack: {
     root: path.resolve(process.cwd(), ".."),
   },
@@ -16,4 +23,4 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
 };
 
-export default nextConfig;
+export default withMDX(nextConfig);

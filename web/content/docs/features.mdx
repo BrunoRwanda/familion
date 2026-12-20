@@ -1,0 +1,30 @@
+---
+title: Features & Workflows
+description: Core financial accountability workflows in Familion.
+---
+
+## Dual Financial Scopes (`PERSONAL` vs `FAMILY`)
+
+Every transaction, wallet, and category belongs explicitly to either your private `PERSONAL` scope or a shared `FAMILY` scope. PostgreSQL Row-Level Security (RLS) enforces tenant boundaries at the database layer.
+
+## Custody Wallets & Handovers
+
+Traditional expense trackers lose track of *who* holds shared cash. Familion assigns every balance to a named custodian across three channels:
+
+- **Cash in Hand**
+- **Mobile Money (`MoMo`)**
+- **Bank Account**
+
+When one family member hands cash to another, logging a **Custodian Handover** updates both custodians' balances with dual acknowledgment without inflating family expenses.
+
+## Zero-Login Mother's Report
+
+Non-technical elders can open a tokenized report link (e.g. `/rw/report/demo` or `/en/report/demo`) without creating an account or remembering passwords. It answers three questions in seconds:
+
+1. How much family money came in?
+2. What was spent on family needs?
+3. Who holds the remaining cash right now?
+
+## Offline-First SQLite Sync
+
+On desktop and Android, `crates/storage-local` persists mutations in a local SQLite database (`umuryango_offline.db`) and queues them idempotently to the Actix-web API when connectivity returns.

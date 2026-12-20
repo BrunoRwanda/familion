@@ -1,0 +1,25 @@
+---
+title: Installation & System Requirements
+description: Install native builds for desktop and mobile or launch Familion in the browser.
+---
+
+## Supported Platforms
+
+| Platform | Target / Artifact | Minimum Requirements |
+| :--- | :--- | :--- |
+| **Windows (x64)** | `familion-windows-x86_64.exe` / Inno Setup installer | Windows 10 or 11 (64-bit), DirectX 12 or Vulkan GPU |
+| **Linux (x64)** | `familion-linux-x86_64` | 64-bit Linux (X11 or Wayland), Vulkan GPU |
+| **macOS (Apple Silicon)** | `familion-macos-arm64` | macOS on Apple Silicon (M1+), Metal GPU |
+| **Android** | `familion-android.apk` | Android 7.0+ (API 24+), `arm64-v8a` |
+| **Web Browser** | `/app` (WebAssembly) | Modern browser with WebGPU or WebGL2 |
+
+## Windows Installer
+
+Download the installer or portable executable from GitHub Releases, or build it locally with Inno Setup 6:
+
+```powershell
+.\installer\build.ps1
+.\installer\build.ps1 -Portable
+```
+
+The installer configures a per-user installation under `%LOCALAPPDATA%\Programs\Familion` without requiring administrator UAC prompts.

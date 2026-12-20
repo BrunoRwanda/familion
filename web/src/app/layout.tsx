@@ -1,8 +1,10 @@
 import React from "react";
 import type { Metadata, Viewport } from "next";
 import { Archivo, Nunito_Sans } from "next/font/google";
+import { RootProvider } from "fumadocs-ui/provider/next";
 import "@/app/globals.css";
 import { cn } from "@/lib/utils";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/config";
 
 const nunitoSans = Nunito_Sans({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -13,8 +15,11 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  title: "Familion - Family & Personal Financial Accountability",
-  description: "Multi-tenant bilingual family and personal finance accountability platform.",
+  title: {
+    default: `${SITE_NAME} — Family & Personal Financial Accountability`,
+    template: `%s — ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
@@ -36,9 +41,19 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html className={cn("font-sans", nunitoSans.variable, archivo.variable)}>
-      <body className="min-h-screen bg-slate-50 dark:bg-[#001e2e] text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-brand-active-crimson selection:text-white transition-colors duration-200">
-        {children}
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={cn("font-sans", nunitoSans.variable, archivo.variable)}
+    >
+      <body className="flex min-h-screen flex-col bg-background text-foreground font-sans antialiased">
+        <RootProvider
+          search={{
+            enabled: false,
+          }}
+        >
+          {children}
+        </RootProvider>
       </body>
     </html>
   );

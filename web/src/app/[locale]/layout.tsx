@@ -4,6 +4,10 @@ import { HeaderNav } from "@/components/HeaderNav";
 import { ToastContainer } from "@/components/ToastContainer";
 import { AutoUpdateListener } from "@/components/AutoUpdateListener";
 
+export function generateStaticParams() {
+  return [{ locale: "en" }, { locale: "rw" }];
+}
+
 export default async function LocaleLayout({
   children,
   params,
