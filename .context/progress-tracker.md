@@ -236,6 +236,7 @@ This document tracks completed milestones, in-progress tasks, and upcoming roadm
 | **2026-12-19** | `89d1e30` | `fix(scripts): auto-detect C:\Android\Sdk and local.properties in build:android` | `bun run build:android` (`BUILD SUCCESSFUL` -> `dist/familion-android-arm64.apk` + `.sha256`), `web/` untouched |
 | **2026-12-19** | `pending` | `fix(reports): remove overlapping scope banner from Reports screen` | `cargo check -p umuryango-app`, `cargo test -p umuryango-app report` (10 passed), `web/` untouched |
 | **2026-12-19** | `21f6dd0` | `chore(env): set hosted Render backend URL in production env template` | `cargo check --workspace`, `cargo test -p umuryango-app --lib` (162 passed), `GET https://familion-khsh.onrender.com/health` (200 OK), `web/` untouched |
+| **2026-12-20** | `3579b8a` | `fix(app): validate desktop browser OAuth URLs and clear dead_code warnings` | `cargo check --workspace`, `cargo check -p umuryango-api-client -p umuryango-app` (0 warnings), `cargo test -p umuryango-app --lib` (162 passed), `web/` untouched |
 
 ---
 
