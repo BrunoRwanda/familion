@@ -50,7 +50,19 @@ anyhow = { workspace = true, optional = true }
 dirs = { version = "5", optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlCanvasElement", "console"] }
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = [
+    "Window",
+    "Document",
+    "Element",
+    "Event",
+    "EventTarget",
+    "HtmlCanvasElement",
+    "Navigator",
+    "Storage",
+    "console",
+] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"

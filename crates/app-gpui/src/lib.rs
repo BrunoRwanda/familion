@@ -37,8 +37,10 @@ pub mod state_types;
 pub mod theme;
 pub mod updater;
 pub mod web;
+#[cfg(target_arch = "wasm32")]
+pub mod web_platform;
 pub mod window_state;
-pub use web::mount_gpui_app;
+pub use web::{mount_gpui_app, run};
 
 use std::sync::{Arc, Mutex};
 #[cfg(feature = "native")]

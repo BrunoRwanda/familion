@@ -98,3 +98,12 @@ debug = false
 # Build scripts and proc-macros (serde, sqlx, utoipa) run on every rebuild.
 [profile.dev.build-override]
 opt-level = 3
+
+# Size-optimized WebAssembly profile for browser deployment.
+[profile.web]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

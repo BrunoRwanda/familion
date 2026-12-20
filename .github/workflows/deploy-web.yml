@@ -1,0 +1,53 @@
+name: Deploy Web (GPUI WASM + Next.js)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust & wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-wasm-${{ hashFiles('Cargo.lock') }}
+
+      - name: Install wasm-bindgen-cli & binaryen
+        run: |
+          WASM_BINDGEN_VER=$(grep -A1 'name = "wasm-bindgen"' Cargo.lock | grep version | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          cargo install wasm-bindgen-cli --version "$WASM_BINDGEN_VER" --locked
+          sudo apt-get update && sudo apt-get install -y binaryen
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Build GPUI WebAssembly runtime
+        run: bash scripts/build-web.sh
+
+      - name: Verify runtime artifacts
+        run: |
+          test -f web/public/runtime/build.json
+          ls -lh web/public/runtime/web_*_bg.wasm
+
+      - name: Install web dependencies & build Next.js
+        working-directory: web
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun run build

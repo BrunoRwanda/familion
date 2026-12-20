@@ -2,6 +2,7 @@ pub mod birthdays;
 pub mod error;
 pub mod ledger;
 pub mod models;
+pub mod platform;
 pub mod realtime;
 pub mod reporting;
 pub mod scope;

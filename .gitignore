@@ -1,6 +1,7 @@
 # Rust
 target/
 target_check/
+target_wasm/
 target_check_android/
 **/target/
 Cargo.lock
@@ -10,6 +11,7 @@ Cargo.lock
 /web/.next/
 /web/out/
 /web/build/
+/web/public/runtime/
 *.tsbuildinfo
 next-env.d.ts
 
