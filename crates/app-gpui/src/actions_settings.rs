@@ -14,7 +14,7 @@ use uuid::Uuid;
 
 use crate::RootView;
 #[cfg(not(target_arch = "wasm32"))]
-use crate::actions_auth_oauth::open_oauth_browser_url;
+use crate::actions_auth_oauth::{can_use_browser_oauth_fallback, open_oauth_browser_url};
 use crate::actions_auth_oauth::{
     normalize_registration_gender, normalize_rw_phone_input, validate_birth_date,
 };
@@ -527,6 +527,7 @@ impl RootView {
             cx.notify();
 
             let api = self.api.clone();
+            let api_base_url = api.base_url();
             let client = api.client.clone();
             let start_fut = api.run(async move {
                 client.set_locale(locale).await;
@@ -537,7 +538,9 @@ impl RootView {
                 let start_res = start_fut.await;
                 let _ = this.update(cx, |this, cx| {
                     match start_res {
-                        Ok(start) => {
+                        Ok(start)
+                            if can_use_browser_oauth_fallback(&api_base_url, &start.auth_url) =>
+                        {
                             if let Err(err) = open_oauth_browser_url(&start.auth_url, cx) {
                                 this.state.settings_profile_google_link_pending = false;
                                 this.state.set_toast(err, true);
@@ -548,6 +551,13 @@ impl RootView {
                                 );
                                 this.spawn_google_browser_link_poll(start.state, locale, cx);
                             }
+                        }
+                        Ok(_) => {
+                            this.state.settings_profile_google_link_pending = false;
+                            this.state.set_toast(
+                                umuryango_i18n::t(locale, "auth.google_auth_not_configured"),
+                                true,
+                            );
                         }
                         Err(err) => {
                             this.state.settings_profile_google_link_pending = false;
@@ -580,9 +590,7 @@ impl RootView {
         locale: umuryango_i18n::Locale,
         cx: &mut Context<Self>,
     ) {
-        use crate::actions_auth_oauth::{
-            can_use_browser_oauth_fallback, should_fallback_android_google_to_browser,
-        };
+        use crate::actions_auth_oauth::should_fallback_android_google_to_browser;
         use crate::auth_android::{
             AndroidGoogleAuthOutcome, outcome_error_message_key, resolve_web_client_id,
             sign_in_with_google,

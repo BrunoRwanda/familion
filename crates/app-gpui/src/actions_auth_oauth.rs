@@ -189,7 +189,7 @@ pub(crate) fn can_use_browser_oauth_fallback(api_base_url: &str, auth_url: &str)
     true
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), any(target_os = "android", test)))]
 pub(crate) fn should_fallback_android_google_to_browser(
     outcome: &crate::auth_android::AndroidGoogleAuthOutcome,
 ) -> bool {
@@ -561,6 +561,7 @@ impl RootView {
             cx.notify();
 
             let api = self.api.clone();
+            let api_base_url = api.base_url();
             let client = api.client.clone();
             let start_fut = api.run(async move {
                 client.set_locale(locale).await;
@@ -572,7 +573,9 @@ impl RootView {
                 let _ = this.update(cx, |this, cx| {
                     this.state.is_busy = false;
                     match start_res {
-                        Ok(start) => {
+                        Ok(start)
+                            if can_use_browser_oauth_fallback(&api_base_url, &start.auth_url) =>
+                        {
                             if let Err(err) = open_oauth_browser_url(&start.auth_url, cx) {
                                 this.state.google_oauth_pending = false;
                                 this.state.set_toast(err, true);
@@ -583,6 +586,13 @@ impl RootView {
                                 );
                                 this.spawn_google_browser_auth_poll(start.state, locale, cx);
                             }
+                        }
+                        Ok(_) => {
+                            this.state.google_oauth_pending = false;
+                            this.state.set_toast(
+                                umuryango_i18n::t(locale, "auth.google_auth_not_configured"),
+                                true,
+                            );
                         }
                         Err(err) => {
                             this.state.google_oauth_pending = false;
