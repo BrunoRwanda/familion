@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "bun --bun next dev",
+    "dev": "bun --bun next dev --port 4488",
     "build": "bunx next build --webpack",
-    "start": "bun --bun next start",
+    "start": "bun --bun next start --port 4488",
     "lint": "bunx tsc --noEmit",
     "typecheck": "bunx tsc --noEmit",
     "test": "bun test",
