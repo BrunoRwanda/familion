@@ -244,6 +244,7 @@ This document tracks completed milestones, in-progress tasks, and upcoming roadm
 | **2026-12-19** | `21f6dd0` | `chore(env): set hosted Render backend URL in production env template` | `cargo check --workspace`, `cargo test -p umuryango-app --lib` (162 passed), `GET https://familion-khsh.onrender.com/health` (200 OK), `web/` untouched |
 | **2026-12-20** | `3579b8a` | `fix(app): validate desktop browser OAuth URLs and clear dead_code warnings` | `cargo check --workspace`, `cargo check -p umuryango-api-client -p umuryango-app` (0 warnings), `cargo test -p umuryango-app --lib` (162 passed), `web/` untouched |
 | **2026-12-20** | `e1ed3dc` | `chore(web,context): unlock web phase and add Tailwind v4 PostCSS config` | `cd web && bun run typecheck && bun test` (4 passed) `&& bun run build` (15/15 static pages), `bun run dev` `GET /` returned `HTTP 200` |
+| **2026-12-21** | `f6c0fa3` | `chore(env): update backend URL to familion-api.onrender.com` | Verified 0 remaining `familion-khsh.onrender.com` occurrences across `.env`, `.env.production`, `.env.production.example`, and tracked files |
 
 ---
 
