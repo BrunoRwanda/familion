@@ -4,7 +4,7 @@ import { APP_VERSION, AUTHOR_NAME, LICENSE_NAME, RELEASES_URL, REPO_URL, SITE_NA
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-border bg-background">
+    <footer className="relative z-20 mt-auto border-t border-border bg-background/90 backdrop-blur-md">
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
