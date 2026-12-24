@@ -246,6 +246,7 @@ This document tracks completed milestones, in-progress tasks, and upcoming roadm
 | **2026-12-20** | `e1ed3dc` | `chore(web,context): unlock web phase and add Tailwind v4 PostCSS config` | `cd web && bun run typecheck && bun test` (4 passed) `&& bun run build` (15/15 static pages), `bun run dev` `GET /` returned `HTTP 200` |
 | **2026-12-21** | `f6c0fa3` | `chore(env): update backend URL to familion-api.onrender.com` | Verified 0 remaining `familion-khsh.onrender.com` occurrences across `.env`, `.env.production`, `.env.production.example`, and tracked files |
 | **2026-12-23** | `7d1a913` | `feat(web): add 3D scroll-choreographed Rwandan Francs money bag landing` | `cd web && bun run typecheck && bun test` (7 passed, 92 assertions) `&& bun run build` (15/15 static pages, `next build --webpack`), `cargo test -p umuryango-i18n` (7 passed incl. 100% `en`/`rw` key parity), all 10 new files 51–414 lines (< 1,000) |
+| **2026-12-24** | `63f2f44` | `feat(web,3d): build realistic front/back 3D RWF money and woven burlap bag` | Extracted 10 borderless front/back RWF textures (`5000`, `2000`, `1000`, `500`, `100` coin) to `web/public/textures/rwf/`; built true 3D double-sided banknote/bundle/coin meshes, PBR burlap sack with rolled cuff & overflowing/base cash stacks, and interactive front/back 3D currency inspector; `cd web && bun run typecheck && bun test` (10 passed, 425 assertions) `&& bun run build` (15/15 static pages), `cargo test -p umuryango-i18n` (7 passed incl. 100% key parity), all files 51–559 lines (< 1,000) |
 
 ---
 
