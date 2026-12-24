@@ -8,11 +8,14 @@ import {
   Banknote,
   BookOpen,
   Building2,
+  Coins,
   Download,
   Globe,
   Lock,
   Play,
+  RotateCw,
   ShieldCheck,
+  ShoppingBag,
   Smartphone,
   Sparkles,
   Users,
@@ -21,6 +24,7 @@ import {
 import { t, type Locale } from "@/lib/i18n";
 import { Familion3DStage } from "@/components/three/Familion3DStage";
 import type { StageHudSnapshot } from "@/components/three/Familion3DCanvas";
+import type { ShowcaseSelection } from "@/components/three/currencyInspector";
 import { formatRwf, type LandingActIndex } from "@/components/three/scrollTimeline";
 import { cn } from "@/lib/utils";
 
@@ -29,11 +33,21 @@ interface LandingStoryProps {
 }
 
 const ACT_IDS = ["hero", "custody", "handovers", "scopes", "grow"] as const;
+const SHOWCASE_OPTIONS: Array<{ id: ShowcaseSelection; label?: string }> = [
+  { id: "bag" },
+  { id: 5000, label: "5,000" },
+  { id: 2000, label: "2,000" },
+  { id: 1000, label: "1,000" },
+  { id: 500, label: "500" },
+  { id: 100, label: "100" },
+];
 
 export function LandingStory({ locale }: LandingStoryProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollProgressRef = useRef<number>(0);
 
+  const [showcaseSelection, setShowcaseSelection] = useState<ShowcaseSelection>("bag");
+  const [flipCount, setFlipCount] = useState<number>(0);
   const [hud, setHud] = useState<StageHudSnapshot>({
     actIndex: 0,
     bagBalanceRwf: 2_500_000,
@@ -64,7 +78,16 @@ export function LandingStory({ locale }: LandingStoryProps) {
     setHud(snapshot);
   }, []);
 
+  const handleSelectShowcase = useCallback((next: ShowcaseSelection) => {
+    setShowcaseSelection(next);
+  }, []);
+
+  const handleFlip = useCallback(() => {
+    setFlipCount((prev) => prev + 1);
+  }, []);
+
   const scrollToAct = useCallback((actIndex: LandingActIndex) => {
+    setShowcaseSelection("bag");
     const el = document.getElementById(`landing-act-${ACT_IDS[actIndex]}`);
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
@@ -80,8 +103,13 @@ export function LandingStory({ locale }: LandingStoryProps) {
 
   return (
     <div ref={containerRef} className="relative w-full overflow-x-clip">
-      {/* Persistent Full-Viewport 3D Rwandan Francs Bag Stage */}
-      <Familion3DStage scrollProgressRef={scrollProgressRef} onHudChange={handleHudChange} />
+      {/* Persistent Full-Viewport 3D Rwandan Francs Bag & Currency Stage */}
+      <Familion3DStage
+        scrollProgressRef={scrollProgressRef}
+        showcaseSelection={showcaseSelection}
+        flipCount={flipCount}
+        onHudChange={handleHudChange}
+      />
 
       {/* Floating Round Live RWF Bag Balance HUD */}
       <div className="pointer-events-none fixed bottom-5 left-4 z-30 sm:bottom-7 sm:left-7">
@@ -103,6 +131,56 @@ export function LandingStory({ locale }: LandingStoryProps) {
               {formatRwf(hud.activeFlowRwf)}
             </span>
           )}
+        </div>
+      </div>
+
+      {/* Floating 3D Currency & Money Bag Front/Back Inspector Pill Bar */}
+      <div
+        role="toolbar"
+        aria-label={t(locale, "landing_3d.showcase_label")}
+        className="pointer-events-none fixed bottom-5 right-4 z-30 sm:bottom-7 sm:right-7"
+      >
+        <div className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-primary/25 bg-background/82 p-1.5 shadow-[0_12px_40px_rgba(11,9,10,0.16)] backdrop-blur-xl dark:bg-[#161a1d]/88">
+          {SHOWCASE_OPTIONS.map((opt) => {
+            const active = showcaseSelection === opt.id;
+            return (
+              <button
+                key={String(opt.id)}
+                type="button"
+                onClick={() => handleSelectShowcase(opt.id)}
+                aria-pressed={active}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold tabular-nums transition sm:px-3 sm:text-xs",
+                  active
+                    ? "bg-[#ba181b] text-white shadow-[0_6px_18px_rgba(186,24,27,0.38)]"
+                    : "text-foreground/75 hover:bg-primary/10 hover:text-primary",
+                )}
+              >
+                {opt.id === "bag" ? (
+                  <>
+                    <ShoppingBag className="size-3.5" />
+                    <span className="hidden sm:inline">{t(locale, "landing_3d.showcase_bag")}</span>
+                  </>
+                ) : opt.id === 100 ? (
+                  <>
+                    <Coins className="size-3.5" />
+                    <span>{opt.label}</span>
+                  </>
+                ) : (
+                  <span>{opt.label}</span>
+                )}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={handleFlip}
+            title={t(locale, "landing_3d.showcase_flip")}
+            aria-label={t(locale, "landing_3d.showcase_flip")}
+            className="ml-0.5 inline-flex size-8 items-center justify-center rounded-full border border-border/80 bg-background/75 text-foreground/80 transition hover:border-primary/40 hover:text-primary"
+          >
+            <RotateCw className="size-3.5" />
+          </button>
         </div>
       </div>
 
@@ -147,7 +225,7 @@ export function LandingStory({ locale }: LandingStoryProps) {
 
       {/* Foreground Ultra-Minimal 5-Act Sections */}
       <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
-        {/* ACT 1 — HERO: Packed Crimson Bag of Rwandan Francs */}
+        {/* ACT 1 — HERO: Packed Woven Burlap Bag of Real Rwandan Francs */}
         <section
           id="landing-act-hero"
           className="flex min-h-[92vh] flex-col justify-end pb-24 pt-12 md:justify-center md:pb-12"
@@ -239,7 +317,7 @@ export function LandingStory({ locale }: LandingStoryProps) {
           </div>
         </section>
 
-        {/* ACT 3 — HANDOVERS & SPEND: Zero Missing Francs */}
+        {/* ACT 3 — HANDOVERS & SPEND: Interactive Real 3D Denominations */}
         <section
           id="landing-act-handovers"
           className="flex min-h-[88vh] flex-col justify-end pb-20 md:items-end md:justify-center md:pb-0"
@@ -259,18 +337,24 @@ export function LandingStory({ locale }: LandingStoryProps) {
             </p>
 
             <div className="mt-5 flex flex-wrap gap-2">
-              <span className="rounded-full bg-[#ba181b]/12 px-3 py-1 text-xs font-bold text-[#ba181b] dark:text-[#e5383b]">
-                5,000 FRW
-              </span>
-              <span className="rounded-full bg-foreground/8 px-3 py-1 text-xs font-bold text-foreground/80">
-                2,000 FRW
-              </span>
-              <span className="rounded-full bg-foreground/8 px-3 py-1 text-xs font-bold text-foreground/80">
-                1,000 FRW
-              </span>
-              <span className="rounded-full bg-[#e76f51]/15 px-3 py-1 text-xs font-bold text-[#e76f51]">
-                500 FRW
-              </span>
+              {([5000, 2000, 1000, 500, 100] as const).map((denom) => {
+                const selected = showcaseSelection === denom;
+                return (
+                  <button
+                    key={denom}
+                    type="button"
+                    onClick={() => handleSelectShowcase(selected ? "bag" : denom)}
+                    className={cn(
+                      "rounded-full px-3 py-1 text-xs font-bold transition",
+                      selected
+                        ? "bg-[#ba181b] text-white"
+                        : "bg-foreground/8 text-foreground/85 hover:bg-primary/15 hover:text-primary",
+                    )}
+                  >
+                    {denom.toLocaleString("en-US")} FRW
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -307,7 +391,7 @@ export function LandingStory({ locale }: LandingStoryProps) {
           </div>
         </section>
 
-        {/* ACT 5 — FINALE: RWF Surges Back & Grows BIG in the Crimson Bag */}
+        {/* ACT 5 — FINALE: RWF Surges Back & Grows BIG in the Burlap Bag */}
         <section
           id="landing-act-grow"
           className="flex min-h-[96vh] flex-col items-center justify-end pb-24 text-center md:pb-20"

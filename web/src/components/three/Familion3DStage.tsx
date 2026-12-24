@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import type { StageHudSnapshot } from "./Familion3DCanvas";
+import type { ShowcaseSelection } from "./currencyInspector";
 
 const Familion3DCanvas = dynamic(() => import("./Familion3DCanvas"), {
   ssr: false,
@@ -10,6 +11,8 @@ const Familion3DCanvas = dynamic(() => import("./Familion3DCanvas"), {
 
 interface Familion3DStageProps {
   scrollProgressRef: React.RefObject<number>;
+  showcaseSelection: ShowcaseSelection;
+  flipCount: number;
   onHudChange: (snapshot: StageHudSnapshot) => void;
 }
 
@@ -37,7 +40,12 @@ function RoundedFallbackStage() {
   );
 }
 
-export function Familion3DStage({ scrollProgressRef, onHudChange }: Familion3DStageProps) {
+export function Familion3DStage({
+  scrollProgressRef,
+  showcaseSelection,
+  flipCount,
+  onHudChange,
+}: Familion3DStageProps) {
   const [canRender3D, setCanRender3D] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -74,6 +82,8 @@ export function Familion3DStage({ scrollProgressRef, onHudChange }: Familion3DSt
       />
       <Familion3DCanvas
         scrollProgressRef={scrollProgressRef}
+        showcaseSelection={showcaseSelection}
+        flipCount={flipCount}
         onHudChange={onHudChange}
         onWebglFailed={handleFailed}
       />

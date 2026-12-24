@@ -1185,7 +1185,10 @@
     "cta_open_app": "Open App",
     "cta_mother_report": "Mother's Report",
     "cta_download": "Download",
-    "cta_docs": "Docs"
+    "cta_docs": "Docs",
+    "showcase_label": "3D RWF Currency & Bag Inspector",
+    "showcase_bag": "Bag",
+    "showcase_flip": "Flip Front / Back"
   },
   "money_page": {
     "family_title": "Family Money",

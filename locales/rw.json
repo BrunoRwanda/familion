@@ -1185,7 +1185,10 @@
     "cta_open_app": "Fungura App",
     "cta_mother_report": "Raporo y'Umubyeyi",
     "cta_download": "Kurura",
-    "cta_docs": "Inyandiko"
+    "cta_docs": "Inyandiko",
+    "showcase_label": "Kugenzura Amafaranga n'Umufuka mu 3D",
+    "showcase_bag": "Umufuka",
+    "showcase_flip": "Hindura Imbere / Inyuma"
   },
   "money_page": {
     "family_title": "Amafaranga y'Umuryango",
