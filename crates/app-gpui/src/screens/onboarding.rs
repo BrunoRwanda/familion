@@ -1,5 +1,5 @@
 //! Post-signup Onboarding flow (`FAMILY OR PERSONAL`, `CREATE FAMILY`,
-//! `FAMILY CREATED`, `JOIN FAMILY`) with HUD geometric backdrop and responsive layout.
+//! `FAMILY CREATED`, `JOIN FAMILY`) with anodized matte studio backdrop and responsive layout.
 
 use std::time::Duration;
 
@@ -247,11 +247,19 @@ impl OnboardingScreen {
         let is_dark = theme.mode == ThemeMode::Dark;
         let locale = state.locale;
 
-        let create_bg = theme.primary.opacity(if is_dark { 0.14 } else { 0.08 });
-        let create_hover = theme.primary.opacity(if is_dark { 0.22 } else { 0.14 });
-        let create_border = theme.primary.opacity(if is_dark { 0.55 } else { 0.42 });
-        let create_badge_bg = theme.primary.opacity(if is_dark { 0.18 } else { 0.12 });
-        let create_badge_border = theme.primary.opacity(if is_dark { 0.45 } else { 0.35 });
+        let create_bg = if is_dark {
+            gpui_kit::hsla(theme.primary.h, 0.28, 0.135, 0.94)
+        } else {
+            theme.primary.opacity(0.08)
+        };
+        let create_hover = if is_dark {
+            gpui_kit::hsla(theme.primary.h, 0.32, 0.165, 0.98)
+        } else {
+            theme.primary.opacity(0.14)
+        };
+        let create_border = theme.primary.opacity(if is_dark { 0.65 } else { 0.42 });
+        let create_badge_bg = theme.primary.opacity(if is_dark { 0.24 } else { 0.12 });
+        let create_badge_border = theme.primary.opacity(if is_dark { 0.52 } else { 0.35 });
 
         let surface_bg = field_bg_color(theme);
         let surface_hover = if is_dark {
