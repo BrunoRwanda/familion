@@ -21,7 +21,7 @@ use super::onboarding_inputs::OnboardingInputs;
 use crate::RootView;
 use crate::common::utils::StyleComposeExt as _;
 use crate::common::{InputOTP, Select, SelectItem};
-use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
+use crate::components::icon::{AppIcon, IconSize};
 use crate::hooks::use_mobile::{MOBILE_BREAKPOINT, viewport_height, viewport_width};
 use crate::safe_area::SafeAreaInsets;
 use crate::state::{AppState, OnboardingStep};
@@ -251,6 +251,23 @@ impl OnboardingScreen {
         let on_primary_sub = gpui_kit::hsla(0.0, 0.0, 1.0, 0.82);
         let create_badge_bg = gpui_kit::hsla(0.0, 0.0, 1.0, 0.16);
 
+        let secondary_bg = theme.accent_secondary;
+        let secondary_hover = gpui_kit::hsla(
+            secondary_bg.h,
+            secondary_bg.s,
+            (secondary_bg.l + 0.06).min(0.92),
+            1.0,
+        );
+        let secondary_active = gpui_kit::hsla(
+            secondary_bg.h,
+            secondary_bg.s,
+            (secondary_bg.l - 0.07).max(0.18),
+            1.0,
+        );
+        let on_secondary = gpui_kit::hsla(0.0, 0.0, 0.05, 1.0);
+        let on_secondary_sub = gpui_kit::hsla(0.0, 0.0, 0.05, 0.76);
+        let join_badge_bg = gpui_kit::hsla(0.0, 0.0, 0.05, 0.13);
+
         let surface_bg = field_bg_color(theme);
         let surface_hover = if is_dark {
             theme.bg_elevated
@@ -258,11 +275,6 @@ impl OnboardingScreen {
             theme.bg_elevated.opacity(0.55)
         };
         let surface_border = field_border_color(theme, false);
-        let join_badge_bg = if is_dark {
-            gpui_kit::hsla(0.0, 0.0, 1.0, 0.06)
-        } else {
-            theme.bg_elevated.opacity(0.75)
-        };
 
         let mut create_card = div()
             .id("onboarding-choose-create-btn")
@@ -331,8 +343,7 @@ impl OnboardingScreen {
             .w_full()
             .rounded(px(14.0))
             .p(px(14.0))
-            .cx_when(!is_dark, |d| d.border_1().border_color(surface_border))
-            .bg(surface_bg)
+            .bg(secondary_bg)
             .flex()
             .flex_row()
             .items_center()
@@ -346,12 +357,12 @@ impl OnboardingScreen {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .child(app_icon(
-                        AppIcon::Members,
-                        IconSize::Md,
-                        IconTone::Muted,
-                        theme,
-                    )),
+                    .child(
+                        gpui_kit::svg()
+                            .path(AppIcon::Members.asset_path())
+                            .size(px(IconSize::Md.px()))
+                            .text_color(on_secondary),
+                    ),
             )
             .child(
                 div()
@@ -364,13 +375,13 @@ impl OnboardingScreen {
                         div()
                             .text_sm()
                             .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(theme.text_primary)
+                            .text_color(on_secondary)
                             .child(Translator::t(locale, terms::JOIN_FAMILY, None)),
                     )
                     .child(
                         div()
                             .text_xs()
-                            .text_color(theme.text_muted)
+                            .text_color(on_secondary_sub)
                             .child(umuryango_i18n::t(locale, "onboarding.join_family_desc")),
                     ),
             );
@@ -380,7 +391,8 @@ impl OnboardingScreen {
         } else {
             join_card = join_card
                 .cursor_pointer()
-                .hover(move |s| s.bg(surface_hover))
+                .hover(move |s| s.bg(secondary_hover))
+                .active(move |s| s.bg(secondary_active))
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.set_onboarding_step(OnboardingStep::JoinFamily, window, cx);
                 }));
