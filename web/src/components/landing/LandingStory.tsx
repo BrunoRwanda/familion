@@ -115,8 +115,8 @@ export function LandingStory({ locale }: LandingStoryProps) {
       <div className="pointer-events-none fixed bottom-5 left-4 z-30 sm:bottom-7 sm:left-7">
         <div className="pointer-events-auto inline-flex items-center gap-3 rounded-full border border-primary/25 bg-background/80 px-4 py-2.5 shadow-[0_12px_40px_rgba(11,9,10,0.16)] backdrop-blur-xl dark:bg-[#161a1d]/85">
           <span className="relative flex size-2.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#e5383b] opacity-75" />
-            <span className="relative inline-flex size-2.5 rounded-full bg-[#ba181b]" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#ffc607] opacity-75" />
+            <span className="relative inline-flex size-2.5 rounded-full bg-[#634f96]" />
           </span>
           <div className="flex flex-col leading-none">
             <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
@@ -152,7 +152,7 @@ export function LandingStory({ locale }: LandingStoryProps) {
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold tabular-nums transition sm:px-3 sm:text-xs",
                   active
-                    ? "bg-[#ba181b] text-white shadow-[0_6px_18px_rgba(186,24,27,0.38)]"
+                    ? "bg-[#634f96] text-white shadow-[0_6px_18px_rgba(99,79,150,0.38)]"
                     : "text-foreground/75 hover:bg-primary/10 hover:text-primary",
                 )}
               >
@@ -214,8 +214,8 @@ export function LandingStory({ locale }: LandingStoryProps) {
                 className={cn(
                   "block rounded-full transition-all duration-300",
                   active
-                    ? "h-8 w-2.5 bg-[#ba181b] shadow-[0_0_16px_rgba(229,56,59,0.7)]"
-                    : "size-2.5 bg-foreground/25 group-hover:bg-[#e5383b]/70",
+                    ? "h-8 w-2.5 bg-[#634f96] shadow-[0_0_16px_rgba(255,198,7,0.7)]"
+                    : "size-2.5 bg-foreground/25 group-hover:bg-[#ffc607]/70",
                 )}
               />
             </button>
@@ -256,7 +256,7 @@ export function LandingStory({ locale }: LandingStoryProps) {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/app"
-                className="inline-flex items-center gap-2.5 rounded-full bg-[#ba181b] px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_34px_rgba(186,24,27,0.38)] transition hover:-translate-y-0.5 hover:bg-[#e5383b]"
+                className="inline-flex items-center gap-2.5 rounded-full bg-[#634f96] px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_34px_rgba(99,79,150,0.38)] transition hover:-translate-y-0.5 hover:bg-[#7862b0]"
               >
                 <Play className="size-4 fill-current" />
                 <span>{t(locale, "landing_3d.cta_open_app")}</span>
@@ -302,7 +302,7 @@ export function LandingStory({ locale }: LandingStoryProps) {
 
             <div className="mt-5 flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/85 px-3 py-1.5 text-xs font-bold">
-                <Banknote className="size-3.5 text-[#ba181b]" />
+                <Banknote className="size-3.5 text-[#634f96] dark:text-[#ffc607]" />
                 <span>{t(locale, "landing_3d.pill_cash")}</span>
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/85 px-3 py-1.5 text-xs font-bold">
@@ -347,7 +347,7 @@ export function LandingStory({ locale }: LandingStoryProps) {
                     className={cn(
                       "rounded-full px-3 py-1 text-xs font-bold transition",
                       selected
-                        ? "bg-[#ba181b] text-white"
+                        ? "bg-[#634f96] text-white"
                         : "bg-foreground/8 text-foreground/85 hover:bg-primary/15 hover:text-primary",
                     )}
                   >
@@ -396,8 +396,8 @@ export function LandingStory({ locale }: LandingStoryProps) {
           id="landing-act-grow"
           className="flex min-h-[96vh] flex-col items-center justify-end pb-24 text-center md:pb-20"
         >
-          <div className="max-w-xl rounded-[2.5rem] border border-primary/25 bg-background/78 px-7 py-8 shadow-[0_24px_80px_rgba(186,24,27,0.18)] backdrop-blur-xl dark:bg-[#161a1d]/82">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#ba181b] px-4 py-1.5 text-xs font-bold text-white">
+          <div className="max-w-xl rounded-[2.5rem] border border-primary/25 bg-background/78 px-7 py-8 shadow-[0_24px_80px_rgba(99,79,150,0.18)] backdrop-blur-xl dark:bg-[#161a1d]/82">
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#634f96] px-4 py-1.5 text-xs font-bold text-white">
               <ShieldCheck className="size-3.5" />
               <span>{t(locale, "landing_3d.act5_badge")}</span>
             </span>
@@ -413,7 +413,7 @@ export function LandingStory({ locale }: LandingStoryProps) {
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/app"
-                className="inline-flex items-center gap-2 rounded-full bg-[#ba181b] px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_34px_rgba(186,24,27,0.38)] transition hover:-translate-y-0.5 hover:bg-[#e5383b]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#634f96] px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_34px_rgba(99,79,150,0.38)] transition hover:-translate-y-0.5 hover:bg-[#7862b0]"
               >
                 <Play className="size-4 fill-current" />
                 <span>{t(locale, "landing_3d.cta_open_app")}</span>

@@ -1,14 +1,15 @@
 /**
- * Familion 10-color red-primary palette tokens for Three.js materials & lighting.
+ * Familion 10-color royal-purple-gold palette tokens for Three.js materials & lighting.
  * Strictly sourced from AGENTS.md Rule 3.
  */
 export const BRAND_HEX = {
   darkCanvas: 0x0b090a,
   darkSurface: 0x161a1d,
-  primaryDeep: 0x660708,
-  primaryPressed: 0xa4161a,
-  primary: 0xba181b,
-  primaryHover: 0xe5383b,
+  primaryDeep: 0x362958,
+  primaryPressed: 0x4e3d7a,
+  primary: 0x634f96,
+  primaryHover: 0x7862b0,
+  accentGold: 0xffc607,
   textMuted: 0xb1a7a6,
   lightBorder: 0xd3d3d3,
   lightCanvas: 0xf5f3f4,
@@ -20,10 +21,11 @@ export const BRAND_HEX = {
 export const BRAND_CSS = {
   darkCanvas: "#0b090a",
   darkSurface: "#161a1d",
-  primaryDeep: "#660708",
-  primaryPressed: "#a4161a",
-  primary: "#ba181b",
-  primaryHover: "#e5383b",
+  primaryDeep: "#362958",
+  primaryPressed: "#4e3d7a",
+  primary: "#634f96",
+  primaryHover: "#7862b0",
+  accentGold: "#ffc607",
   textMuted: "#b1a7a6",
   lightBorder: "#d3d3d3",
   lightCanvas: "#f5f3f4",
@@ -58,12 +60,12 @@ export function getSceneThemeTokens(isDark: boolean): SceneThemeTokens {
       ambientIntensity: 0.72,
       keyLightColor: BRAND_HEX.lightSurface,
       keyLightIntensity: 2.35,
-      rimLightColor: BRAND_HEX.primaryHover,
+      rimLightColor: BRAND_HEX.accentGold,
       rimLightIntensity: 2.8,
       fillLightColor: BRAND_HEX.primaryDeep,
       fillLightIntensity: 1.4,
       pearlColor: BRAND_HEX.lightCanvas,
-      ringColor: BRAND_HEX.primaryHover,
+      ringColor: BRAND_HEX.accentGold,
       ringOpacity: 0.42,
       floorHaloOpacity: 0.46,
     };

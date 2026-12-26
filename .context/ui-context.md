@@ -4,18 +4,19 @@ This document establishes the visual design tokens, typography, color architectu
 
 ---
 
-## 1. Brand Palette Tokens (10-Color Red Primary System)
+## 1. Brand Palette Tokens (Royal-Purple-Gold Primary System)
 
-The entire design system is anchored in this exact 10-color harmonious palette with **Red** (`#ba181b`) as the main brand primary:
+The entire design system is anchored in this harmonious palette with **Royal Purple** (`#634f96`) as the main brand primary and **Royal Gold** (`#ffc607`) as the secondary accent:
 
-`["#0b090a", "#161a1d", "#660708", "#a4161a", "#ba181b", "#e5383b", "#b1a7a6", "#d3d3d3", "#f5f3f4", "#ffffff"]`
+`["#0b090a", "#161a1d", "#362958", "#4e3d7a", "#634f96", "#7862b0", "#ffc607", "#b1a7a6", "#d3d3d3", "#f5f3f4", "#ffffff"]`
 
 | Token Name | Hex Code | Role in Design |
 | :--- | :--- | :--- |
-| **`primary`** | `#ba181b` | Main primary buttons, active navigation, brand primary accents, primary indicator. |
-| **`primary_hover`** | `#e5383b` | Hover states, active highlights, bright red emphasis, alert accent. |
-| **`primary_pressed`** | `#a4161a` | Pressed button states, strong red badges, high-contrast light mode accents. |
-| **`primary_deep`** | `#660708` | Deep crimson containers, dark-tinted active pills, dark elevated surfaces. |
+| **`primary`** | `#634f96` | Royal Purple. Main primary buttons, active navigation, brand primary accents, primary indicator. |
+| **`primary_hover`** | `#7862b0` | Bright Royal Purple. Hover states, active highlights, elevated emphasis. |
+| **`primary_pressed`** | `#4e3d7a` | Deep Royal Purple. Pressed button states, strong purple badges, high-contrast light mode accents. |
+| **`primary_deep`** | `#362958` | Imperial Purple. Deep purple containers, dark-tinted active pills, dark elevated surfaces. |
+| **`accent_secondary`** | `#ffc607` | Royal Gold. Secondary brand accent, highlights, active rings, and 3D accents. |
 | **`dark_canvas`** | `#0b090a` | Night black. Main app background in Dark Mode. |
 | **`dark_surface`** | `#161a1d` | Eerie black. Cards, sidebar, modals, inputs in Dark Mode. Secondary text in Light Mode. |
 | **`text_muted`** | `#b1a7a6` | Silver chalice. Muted helper labels, subtle borders (at low opacity), neutral indicators. |
@@ -26,8 +27,8 @@ The entire design system is anchored in this exact 10-color harmonious palette w
 ### Semantic Status Tokens
 - **Success:** Emerald (`#2a9d8f` / `#10b981`) — Positive inflows, completed projects.
 - **Warning:** Amber / Coral (`#e76f51` / `#f59e0b`) — Pending custody handovers, upcoming loan deadlines.
-- **Error:** Primary Crimson / Imperial Red (`#ba181b` / `#e5383b`) — Overdraft rejections, insufficient custody, failed sync.
-- **Info:** Muted Silver / Accent (`#b1a7a6` / `#660708`) — System notices, zero-login status.
+- **Error:** Crimson / Imperial Red (`#e5383b`) — Overdraft rejections, insufficient custody, failed sync.
+- **Info:** Muted Silver / Accent (`#b1a7a6` / `#362958`) — System notices, zero-login status.
 
 ---
 
@@ -51,13 +52,13 @@ The entire design system is anchored in this exact 10-color harmonious palette w
 | :--- | :--- | :--- |
 | **Canvas Background (`bg_canvas`)** | `#f5f3f4` (Light Canvas) | `#0b090a` (Night Black) |
 | **Card Surface (`bg_surface`)** | `#ffffff` (Pure White) | `#161a1d` (Eerie Black) |
-| **Elevated Surface (`bg_elevated`)** | `#d3d3d3` (Light Border / Header) | `#660708` (Deep Crimson) |
+| **Elevated Surface (`bg_elevated`)** | `#d3d3d3` (Light Border / Header) | `#362958` (Imperial Purple) |
 | **Border / Divider (`border_subtle`)** | `#d3d3d3` (Light Gray) | `#b1a7a6` @ 25% opacity |
 | **Primary Text (`text_primary`)** | `#0b090a` (Night Black) | `#ffffff` (Pure White) |
 | **Secondary Text (`text_secondary`)** | `#161a1d` (Eerie Black) | `#f5f3f4` (Cultured Off-White) |
 | **Muted Text (`text_muted`)** | `#b1a7a6` (Silver Chalice) | `#b1a7a6` (Silver Chalice) |
-| **Brand Primary (`accent_primary`)** | `#ba181b` (Carmine Red) | `#ba181b` (with `#e5383b` hover) |
-| **Brand Secondary (`accent_secondary`)** | `#a4161a` (Blood Red) | `#e5383b` (Imperial Red) |
+| **Brand Primary (`accent_primary`)** | `#634f96` (Royal Purple) | `#634f96` (with `#7862b0` hover) |
+| **Brand Secondary (`accent_secondary`)** | `#ffc607` (Royal Gold) | `#ffc607` (Royal Gold) |
 
 ---
 

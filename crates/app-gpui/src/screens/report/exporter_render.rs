@@ -11,14 +11,16 @@ use crate::state::ReportPeriod;
 use super::exporter_canvas::{PixelCanvas, truncate_chars};
 use super::types::{CashflowBucket, CategorySlice, ReportSnapshot};
 
-// Brand palette (10-color Familion red primary + high-contrast neutrals)
+// Brand palette (Familion royal-purple-gold primary + high-contrast neutrals)
 const RGBA_BG: [u8; 4] = [245, 243, 244, 255]; // #f5f3f4
 const RGBA_SURFACE: [u8; 4] = [255, 255, 255, 255]; // #ffffff
 const RGBA_DARK: [u8; 4] = [11, 9, 10, 255]; // #0b090a
 const RGBA_TEXT_MUTED: [u8; 4] = [115, 115, 115, 255];
 const RGBA_BORDER: [u8; 4] = [211, 211, 211, 255]; // #d3d3d3
-const RGBA_RED: [u8; 4] = [186, 24, 27, 255]; // #ba181b
-const RGBA_RED_DEEP: [u8; 4] = [102, 7, 8, 255]; // #660708
+const RGBA_PURPLE: [u8; 4] = [99, 79, 150, 255]; // #634f96
+const RGBA_PURPLE_DEEP: [u8; 4] = [54, 41, 88, 255]; // #362958
+const RGBA_GOLD: [u8; 4] = [255, 198, 7, 255]; // #ffc607
+const RGBA_EXPENSE: [u8; 4] = [229, 56, 59, 255]; // #e5383b
 const RGBA_TEAL: [u8; 4] = [42, 157, 143, 255]; // #2a9d8f
 const RGBA_AMBER_BG: [u8; 4] = [254, 243, 199, 255];
 const RGBA_AMBER_BORDER: [u8; 4] = [217, 119, 6, 255];
@@ -47,9 +49,9 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
 
     // Top sharp header bar
     c.fill_rect(0, 0, 1200, 132, RGBA_DARK);
-    c.fill_rect(0, 126, 1200, 6, RGBA_RED);
+    c.fill_rect(0, 126, 1200, 6, RGBA_GOLD);
     c.draw_text(44, 30, "FAMILION", 4, RGBA_WHITE);
-    c.draw_text(44, 72, &truncate_chars(&snap.scope_title, 48), 2, RGBA_RED);
+    c.draw_text(44, 72, &truncate_chars(&snap.scope_title, 48), 2, RGBA_GOLD);
     c.draw_text(
         44,
         98,
@@ -63,7 +65,7 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
     } else {
         t(loc, "report.personal_scope_title")
     };
-    c.fill_rect(820, 28, 336, 36, RGBA_RED);
+    c.fill_rect(820, 28, 336, 36, RGBA_PURPLE);
     c.draw_text_right(1140, 39, &truncate_chars(&scope_badge, 24), 2, RGBA_WHITE);
     let gen_str = t_args(
         loc,
@@ -83,7 +85,7 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
     };
     c.fill_rect(44, 152, 1112, 42, RGBA_SURFACE);
     c.stroke_rect(44, 152, 1112, 42, 2, RGBA_BORDER);
-    c.fill_rect(44, 152, 8, 42, RGBA_RED_DEEP);
+    c.fill_rect(44, 152, 8, 42, RGBA_PURPLE_DEEP);
     c.draw_text(68, 166, &truncate_chars(&notice, 86), 2, RGBA_DARK);
 
     // 4 KPI Boxes
@@ -101,7 +103,7 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
         (
             t(loc, "report.expenses"),
             format_rwf(snap.metrics.expenses),
-            RGBA_RED,
+            RGBA_EXPENSE,
         ),
         (
             t(loc, "report.closing_balance"),
@@ -129,7 +131,7 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
         RGBA_TEXT_MUTED,
     );
     let net_color = if snap.metrics.net_cash_flow.is_sign_negative() {
-        RGBA_RED
+        RGBA_EXPENSE
     } else {
         RGBA_TEAL
     };
@@ -194,7 +196,7 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
         let vx = 62 + (idx as i32) * 272;
         c.draw_text(vx, 482, &truncate_chars(lbl, 18), 2, RGBA_TEXT_MUTED);
         c.draw_text(vx, 508, &format!("+{}", format_rwf(*inc)), 2, RGBA_TEAL);
-        c.draw_text(vx, 532, &format!("-{}", format_rwf(*exp)), 2, RGBA_RED);
+        c.draw_text(vx, 532, &format!("-{}", format_rwf(*exp)), 2, RGBA_EXPENSE);
     }
 
     // Cashflow Mini Bar Chart (Left) & Top Categories (Right)
@@ -222,7 +224,7 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
             let in_h = ((b.inflow_ratio * (plot_h as f32 - 20.0)) as i32).max(4);
             let out_h = ((b.outflow_ratio * (plot_h as f32 - 20.0)) as i32).max(4);
             let inc_col = if b.has_inflow { RGBA_TEAL } else { RGBA_BORDER };
-            let exp_col = if b.has_outflow { RGBA_RED } else { RGBA_BORDER };
+            let exp_col = if b.has_outflow { RGBA_EXPENSE } else { RGBA_BORDER };
             c.fill_rect(bx, plot_y + plot_h - in_h, bar_w, in_h, inc_col);
             c.fill_rect(
                 bx + bar_w + 3,
@@ -264,7 +266,7 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
         );
         c.fill_rect(626, cy + 24, 512, 12, RGBA_BG);
         let fill_w = (cat.share_pct.clamp(0, 100) * 512) / 100;
-        c.fill_rect(626, cy + 24, fill_w.max(4), 12, RGBA_RED);
+        c.fill_rect(626, cy + 24, fill_w.max(4), 12, RGBA_PURPLE);
     }
 
     // Wallets / Custody Breakdown + Handover Audit or Net Worth

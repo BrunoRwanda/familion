@@ -402,7 +402,7 @@ function createCurrencyBandTexture(): THREE.CanvasTexture {
       const y = (i * 97) % height;
       ctx.fillRect(x, y, 2, 1);
     }
-    ctx.fillStyle = "#ba181b";
+    ctx.fillStyle = "#634f96";
     ctx.globalAlpha = 0.72;
     ctx.fillRect(8, 0, 4, height);
     ctx.fillRect(width - 12, 0, 4, height);
@@ -425,13 +425,13 @@ function createFloorHaloTexture(): THREE.CanvasTexture {
 
   if (ctx) {
     const grad = ctx.createRadialGradient(cx, cy, 24, cx, cy, 250);
-    grad.addColorStop(0, "rgba(186, 24, 27, 0.34)");
-    grad.addColorStop(0.54, "rgba(229, 56, 59, 0.12)");
-    grad.addColorStop(1, "rgba(186, 24, 27, 0)");
+    grad.addColorStop(0, "rgba(99, 79, 150, 0.34)");
+    grad.addColorStop(0.54, "rgba(255, 198, 7, 0.14)");
+    grad.addColorStop(1, "rgba(99, 79, 150, 0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
 
-    ctx.strokeStyle = "rgba(229, 56, 59, 0.45)";
+    ctx.strokeStyle = "rgba(255, 198, 7, 0.45)";
     ctx.lineWidth = 2;
     for (const radius of [134, 180, 222]) {
       ctx.beginPath();
@@ -439,7 +439,7 @@ function createFloorHaloTexture(): THREE.CanvasTexture {
       ctx.stroke();
     }
 
-    ctx.fillStyle = "rgba(229, 56, 59, 0.55)";
+    ctx.fillStyle = "rgba(255, 198, 7, 0.55)";
     const dots = 36;
     for (let i = 0; i < dots; i += 1) {
       const angle = (i / dots) * Math.PI * 2;

@@ -32,10 +32,10 @@ impl Default for UserThemePrefs {
     fn default() -> Self {
         Self {
             theme_mode: "light".to_string(),
-            primary: "#ba181b".to_string(),
-            primary_hover: "#e5383b".to_string(),
-            primary_pressed: "#a4161a".to_string(),
-            primary_deep: "#660708".to_string(),
+            primary: "#634f96".to_string(),
+            primary_hover: "#7862b0".to_string(),
+            primary_pressed: "#4e3d7a".to_string(),
+            primary_deep: "#362958".to_string(),
             dark_canvas: "#0b090a".to_string(),
             dark_surface: "#161a1d".to_string(),
             text_muted: "#b1a7a6".to_string(),

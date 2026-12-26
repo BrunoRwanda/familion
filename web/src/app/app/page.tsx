@@ -233,14 +233,14 @@ export default function GpuiAppPage() {
             <div className="w-full space-y-2">
               <div className="flex items-center justify-between text-xs text-[#b1a7a6]">
                 <span className="inline-flex items-center gap-2">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#ba181b]" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#ffc607]" />
                   <span>{state.stage}</span>
                 </span>
                 <span className="font-mono tabular-nums">{state.progress}%</span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#161a1d]">
                 <div
-                  className="h-full bg-[#ba181b] transition-all duration-150"
+                  className="h-full bg-[#634f96] transition-all duration-150"
                   style={{ width: `${state.progress}%` }}
                 />
               </div>
@@ -258,7 +258,7 @@ export default function GpuiAppPage() {
             <div className="pt-2 flex justify-center gap-3">
               <Link
                 href="/download"
-                className="inline-flex items-center gap-2 rounded-md px-4 py-2 bg-[#ba181b] hover:bg-[#e5383b] text-white text-sm font-medium transition"
+                className="inline-flex items-center gap-2 rounded-md px-4 py-2 bg-[#634f96] hover:bg-[#7862b0] text-white text-sm font-medium transition"
               >
                 <Download className="w-4 h-4" />
                 <span>Download Native App</span>
@@ -287,7 +287,7 @@ export default function GpuiAppPage() {
             <div className="pt-2 flex justify-center gap-3">
               <Link
                 href="/download"
-                className="inline-flex items-center gap-2 rounded-md px-4 py-2 bg-[#ba181b] hover:bg-[#e5383b] text-white text-sm font-medium transition"
+                className="inline-flex items-center gap-2 rounded-md px-4 py-2 bg-[#634f96] hover:bg-[#7862b0] text-white text-sm font-medium transition"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back to Home</span>
@@ -309,14 +309,14 @@ export default function GpuiAppPage() {
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="inline-flex items-center gap-2 rounded-md px-4 py-2 bg-[#ba181b] hover:bg-[#e5383b] text-white text-sm font-medium transition"
+                className="inline-flex items-center gap-2 rounded-md px-4 py-2 bg-[#634f96] hover:bg-[#7862b0] text-white text-sm font-medium transition"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>Retry</span>
               </button>
               <Link
                 href="/"
-                className="inline-flex items-center gap-2 rounded-md px-4 py-2 bg-[#0b090a] hover:bg-[#660708] text-[#f5f3f4] text-sm font-medium transition"
+                className="inline-flex items-center gap-2 rounded-md px-4 py-2 bg-[#0b090a] hover:bg-[#362958] text-[#f5f3f4] text-sm font-medium transition"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back to Home</span>

@@ -2,7 +2,7 @@
 //!
 //! Matches `--preset b1oaDsAa` (`base-sera`):
 //! - Horizontal (`w-full`) & vertical (`h-full min-h-40`) orientations
-//! - `bg-input/50` track, `bg-primary` (`#ba181b`) active range & square `12px` thumb
+//! - `bg-input/50` track, `bg-primary` (`#634f96`) active range & square `12px` thumb
 //!   with `ring-2 ring-ring/30` hover/focus ring
 //! - Built on `gpui_kit::component::slider::{Slider, SliderEvent, SliderState, SliderValue}`.
 

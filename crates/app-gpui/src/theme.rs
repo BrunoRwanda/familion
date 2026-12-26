@@ -30,13 +30,13 @@ impl ThemeMode {
 }
 
 /// Customizable 10-color palette configuration stored in state and persisted in SQLite.
-/// Brand primary reds follow AGENTS.md Rule 3; neutrals follow shadcn preset `b4Fywy`.
+/// Brand primary royal purple & gold follow AGENTS.md Rule 3; neutrals follow shadcn preset `b4Fywy`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ThemeConfig {
-    pub primary: String, // #ba181b (Main primary buttons, active navigation, primary brand accents)
-    pub primary_hover: String, // #e5383b (Hover states, active highlights, bright red emphasis)
-    pub primary_pressed: String, // #a4161a (Pressed button states, strong red badges)
-    pub primary_deep: String, // #660708 (Deep crimson containers, dark-tinted active pills, high-contrast red accents)
+    pub primary: String, // #634f96 (Royal Purple — main primary buttons, active navigation, brand accents)
+    pub primary_hover: String, // #7862b0 (Bright Royal Purple — hover states, active highlights)
+    pub primary_pressed: String, // #4e3d7a (Deep Royal Purple — pressed button states, strong badges)
+    pub primary_deep: String, // #362958 (Imperial Purple — deep containers, dark-tinted active pills)
     pub dark_canvas: String,  // #0a0a0a (Dark Mode main app background)
     pub dark_surface: String, // #171717 (Dark Mode cards, sidebar, modals, inputs)
     pub text_muted: String,   // #a1a1a1 (Dark Mode muted text; Light Mode defaults to #737373)
@@ -48,10 +48,10 @@ pub struct ThemeConfig {
 impl Default for ThemeConfig {
     fn default() -> Self {
         Self {
-            primary: "#ba181b".to_string(),
-            primary_hover: "#e5383b".to_string(),
-            primary_pressed: "#a4161a".to_string(),
-            primary_deep: "#660708".to_string(),
+            primary: "#634f96".to_string(),
+            primary_hover: "#7862b0".to_string(),
+            primary_pressed: "#4e3d7a".to_string(),
+            primary_deep: "#362958".to_string(),
             dark_canvas: "#0a0a0a".to_string(),
             dark_surface: "#171717".to_string(),
             text_muted: "#a1a1a1".to_string(),
@@ -123,7 +123,7 @@ pub struct SemanticTheme {
     pub border_subtle: Hsla,
     pub ring: Hsla,
 
-    // Primary Red Spectrum (Main Brand Primary)
+    // Primary Royal Purple & Gold Spectrum (Main Brand Primary + Gold Accent)
     pub primary: Hsla,
     pub primary_hover: Hsla,
     pub primary_pressed: Hsla,
@@ -137,7 +137,7 @@ pub struct SemanticTheme {
     pub handover_color: Hsla,
     pub warning_color: Hsla,
 
-    // Chart Palette (chart-1..5, red preserved as chart-1)
+    // Chart Palette (chart-1..5, royal purple & gold preserved as chart-1..2)
     pub chart_colors: [Hsla; 5],
 
     // Hex strings for chart components and tooltips
@@ -166,9 +166,9 @@ impl SemanticTheme {
         let radius_base = radius_base.max(0.0);
         let chart_colors = [
             hex_to_hsla(&config.primary),
+            hex_to_hsla("#ffc607"),
             hex_to_hsla("#737373"),
             hex_to_hsla("#525252"),
-            hex_to_hsla("#404040"),
             hex_to_hsla("#262626"),
         ];
 
@@ -196,9 +196,9 @@ impl SemanticTheme {
                     primary_pressed: hex_to_hsla(&config.primary_pressed),
                     primary_deep: hex_to_hsla(&config.primary_deep),
                     accent_primary: hex_to_hsla(&config.primary),
-                    accent_secondary: hex_to_hsla(&config.primary_pressed),
+                    accent_secondary: hex_to_hsla("#ffc607"),
                     income_color: hex_to_hsla("#2a9d8f"),
-                    expense_color: hex_to_hsla(&config.primary),
+                    expense_color: hex_to_hsla("#e5383b"),
                     handover_color: hex_to_hsla(&config.primary_deep),
                     warning_color: hex_to_hsla("#e76f51"),
                     chart_colors,
@@ -211,7 +211,7 @@ impl SemanticTheme {
                     text_muted_hex: muted_hex.to_string(),
                     primary_hex: config.primary.clone(),
                     income_hex: "#2a9d8f".to_string(),
-                    expense_hex: config.primary.clone(),
+                    expense_hex: "#e5383b".to_string(),
                     handover_hex: config.primary_deep.clone(),
                 }
             }
@@ -238,10 +238,10 @@ impl SemanticTheme {
                     primary_pressed: hex_to_hsla(&config.primary_pressed),
                     primary_deep: hex_to_hsla(&config.primary_deep),
                     accent_primary: hex_to_hsla(&config.primary),
-                    accent_secondary: hex_to_hsla(&config.primary_hover),
+                    accent_secondary: hex_to_hsla("#ffc607"),
                     income_color: hex_to_hsla("#2a9d8f"),
-                    expense_color: hex_to_hsla(&config.primary),
-                    handover_color: hex_to_hsla(&config.primary_hover),
+                    expense_color: hex_to_hsla("#e5383b"),
+                    handover_color: hex_to_hsla("#ffc607"),
                     warning_color: hex_to_hsla("#e76f51"),
                     chart_colors,
 
@@ -253,8 +253,8 @@ impl SemanticTheme {
                     text_muted_hex: config.text_muted.clone(),
                     primary_hex: config.primary.clone(),
                     income_hex: "#2a9d8f".to_string(),
-                    expense_hex: config.primary.clone(),
-                    handover_hex: config.primary_hover.clone(),
+                    expense_hex: "#e5383b".to_string(),
+                    handover_hex: "#ffc607".to_string(),
                 }
             }
         }

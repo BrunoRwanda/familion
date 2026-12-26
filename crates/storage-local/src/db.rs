@@ -307,14 +307,14 @@ impl LocalDatabase {
             );
             CREATE INDEX IF NOT EXISTS idx_notifications_cache_user ON notifications_cache(user_id, created_at DESC);
 
-            -- User Theme Preferences (10-Color Red Primary Palette)
+            -- User Theme Preferences (Royal Purple & Gold Primary Palette)
             CREATE TABLE IF NOT EXISTS user_theme_prefs (
                 user_id TEXT PRIMARY KEY,
                 theme_mode TEXT NOT NULL DEFAULT 'light',
-                primary_color TEXT NOT NULL DEFAULT '#ba181b',
-                primary_hover TEXT NOT NULL DEFAULT '#e5383b',
-                primary_pressed TEXT NOT NULL DEFAULT '#a4161a',
-                primary_deep TEXT NOT NULL DEFAULT '#660708',
+                primary_color TEXT NOT NULL DEFAULT '#634f96',
+                primary_hover TEXT NOT NULL DEFAULT '#7862b0',
+                primary_pressed TEXT NOT NULL DEFAULT '#4e3d7a',
+                primary_deep TEXT NOT NULL DEFAULT '#362958',
                 dark_canvas TEXT NOT NULL DEFAULT '#0b090a',
                 dark_surface TEXT NOT NULL DEFAULT '#161a1d',
                 text_muted TEXT NOT NULL DEFAULT '#b1a7a6',

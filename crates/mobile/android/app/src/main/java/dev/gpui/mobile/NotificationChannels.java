@@ -32,7 +32,7 @@ public final class NotificationChannels {
     public static final String EXTRA_TARGET_SCREEN = "target_screen";
     public static final String EXTRA_ITEM_ID = "item_id";
 
-    private static final int ACCENT_COLOR_HEX = 0xFFBA181B;
+    private static final int ACCENT_COLOR_HEX = 0xFF634F96;
 
     private NotificationChannels() {
     }

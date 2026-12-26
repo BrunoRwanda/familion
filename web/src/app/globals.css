@@ -11,6 +11,7 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-pressed: var(--primary-pressed);
   --color-primary-deep: var(--primary-deep);
+  --color-accent-gold: var(--accent-gold);
 
   --color-brand-dark: var(--primary-dark);
   --color-brand-cream: var(--accent-cream);
@@ -27,19 +28,20 @@
 }
 
 :root {
-  /* 10-Color Palette - Red as Main Primary */
-  --primary: oklch(0.505 0.213 27.518);
-  --primary-hover: #e5383b;
-  --primary-pressed: #a4161a;
-  --primary-deep: #660708;
+  /* 10-Color Palette - Royal Purple (#634F96) & Gold (#FFC607) */
+  --primary: #634f96;
+  --primary-hover: #7862b0;
+  --primary-pressed: #4e3d7a;
+  --primary-deep: #362958;
+  --accent-gold: #ffc607;
 
   --primary-dark: #0b090a;
   --accent-cream: #f5f3f4;
-  --primary-crimson: #ba181b;
-  --active-crimson: #e5383b;
-  --steel-blue: #a4161a;
+  --primary-crimson: #634f96;
+  --active-crimson: #7862b0;
+  --steel-blue: #ffc607;
 
-  --color-error: #ba181b;
+  --color-error: #e5383b;
   --color-success: #2a9d8f;
   --color-warning: #e76f51;
   --color-info: #b1a7a6;
@@ -76,7 +78,7 @@
   --radius: 0;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.577 0.245 27.325);
+  --sidebar-primary: #634f96;
   --sidebar-primary-foreground: oklch(0.971 0.013 17.38);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
@@ -85,17 +87,18 @@
 }
 
 .dark {
-  /* 10-Color Palette - Red as Main Primary */
-  --primary: oklch(0.444 0.177 26.899);
-  --primary-hover: #e5383b;
-  --primary-pressed: #a4161a;
-  --primary-deep: #660708;
+  /* 10-Color Palette - Royal Purple (#634F96) & Gold (#FFC607) */
+  --primary: #634f96;
+  --primary-hover: #7862b0;
+  --primary-pressed: #4e3d7a;
+  --primary-deep: #362958;
+  --accent-gold: #ffc607;
 
   --primary-dark: #161a1d;
   --accent-cream: #f5f3f4;
-  --primary-crimson: #ba181b;
-  --active-crimson: #e5383b;
-  --steel-blue: #660708;
+  --primary-crimson: #634f96;
+  --active-crimson: #7862b0;
+  --steel-blue: #ffc607;
 
   --color-error: #e5383b;
   --color-success: #2a9d8f;
@@ -104,7 +107,7 @@
 
   --bg-main: #0b090a;
   --bg-card: #161a1d;
-  --bg-elevated: #660708;
+  --bg-elevated: #362958;
   --text-main: #ffffff;
   --text-secondary: #f5f3f4;
   --text-muted: #b1a7a6;

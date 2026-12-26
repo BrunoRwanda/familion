@@ -33,7 +33,7 @@ export const HeaderNav: React.FC<{ locale: "rw" | "en" }> = ({ locale }) => {
               className="rounded-full object-contain group-hover:scale-105 transition-transform"
             />
             <span className="font-archivo text-lg font-black tracking-tight text-foreground leading-none">
-              Famil<span className="text-[#ba181b] dark:text-[#e5383b]">ion</span>
+              Famil<span className="text-[#634f96] dark:text-[#ffc607]">ion</span>
             </span>
           </Link>
         </div>
@@ -42,7 +42,7 @@ export const HeaderNav: React.FC<{ locale: "rw" | "en" }> = ({ locale }) => {
           {/* Quick Launch Button to GPUI WASM App */}
           <Link
             href="/app"
-            className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 bg-[#ba181b] hover:bg-[#e5383b] text-white text-xs font-bold shadow-sm transition"
+            className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 bg-[#634f96] hover:bg-[#7862b0] text-white text-xs font-bold shadow-sm transition"
           >
             <span>{openAppLabel}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -65,7 +65,7 @@ export const HeaderNav: React.FC<{ locale: "rw" | "en" }> = ({ locale }) => {
             aria-label="Toggle theme"
           >
             {theme === "dark" ? (
-              <Sun className="w-4 h-4 text-[#e5383b]" />
+              <Sun className="w-4 h-4 text-[#ffc607]" />
             ) : (
               <Moon className="w-4 h-4 text-foreground" />
             )}

@@ -231,7 +231,7 @@ impl RadioGroupItem {
         self
     }
 
-    /// Uses primary `#ba181b` red instead of foreground ink for the checked ring & dot.
+    /// Uses primary `#634f96` royal purple instead of foreground ink for the checked ring & dot.
     pub fn primary_accent(mut self, primary: bool) -> Self {
         self.primary_accent = primary;
         self

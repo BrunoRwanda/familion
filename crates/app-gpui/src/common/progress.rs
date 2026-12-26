@@ -3,7 +3,7 @@
 //! Matches `--preset b1oaDsAa` (`base-sera`):
 //! - `Progress`: `flex flex-wrap gap-3` (`12px`), renders header children (`ProgressLabel` / `ProgressValue`) above `ProgressTrack`
 //! - `ProgressTrack`: `relative flex h-0.5` (`2px`) `w-full overflow-hidden rounded-none bg-muted`
-//! - `ProgressIndicator`: `h-full bg-primary` (`#ba181b`)
+//! - `ProgressIndicator`: `h-full bg-primary` (`#634f96`)
 //! - `ProgressLabel`: `text-xs font-semibold uppercase`
 //! - `ProgressValue`: `ml-auto text-sm text-muted-foreground`.
 
