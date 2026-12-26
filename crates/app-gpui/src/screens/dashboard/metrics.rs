@@ -16,6 +16,7 @@ use crate::components::dashboard::{
     JoinRequestNetworkItem, LoansOverviewBox, MemberNetworkItem, PendingInviteItem, RecentTxItem,
     ScopeNetworkData, WalletStripItem, WeeklyCashflowBar, short_role_label,
 };
+use crate::components::icon::AppIcon;
 use crate::state::{AppState, DashboardTxFilter};
 
 pub use super::formatters::{
@@ -126,6 +127,59 @@ impl DashboardSnapshot {
         let expenses_sub_text =
             format_delta_or_entries(locale, period_expense, prev_expense, expense_entries);
 
+        let expense_ratio_pct = if period_inflow > Decimal::ZERO {
+            ((period_expense * Decimal::from(100)) / period_inflow)
+                .round()
+                .to_i32()
+                .unwrap_or(0)
+                .clamp(0, 100)
+        } else if period_expense > Decimal::ZERO {
+            100
+        } else {
+            0
+        };
+        let income_ratio_pct = if period_inflow > Decimal::ZERO {
+            ((net_savings.max(Decimal::ZERO) * Decimal::from(100)) / period_inflow)
+                .round()
+                .to_i32()
+                .unwrap_or(0)
+                .clamp(0, 100)
+        } else {
+            0
+        };
+
+        let flow_max = period_inflow.max(period_expense).to_f32().unwrap_or(0.0);
+        let income_bar_ratio = if flow_max > 0.0 {
+            (period_inflow.to_f32().unwrap_or(0.0) / flow_max).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let expenses_bar_ratio = if flow_max > 0.0 {
+            (period_expense.to_f32().unwrap_or(0.0) / flow_max).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let savings_bar_ratio = (income_ratio_pct as f32 / 100.0).clamp(0.0, 1.0);
+
+        let net_signed_rwf = format!("{} RWF", format_signed_grouped(net_savings));
+        let footer_summary_text =
+            t(locale, "dashboard.net_flow_footer").replace("{amount}", &net_signed_rwf);
+        let active_wallet_count = state
+            .wallets
+            .iter()
+            .filter(|w| w.is_active)
+            .count()
+            .max(state.wallets.len());
+        let wallets_badge_text = t(locale, "dashboard.wallets_active_badge")
+            .replace("{count}", &active_wallet_count.to_string());
+        let progress_pill_text =
+            if period_inflow <= Decimal::ZERO && period_expense <= Decimal::ZERO {
+                t(locale, "dashboard.spending_progress_empty_pill")
+            } else {
+                t(locale, "dashboard.spending_progress_pill")
+                    .replace("{pct}", &expense_ratio_pct.to_string())
+            };
+
         let balance_hero = BalanceHeroData {
             caption_caps: if is_family {
                 t(locale, "dashboard.current_balance_caps")
@@ -133,16 +187,24 @@ impl DashboardSnapshot {
                 t(locale, "dashboard.total_personal_balance_caps")
             },
             total_balance_text: format_rwf(total_custody),
+            footer_summary_text,
+            wallets_badge_text,
+            progress_title: t(locale, "dashboard.spending_progress_title"),
+            progress_pill_text,
+            expense_ratio_pct,
             income_label: t(locale, "dashboard.income_label"),
             income_value_text: format_grouped_i128(period_inflow.round().to_i128().unwrap_or(0)),
             income_sub_text,
+            income_bar_ratio,
             expenses_label: t(locale, "dashboard.expenses_label"),
             expenses_value_text: format_grouped_i128(period_expense.round().to_i128().unwrap_or(0)),
             expenses_sub_text,
+            expenses_bar_ratio,
             savings_label: t(locale, "dashboard.savings_label"),
             savings_value_text: format_signed_grouped(net_savings),
             savings_sub_text: t(locale, "dashboard.rate_pct_label")
                 .replace("{pct}", &saved_rate_str),
+            savings_bar_ratio,
             savings_is_positive: net_savings >= Decimal::ZERO,
         };
 
@@ -226,26 +288,6 @@ impl DashboardSnapshot {
 
         // Loans & monthly ratios
         let (payments_box, loans_box) = build_loans_boxes(state, locale);
-        let expense_ratio_pct = if period_inflow > Decimal::ZERO {
-            ((period_expense * Decimal::from(100)) / period_inflow)
-                .round()
-                .to_i32()
-                .unwrap_or(0)
-                .clamp(0, 100)
-        } else if period_expense > Decimal::ZERO {
-            100
-        } else {
-            0
-        };
-        let income_ratio_pct = if period_inflow > Decimal::ZERO {
-            ((net_savings.max(Decimal::ZERO) * Decimal::from(100)) / period_inflow)
-                .round()
-                .to_i32()
-                .unwrap_or(0)
-                .clamp(0, 100)
-        } else {
-            0
-        };
 
         let loans_title = if is_family {
             t(locale, "dashboard.family_loans_plans_title")
@@ -429,14 +471,29 @@ fn build_wallet_strip_items(state: &AppState, now: DateTime<Utc>) -> Vec<WalletS
     if wallets.is_empty() {
         wallets = state.wallets.iter().collect();
     }
+    let positive_total: Decimal = wallets.iter().map(|w| w.balance.max(Decimal::ZERO)).sum();
 
     wallets
         .into_iter()
         .map(|w| {
-            let channel_upper = match w.channel {
-                WalletChannel::Bank => t(locale, "wallets.channel_bank_upper"),
-                WalletChannel::MobileMoney => t(locale, "wallets.channel_momo_upper"),
-                WalletChannel::CashInHand => t(locale, "wallets.channel_cash_upper"),
+            let (channel_upper, channel_icon) = match w.channel {
+                WalletChannel::Bank => (t(locale, "wallets.channel_bank_upper"), AppIcon::Bank),
+                WalletChannel::MobileMoney => (
+                    t(locale, "wallets.channel_momo_upper"),
+                    AppIcon::MobileMoney,
+                ),
+                WalletChannel::CashInHand => {
+                    (t(locale, "wallets.channel_cash_upper"), AppIcon::Cash)
+                }
+            };
+            let share_pct = if positive_total > Decimal::ZERO {
+                ((w.balance.max(Decimal::ZERO) * Decimal::from(100)) / positive_total)
+                    .round()
+                    .to_i32()
+                    .unwrap_or(0)
+                    .clamp(0, 100)
+            } else {
+                0
             };
 
             let last_activity = state
@@ -475,7 +532,9 @@ fn build_wallet_strip_items(state: &AppState, now: DateTime<Utc>) -> Vec<WalletS
                 id: w.id,
                 name: w.name.clone(),
                 channel_upper,
+                channel_icon,
                 balance_text: format_wallet_card_rwf(w.balance),
+                share_pct,
                 recency_label: format_recency_label(locale, last_activity, now),
                 custodian_name,
                 custodian_short_name,
@@ -514,10 +573,10 @@ fn build_category_spending(
     rows.truncate(4);
 
     let palette = [
+        theme.accent_secondary,
         theme.primary_hover,
-        theme.primary,
-        theme.text_primary,
-        theme.text_muted,
+        theme.income_color,
+        theme.warning_color,
     ];
 
     let items = rows

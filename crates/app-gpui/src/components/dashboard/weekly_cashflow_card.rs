@@ -1,5 +1,7 @@
 use gpui_kit::{FontWeight, Hsla, IntoElement, ParentElement, Styled, div, px};
 
+use super::surface::DashboardSurface;
+use crate::common::PresetRadius;
 use crate::theme::SemanticTheme;
 
 /// Single weekly inflow vs. outflow bar pair for [`WeeklyCashflowCard`].
@@ -27,24 +29,29 @@ impl WeeklyCashflowCard {
         is_mobile: bool,
         theme: &SemanticTheme,
     ) -> impl IntoElement + use<> {
+        let surface = DashboardSurface::from_theme(theme);
         let pad = if is_mobile { 16.0 } else { 20.0 };
-        let chart_h = if is_mobile { 128.0 } else { 148.0 };
-        let bar_w = if is_mobile { 11.0 } else { 14.0 };
+        let chart_h = if is_mobile { 148.0 } else { 196.0 };
+        let bar_w = if is_mobile { 13.0 } else { 17.0 };
         let y_col_w = 46.0;
+
+        let inflow_color = theme.accent_secondary;
+        let outflow_color = theme.primary_hover;
+        let empty_stub_color = surface.track_bg;
 
         div()
             .w_full()
             .h_full()
             .p(px(pad))
-            .rounded(theme.radius_xl())
-            .bg(theme.bg_surface)
+            .rounded(px(20.0))
+            .bg(surface.card_bg)
             .border_1()
-            .border_color(theme.border_subtle)
+            .border_color(surface.card_border)
             .flex()
             .flex_col()
             .justify_between()
             .gap(px(14.0))
-            // Header row: title/subtitle on left, In/Out swatch legend on right
+            // Header row: title/subtitle on left, In (Gold) / Out (Purple) pill legend on right
             .child(
                 div()
                     .w_full()
@@ -82,28 +89,36 @@ impl WeeklyCashflowCard {
                             .flex()
                             .flex_row()
                             .items_center()
-                            .gap(px(12.0))
-                            .child(render_legend_pill(theme.income_color, legend_in, theme))
-                            .child(render_legend_pill(theme.primary, legend_out, theme)),
+                            .gap(px(8.0))
+                            .child(render_legend_pill(inflow_color, legend_in, &surface, theme))
+                            .child(render_legend_pill(
+                                outflow_color,
+                                legend_out,
+                                &surface,
+                                theme,
+                            )),
                     ),
             )
-            // Recessed plot container
+            // Recessed Royal-Purple-tinted plot container
             .child(
                 div()
                     .w_full()
-                    .p(px(12.0))
-                    .rounded(theme.radius_lg())
-                    .bg(theme.bg_canvas)
+                    .flex_1()
+                    .p(px(14.0))
+                    .rounded(px(16.0))
+                    .bg(surface.well_bg)
                     .border_1()
-                    .border_color(theme.border_subtle.opacity(0.65))
+                    .border_color(surface.well_border)
                     .flex()
                     .flex_col()
-                    .gap(px(8.0))
+                    .justify_between()
+                    .gap(px(10.0))
                     // Y-axis + Gridlines + Bars
                     .child(
                         div()
                             .w_full()
-                            .h(px(chart_h))
+                            .flex_1()
+                            .min_h(px(chart_h))
                             .flex()
                             .flex_row()
                             .gap(px(10.0))
@@ -119,6 +134,7 @@ impl WeeklyCashflowCard {
                                     .children(y_ticks.iter().map(|tick| {
                                         div()
                                             .text_size(px(10.0))
+                                            .font_weight(FontWeight::MEDIUM)
                                             .text_color(theme.text_muted)
                                             .child(tick.clone())
                                     })),
@@ -140,10 +156,10 @@ impl WeeklyCashflowCard {
                                                 div()
                                                     .w_full()
                                                     .h(px(1.0))
-                                                    .bg(theme.border_subtle.opacity(0.35))
+                                                    .bg(surface.card_border.opacity(0.65))
                                             })),
                                     )
-                                    // Grouped bar columns
+                                    // Grouped capsule bar columns
                                     .child(
                                         div()
                                             .relative()
@@ -157,44 +173,44 @@ impl WeeklyCashflowCard {
                                             .children(bars.iter().map(|b| {
                                                 let inc_h = if b.has_inflow {
                                                     (b.inflow_ratio.clamp(0.0, 1.0) * chart_h)
-                                                        .max(5.0)
+                                                        .max(10.0)
                                                 } else {
-                                                    3.0
+                                                    6.0
                                                 };
                                                 let out_h = if b.has_outflow {
                                                     (b.outflow_ratio.clamp(0.0, 1.0) * chart_h)
-                                                        .max(5.0)
+                                                        .max(10.0)
                                                 } else {
-                                                    3.0
+                                                    6.0
                                                 };
                                                 div()
                                                     .h_full()
                                                     .flex()
                                                     .flex_row()
                                                     .items_end()
-                                                    .gap(px(4.0))
+                                                    .gap(px(5.0))
                                                     .child(
                                                         div()
                                                             .w(px(bar_w))
                                                             .h(px(inc_h))
-                                                            .rounded_tl(px(4.0))
-                                                            .rounded_tr(px(4.0))
+                                                            .rounded_tl(px(6.0))
+                                                            .rounded_tr(px(6.0))
                                                             .bg(if b.has_inflow {
-                                                                theme.income_color
+                                                                inflow_color
                                                             } else {
-                                                                theme.border_subtle.opacity(0.35)
+                                                                empty_stub_color
                                                             }),
                                                     )
                                                     .child(
                                                         div()
                                                             .w(px(bar_w))
                                                             .h(px(out_h))
-                                                            .rounded_tl(px(4.0))
-                                                            .rounded_tr(px(4.0))
+                                                            .rounded_tl(px(6.0))
+                                                            .rounded_tr(px(6.0))
                                                             .bg(if b.has_outflow {
-                                                                theme.primary
+                                                                outflow_color
                                                             } else {
-                                                                theme.border_subtle.opacity(0.35)
+                                                                empty_stub_color
                                                             }),
                                                     )
                                             })),
@@ -212,7 +228,8 @@ impl WeeklyCashflowCard {
                             .justify_around()
                             .children(bars.iter().map(|b| {
                                 div()
-                                    .text_size(px(10.5))
+                                    .text_size(px(11.0))
+                                    .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme.text_muted)
                                     .child(b.label.clone())
                             })),
@@ -221,16 +238,28 @@ impl WeeklyCashflowCard {
     }
 }
 
-fn render_legend_pill(color: Hsla, label: &str, theme: &SemanticTheme) -> impl IntoElement + use<> {
+fn render_legend_pill(
+    color: Hsla,
+    label: &str,
+    surface: &DashboardSurface,
+    theme: &SemanticTheme,
+) -> impl IntoElement + use<> {
     div()
+        .px(px(8.0))
+        .py(px(4.0))
+        .rounded(PresetRadius::FULL)
+        .bg(surface.well_bg)
+        .border_1()
+        .border_color(surface.well_border)
         .flex()
         .flex_row()
         .items_center()
         .gap(px(6.0))
-        .child(div().size(px(12.0)).rounded(px(3.0)).bg(color))
+        .child(div().size(px(9.0)).rounded(PresetRadius::FULL).bg(color))
         .child(
             div()
-                .text_xs()
+                .text_size(px(11.0))
+                .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.text_secondary)
                 .child(label.to_string()),
         )

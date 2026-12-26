@@ -223,6 +223,22 @@ fn family_snapshot_computes_weekly_bars_categories_loans_goals_and_members() {
     let snap = DashboardSnapshot::compute(&state, now);
     assert!(snap.is_family);
     assert_eq!(snap.balance_hero.total_balance_text, "1,240,000 RWF");
+    assert_eq!(snap.balance_hero.expense_ratio_pct, 39);
+    assert_eq!(snap.balance_hero.wallets_badge_text, "1 Wallets");
+    assert!(
+        snap.balance_hero
+            .progress_pill_text
+            .contains("39% of Income")
+    );
+    assert!(
+        snap.balance_hero
+            .footer_summary_text
+            .contains("+355,000 RWF")
+    );
+    assert!((snap.balance_hero.income_bar_ratio - 1.0).abs() < 0.01);
+    assert!(snap.balance_hero.expenses_bar_ratio > 0.35);
+    assert_eq!(snap.wallets[0].share_pct, 100);
+    assert_eq!(snap.wallets[0].channel_icon, AppIcon::Bank);
     assert_eq!(snap.cashflow_month_name, "November");
     assert_eq!(snap.cashflow_y_ticks[0], "580.0k");
     assert_eq!(snap.cashflow_bars.len(), 4);
@@ -374,5 +390,25 @@ fn personal_snapshot_applies_tx_filter_and_lists_real_families_and_invites() {
             assert_eq!(families[0].role_subtitle, "Role: Head");
         }
         _ => panic!("expected Personal families network"),
+    }
+}
+
+#[test]
+fn bilingual_dashboard_bento_keys_exist_in_english_and_kinyarwanda() {
+    for key in [
+        "dashboard.spending_progress_title",
+        "dashboard.spending_progress_pill",
+        "dashboard.spending_progress_empty_pill",
+        "dashboard.net_flow_footer",
+        "dashboard.wallets_active_badge",
+        "dashboard.quick_income_btn",
+        "dashboard.quick_expense_btn",
+        "dashboard.quick_handover_short",
+        "dashboard.custody_share_pct",
+    ] {
+        let en = umuryango_i18n::t(Locale::En, key);
+        let rw = umuryango_i18n::t(Locale::Rw, key);
+        assert_ne!(en, key, "missing en key {key}");
+        assert_ne!(rw, key, "missing rw key {key}");
     }
 }

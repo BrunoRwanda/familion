@@ -139,21 +139,25 @@ impl MoneyPageSnapshot {
         };
 
         let balance_hero = BalanceHeroData {
-            caption_caps: if is_family {
-                t(locale, "dashboard.current_balance_caps")
-            } else {
-                t(locale, "dashboard.total_personal_balance_caps")
-            },
+            caption_caps: dash.balance_hero.caption_caps.clone(),
             total_balance_text: format_rwf(dash.total_custody),
+            footer_summary_text: dash.balance_hero.footer_summary_text.clone(),
+            wallets_badge_text: dash.balance_hero.wallets_badge_text.clone(),
+            progress_title: dash.balance_hero.progress_title.clone(),
+            progress_pill_text: dash.balance_hero.progress_pill_text.clone(),
+            expense_ratio_pct: dash.balance_hero.expense_ratio_pct,
             income_label: t(locale, "dashboard.income_label").to_uppercase(),
             income_value_text,
             income_sub_text: String::new(),
+            income_bar_ratio: dash.balance_hero.income_bar_ratio,
             expenses_label: t(locale, "dashboard.expenses_label").to_uppercase(),
             expenses_value_text,
             expenses_sub_text: String::new(),
+            expenses_bar_ratio: dash.balance_hero.expenses_bar_ratio,
             savings_label: t(locale, "dashboard.savings_label").to_uppercase(),
             savings_value_text,
             savings_sub_text: String::new(),
+            savings_bar_ratio: dash.balance_hero.savings_bar_ratio,
             savings_is_positive: dash.net_savings >= Decimal::ZERO,
         };
 

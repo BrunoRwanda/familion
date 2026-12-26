@@ -1,10 +1,11 @@
 //! Responsive Family & Personal Dashboard (`Screen::Dashboard`).
 //!
-//! Composes reusable cards from [`crate::components::dashboard`] across:
-//! - Mobile (`Compact` / `NarrowMobile`, `< 680px`): single-column stacked order matching the
-//!   Family and Personal mobile layouts cleanly.
-//! - Tablet (`Medium`, `680px .. 1060px`) & Desktop (`Wide`, `>= 1060px`): responsive 2-column
-//!   bento grid and multi-column wallet strip.
+//! Composes reusable Royal Purple & Royal Gold bento cards from [`crate::components::dashboard`]
+//! across:
+//! - Mobile (`Compact` / `NarrowMobile`, `< 680px`): single-column stacked order with 1-thumb
+//!   quick actions (`+ Income`, `- Expense`, `Handover`).
+//! - Tablet (`Medium`, `680px .. 1060px`) & Desktop (`Wide`, `>= 1060px`): header control strip
+//!   with [`PeriodDropdown`] + quick actions, 2-column bento grid, and multi-column wallet strip.
 
 #[path = "dashboard/formatters.rs"]
 pub mod formatters;
@@ -12,18 +13,20 @@ pub mod formatters;
 pub mod metrics;
 
 use gpui_kit::{
-    Context, ElementId, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
-    Styled, Window, div, px,
+    Context, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, px, svg,
 };
-use umuryango_i18n::t;
+use umuryango_i18n::{Locale, t};
 
 use crate::RootView;
+use crate::common::PresetRadius;
 use crate::components::dashboard::{
-    BalanceHeroCard, CategorySpendingCard, GoalsProgressCard, LoansPlansOverviewCard,
-    RecentTransactionsCard, RecentTxMode, ScopeNetworkCard, WalletStrip, WalletStripVariant,
-    WeeklyCashflowCard,
+    BalanceHeroCard, CategorySpendingCard, DashboardSurface, GoalsProgressCard,
+    LoansPlansOverviewCard, RecentTransactionsCard, RecentTxMode, ScopeNetworkCard, WalletStrip,
+    WalletStripVariant, WeeklyCashflowCard,
 };
-use crate::components::money::SmsPendingBanner;
+use crate::components::icon::{AppIcon, IconSize};
+use crate::components::money::{PeriodDropdown, SmsPendingBanner};
 use crate::components::quick_entry::QuickEntryMode;
 use crate::hooks::use_mobile::viewport_width;
 use crate::state::AppState;
@@ -177,6 +180,12 @@ impl DashboardScreen {
         if is_mobile {
             content = content
                 .child(balance_card)
+                .child(Self::render_mobile_quick_actions(
+                    snap.is_family,
+                    locale,
+                    theme,
+                    cx,
+                ))
                 .child(cashflow_card)
                 .child(recent_txs_card)
                 .child(wallet_strip);
@@ -201,8 +210,15 @@ impl DashboardScreen {
                     .child(network_card);
             }
         } else {
-            // Tablet & Desktop Bento Layout
+            // Tablet & Desktop Header + Bento Layout
             content = content
+                .child(Self::render_desktop_header(
+                    state,
+                    snap.is_family,
+                    locale,
+                    theme,
+                    cx,
+                ))
                 // Row 1: Balance Hero | Income vs Expense Chart
                 .child(
                     div()
@@ -283,4 +299,197 @@ impl DashboardScreen {
                     .child(content),
             )
     }
+
+    fn render_desktop_header(
+        state: &AppState,
+        is_family: bool,
+        locale: Locale,
+        theme: &SemanticTheme,
+        cx: &Context<RootView>,
+    ) -> impl IntoElement {
+        let surface = DashboardSurface::from_theme(theme);
+        let subtitle = if is_family {
+            t(locale, "dashboard.overview_subtitle")
+        } else {
+            t(locale, "dashboard.personal_subtitle")
+        };
+
+        div()
+            .w_full()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .items_center()
+            .justify_between()
+            .gap(px(12.0))
+            .child(
+                div()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.0))
+                    .child(
+                        div()
+                            .text_lg()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(theme.text_primary)
+                            .child(t(locale, "dashboard.title")),
+                    )
+                    .child(div().text_xs().text_color(theme.text_muted).child(subtitle)),
+            )
+            .child(
+                div()
+                    .flex_shrink_0()
+                    .flex()
+                    .flex_row()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(px(8.0))
+                    .child(PeriodDropdown::render(
+                        "dash-desktop-period-dropdown",
+                        state,
+                        true,
+                        theme,
+                        cx,
+                    ))
+                    .child(render_quick_action_pill(
+                        "dash-quick-income-btn",
+                        AppIcon::Add,
+                        t(locale, "dashboard.quick_income_btn"),
+                        surface.purple_card_bg,
+                        surface.purple_card_hover,
+                        surface.on_purple_ink,
+                        false,
+                        cx.listener(|this, _, window, cx| {
+                            this.open_money_entry(QuickEntryMode::Income, window, cx);
+                        }),
+                    ))
+                    .child(render_quick_action_pill(
+                        "dash-quick-expense-btn",
+                        AppIcon::Minus,
+                        t(locale, "dashboard.quick_expense_btn"),
+                        surface.tile_bg,
+                        surface.tile_hover_bg,
+                        theme.text_primary,
+                        false,
+                        cx.listener(|this, _, window, cx| {
+                            this.open_money_entry(QuickEntryMode::Expense, window, cx);
+                        }),
+                    ))
+                    .children(is_family.then(|| {
+                        render_quick_action_pill(
+                            "dash-quick-handover-btn",
+                            AppIcon::Handover,
+                            t(locale, "dashboard.quick_handover_short"),
+                            surface.gold_card_bg,
+                            surface.gold_footer_bg,
+                            surface.on_gold_ink,
+                            false,
+                            cx.listener(|this, _, window, cx| {
+                                this.open_quick_handover(window, cx);
+                            }),
+                        )
+                    })),
+            )
+    }
+
+    fn render_mobile_quick_actions(
+        is_family: bool,
+        locale: Locale,
+        theme: &SemanticTheme,
+        cx: &Context<RootView>,
+    ) -> impl IntoElement {
+        let surface = DashboardSurface::from_theme(theme);
+        let cols = if is_family { 3 } else { 2 };
+
+        div()
+            .w_full()
+            .grid()
+            .grid_cols(cols)
+            .gap(px(8.0))
+            .child(render_quick_action_pill(
+                "dash-mob-quick-income-btn",
+                AppIcon::Add,
+                t(locale, "dashboard.quick_income_btn"),
+                surface.purple_card_bg,
+                surface.purple_card_hover,
+                surface.on_purple_ink,
+                true,
+                cx.listener(|this, _, window, cx| {
+                    this.open_money_entry(QuickEntryMode::Income, window, cx);
+                }),
+            ))
+            .child(render_quick_action_pill(
+                "dash-mob-quick-expense-btn",
+                AppIcon::Minus,
+                t(locale, "dashboard.quick_expense_btn"),
+                surface.tile_bg,
+                surface.tile_hover_bg,
+                theme.text_primary,
+                true,
+                cx.listener(|this, _, window, cx| {
+                    this.open_money_entry(QuickEntryMode::Expense, window, cx);
+                }),
+            ))
+            .children(is_family.then(|| {
+                render_quick_action_pill(
+                    "dash-mob-quick-handover-btn",
+                    AppIcon::Handover,
+                    t(locale, "dashboard.quick_handover_short"),
+                    surface.gold_card_bg,
+                    surface.gold_footer_bg,
+                    surface.on_gold_ink,
+                    true,
+                    cx.listener(|this, _, window, cx| {
+                        this.open_quick_handover(window, cx);
+                    }),
+                )
+            }))
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_quick_action_pill(
+    id: &'static str,
+    icon: AppIcon,
+    label: String,
+    bg: Hsla,
+    hover_bg: Hsla,
+    fg: Hsla,
+    full_width: bool,
+    on_click: impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut gpui_kit::App) + 'static,
+) -> impl IntoElement {
+    let mut btn = div()
+        .id(id)
+        .h(px(36.0))
+        .px(px(14.0))
+        .rounded(PresetRadius::FULL)
+        .bg(bg)
+        .cursor_pointer()
+        .hover(move |s| s.bg(hover_bg))
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_center()
+        .gap(px(6.0))
+        .on_click(on_click)
+        .child(
+            svg()
+                .path(icon.asset_path())
+                .size(px(IconSize::Xs.px()))
+                .text_color(fg),
+        )
+        .child(
+            div()
+                .truncate()
+                .text_xs()
+                .font_weight(FontWeight::BOLD)
+                .text_color(fg)
+                .child(label),
+        );
+
+    if full_width {
+        btn = btn.w_full().min_w_0();
+    }
+    btn
 }

@@ -9,6 +9,7 @@ use umuryango_core_domain::models::{
 use umuryango_i18n::{Locale, t};
 use uuid::Uuid;
 
+use super::surface::DashboardSurface;
 use crate::RootView;
 use crate::common::{
     Avatar, AvatarSize, Badge, Button, ButtonGroup, ButtonGroupText, ButtonSize, ButtonVariant,
@@ -239,6 +240,7 @@ fn render_members_card(
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
+    let surface = DashboardSurface::from_theme(theme);
     let title = t(locale, "dashboard.members_count_title")
         .replace("{count}", &total_active_count.to_string());
     let copy_code_msg = t(locale, "members.code_copied");
@@ -294,10 +296,10 @@ fn render_members_card(
         .w_full()
         .when(fill_height, |d| d.h_full())
         .p(px(pad))
-        .rounded(theme.radius_xl())
-        .bg(theme.bg_surface)
+        .rounded(px(20.0))
+        .bg(surface.card_bg)
         .border_1()
-        .border_color(theme.border_subtle)
+        .border_color(surface.card_border)
         .flex()
         .flex_col()
         .justify_between()
@@ -368,19 +370,27 @@ fn render_members_card(
                 .w_full()
                 .pt(px(8.0))
                 .border_t_1()
-                .border_color(theme.border_subtle.opacity(0.65))
+                .border_color(surface.card_border)
                 .flex()
+                .flex_row()
                 .items_center()
                 .justify_center()
+                .gap(px(6.0))
                 .cursor_pointer()
                 .text_xs()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.text_primary)
-                .hover(|s| s.text_color(theme.primary_hover))
+                .hover(|s| s.text_color(theme.accent_secondary))
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.select_screen(Screen::Members, cx);
                 }))
-                .child(t(locale, "dashboard.view_all")),
+                .child(t(locale, "dashboard.view_all"))
+                .child(app_icon(
+                    AppIcon::ArrowRight,
+                    IconSize::Xs,
+                    IconTone::Muted,
+                    theme,
+                )),
         )
     })
 }
@@ -521,8 +531,16 @@ fn render_member_item(
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
+    let surface = DashboardSurface::from_theme(theme);
+    let hover_bg = surface.tile_hover_bg;
     let role_color = match m.role {
-        FamilyRole::Head => theme.income_color,
+        FamilyRole::Head => {
+            if surface.is_dark {
+                theme.accent_secondary
+            } else {
+                theme.primary
+            }
+        }
         FamilyRole::Custodian => theme.primary_hover,
         FamilyRole::Member => theme.text_muted,
     };
@@ -573,14 +591,14 @@ fn render_member_item(
         .w_full()
         .px(px(12.0))
         .py(px(10.0))
-        .rounded(theme.radius_lg())
-        .bg(theme.bg_canvas)
+        .rounded(px(14.0))
+        .bg(surface.tile_bg)
         .border_1()
-        .border_color(theme.border_subtle.opacity(0.85))
+        .border_color(surface.tile_border)
         .cursor_pointer()
-        .hover(|s| {
-            s.bg(theme.bg_surface.opacity(0.92))
-                .border_color(theme.primary.opacity(0.45))
+        .hover(move |s| {
+            s.bg(hover_bg)
+                .border_color(theme.accent_secondary.opacity(0.55))
         })
         .on_click(cx.listener(move |this, _, _, cx| {
             this.open_member_detail(user_id, cx);
@@ -679,15 +697,16 @@ fn render_families_card(
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
+    let surface = DashboardSurface::from_theme(theme);
     let mut root = div()
         .id(id)
         .w_full()
         .h_full()
         .p(px(pad))
-        .rounded(theme.radius_xl())
-        .bg(theme.bg_surface)
+        .rounded(px(20.0))
+        .bg(surface.card_bg)
         .border_1()
-        .border_color(theme.border_subtle)
+        .border_color(surface.card_border)
         .flex()
         .flex_col()
         .justify_between()
@@ -844,10 +863,10 @@ fn render_families_card(
                 .w_full()
                 .px(px(14.0))
                 .py(px(12.0))
-                .rounded(theme.radius_lg())
-                .bg(theme.bg_canvas)
+                .rounded(px(14.0))
+                .bg(surface.tile_bg)
                 .border_1()
-                .border_color(theme.border_subtle.opacity(0.85))
+                .border_color(surface.tile_border)
                 .flex()
                 .flex_row()
                 .items_center()
@@ -885,12 +904,12 @@ fn render_families_card(
                         .px(px(16.0))
                         .py(px(7.0))
                         .rounded(theme.radius_md())
-                        .bg(theme.text_primary)
+                        .bg(surface.gold_card_bg)
                         .cursor_pointer()
                         .text_xs()
                         .font_weight(FontWeight::BOLD)
-                        .text_color(theme.bg_canvas)
-                        .hover(|s| s.opacity(0.88))
+                        .text_color(surface.on_gold_ink)
+                        .hover(|s| s.opacity(0.9))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.switch_to_family_by_id(fid, cx);
                         }))

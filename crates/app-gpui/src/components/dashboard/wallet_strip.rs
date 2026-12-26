@@ -6,23 +6,24 @@ use gpui_kit::{
 use umuryango_i18n::{Locale, t};
 use uuid::Uuid;
 
+use super::surface::{DashboardSurface, render_capsule_bar, render_icon_well};
 use crate::RootView;
-use crate::common::{Avatar, AvatarSize, Button, ButtonSize, ButtonVariant};
-use crate::components::icon::AppIcon;
+use crate::common::{Avatar, AvatarSize, Button, ButtonSize, ButtonVariant, PresetRadius};
+use crate::components::icon::{AppIcon, IconSize};
 use crate::screens::dashboard::formatters::DashboardLayoutTier;
 use crate::state::{ActiveModal, Screen};
 use crate::theme::SemanticTheme;
 
-const MOBILE_TILE_WIDTH_PX: f32 = 210.0;
+const MOBILE_TILE_WIDTH_PX: f32 = 228.0;
 const MOBILE_TILE_GAP_PX: f32 = 10.0;
 const MOBILE_SCROLL_STEP_PX: f32 = MOBILE_TILE_WIDTH_PX + MOBILE_TILE_GAP_PX;
 
 /// Visual variant for [`WalletStrip`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WalletStripVariant {
-    /// Family scope: custodian avatar + short name + recency, `{Wallet} · {CHANNEL}`, bold balance.
+    /// Family scope: custodian avatar + short name + recency, `{Wallet} · {CHANNEL}`, bold balance + share bar.
     FamilyCustody,
-    /// Personal scope: uppercase `{CHANNEL}`, `{Wallet}`, bold balance + recency.
+    /// Personal scope: channel icon + `{CHANNEL}`, `{Wallet}`, bold balance + recency + share bar.
     PersonalWallets,
 }
 
@@ -32,7 +33,9 @@ pub struct WalletStripItem {
     pub id: Uuid,
     pub name: String,
     pub channel_upper: String,
+    pub channel_icon: AppIcon,
     pub balance_text: String,
+    pub share_pct: i32,
     pub recency_label: String,
     pub custodian_name: String,
     pub custodian_short_name: String,
@@ -74,6 +77,7 @@ impl WalletStrip {
         theme: &SemanticTheme,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
+        let surface = DashboardSurface::from_theme(theme);
         let is_mobile = tier.is_mobile();
         let title = match variant {
             WalletStripVariant::FamilyCustody => t(locale, "dashboard.custody_breakdown_title"),
@@ -84,32 +88,54 @@ impl WalletStrip {
                 .replace("{count}", &wallets.len().to_string())
         });
 
+        let add_wallet_action = can_create_wallet.then(|| {
+            Button::new(format!("{id}-header-add-wallet"))
+                .size(ButtonSize::Xs)
+                .icon_start(AppIcon::Add)
+                .label(t(locale, "wallets.add_wallet"))
+                .theme(theme)
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.open_modal(ActiveModal::AddWallet, window, cx);
+                }))
+                .into_any_element()
+        });
+
         if is_mobile && !wallets.is_empty() {
             let tiles = wallets
                 .iter()
-                .map(|item| render_wallet_tile(item, variant, true, theme, cx).into_any_element())
+                .map(|item| {
+                    render_wallet_tile(item, variant, true, locale, &surface, theme, cx)
+                        .into_any_element()
+                })
                 .collect();
 
             return MobileWalletStrip {
                 id,
                 title,
                 channels_label,
+                action: add_wallet_action,
                 tiles,
                 theme: theme.clone(),
             }
             .into_any_element();
         }
 
-        let header = render_strip_header(&title, channels_label.as_deref(), None, theme);
+        let header = render_strip_header(
+            &title,
+            channels_label.as_deref(),
+            add_wallet_action,
+            None,
+            theme,
+        );
 
         let body = if wallets.is_empty() {
             div()
                 .w_full()
-                .p(px(16.0))
-                .rounded(theme.radius_xl())
-                .bg(theme.bg_surface)
+                .p(px(18.0))
+                .rounded(px(18.0))
+                .bg(surface.card_bg)
                 .border_1()
-                .border_color(theme.border_subtle)
+                .border_color(surface.card_border)
                 .flex()
                 .flex_row()
                 .items_center()
@@ -119,21 +145,27 @@ impl WalletStrip {
                     div()
                         .flex_1()
                         .min_w_0()
-                        .text_xs()
-                        .text_color(theme.text_muted)
-                        .child(t(locale, "wallets.no_wallets")),
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap(px(12.0))
+                        .child(render_icon_well(
+                            AppIcon::PersonalWallet,
+                            IconSize::Md,
+                            surface.purple_card_bg,
+                            surface.on_purple_ink,
+                            36.0,
+                            10.0,
+                        ))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .text_xs()
+                                .text_color(theme.text_muted)
+                                .child(t(locale, "wallets.no_wallets")),
+                        ),
                 )
-                .children(can_create_wallet.then(|| {
-                    Button::new(format!("{id}-add-wallet"))
-                        .variant(ButtonVariant::Outline)
-                        .size(ButtonSize::Xs)
-                        .icon_start(AppIcon::Add)
-                        .label(t(locale, "wallets.add_wallet"))
-                        .theme(theme)
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.open_modal(ActiveModal::AddWallet, window, cx);
-                        }))
-                }))
                 .into_any_element()
         } else {
             let cols = match tier {
@@ -146,7 +178,8 @@ impl WalletStrip {
                 .grid_cols(cols)
                 .gap(px(12.0))
                 .children(wallets.iter().map(|item| {
-                    render_wallet_tile(item, variant, false, theme, cx).into_any_element()
+                    render_wallet_tile(item, variant, false, locale, &surface, theme, cx)
+                        .into_any_element()
                 }))
                 .into_any_element()
         };
@@ -168,6 +201,7 @@ struct MobileWalletStrip {
     id: &'static str,
     title: String,
     channels_label: Option<String>,
+    action: Option<AnyElement>,
     tiles: Vec<AnyElement>,
     theme: SemanticTheme,
 }
@@ -249,6 +283,7 @@ impl RenderOnce for MobileWalletStrip {
         let header = render_strip_header(
             &self.title,
             self.channels_label.as_deref(),
+            self.action,
             controls,
             &self.theme,
         );
@@ -284,6 +319,7 @@ impl RenderOnce for MobileWalletStrip {
 fn render_strip_header(
     title: &str,
     channels_label: Option<&str>,
+    action: Option<AnyElement>,
     controls: Option<AnyElement>,
     theme: &SemanticTheme,
 ) -> impl IntoElement {
@@ -303,6 +339,11 @@ fn render_strip_header(
                 .text_color(theme.text_muted)
                 .child(label.to_string()),
         );
+    }
+
+    if let Some(act) = action {
+        has_right = true;
+        right = right.child(act);
     }
 
     if let Some(ctrl) = controls {
@@ -334,22 +375,30 @@ fn render_wallet_tile(
     item: &WalletStripItem,
     variant: WalletStripVariant,
     is_mobile: bool,
+    locale: Locale,
+    surface: &DashboardSurface,
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
+    let hover_bg = surface.tile_hover_bg;
+    let hover_border = theme.accent_secondary.opacity(0.65);
+    let share_ratio = (item.share_pct.clamp(0, 100) as f32) / 100.0;
+    let share_label = t(locale, "dashboard.custody_share_pct")
+        .replace("{pct}", &item.share_pct.clamp(0, 100).to_string());
+
     let mut card = div()
         .id(format!("dash-wallet-{}", item.id))
-        .p(px(12.0))
-        .rounded(theme.radius_xl())
-        .bg(theme.bg_surface)
+        .p(px(14.0))
+        .rounded(px(18.0))
+        .bg(surface.card_bg)
         .border_1()
-        .border_color(theme.border_subtle)
+        .border_color(surface.card_border)
         .flex()
         .flex_col()
         .justify_between()
-        .gap(px(6.0))
+        .gap(px(10.0))
         .cursor_pointer()
-        .hover(|s| s.border_color(theme.primary.opacity(0.65)))
+        .hover(move |s| s.bg(hover_bg).border_color(hover_border))
         .on_click(cx.listener(|this, _, _, cx| {
             this.select_screen(Screen::Transactions, cx);
         }));
@@ -360,6 +409,65 @@ fn render_wallet_tile(
         card = card.w_full().min_w_0();
     }
 
+    let channel_badge = render_icon_well(
+        item.channel_icon,
+        IconSize::Sm,
+        surface.purple_card_bg,
+        surface.on_purple_ink,
+        32.0,
+        10.0,
+    );
+
+    let recency_pill = div()
+        .flex_shrink_0()
+        .px(px(8.0))
+        .py(px(3.0))
+        .rounded(PresetRadius::FULL)
+        .bg(surface.well_bg)
+        .text_size(px(10.0))
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(theme.text_muted)
+        .child(item.recency_label.clone());
+
+    let share_footer = div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap(px(5.0))
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_row()
+                .items_baseline()
+                .justify_between()
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .min_w_0()
+                        .flex_1()
+                        .truncate()
+                        .text_size(px(17.0))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(theme.text_primary)
+                        .child(item.balance_text.clone()),
+                )
+                .child(
+                    div()
+                        .flex_shrink_0()
+                        .text_size(px(10.5))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(theme.accent_secondary)
+                        .child(share_label),
+                ),
+        )
+        .child(render_capsule_bar(
+            share_ratio,
+            6.0,
+            surface.track_bg,
+            theme.accent_secondary,
+        ));
+
     match variant {
         WalletStripVariant::FamilyCustody => card
             .child(
@@ -369,7 +477,7 @@ fn render_wallet_tile(
                     .flex_row()
                     .items_center()
                     .justify_between()
-                    .gap(px(6.0))
+                    .gap(px(8.0))
                     .child(
                         div()
                             .min_w_0()
@@ -377,7 +485,7 @@ fn render_wallet_tile(
                             .flex()
                             .flex_row()
                             .items_center()
-                            .gap(px(6.0))
+                            .gap(px(8.0))
                             .child(Avatar::from_profile(
                                 &item.custodian_name,
                                 item.custodian_avatar_url.as_deref(),
@@ -388,82 +496,91 @@ fn render_wallet_tile(
                                 div()
                                     .min_w_0()
                                     .flex_1()
-                                    .truncate()
-                                    .text_xs()
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .text_color(theme.text_primary)
-                                    .child(item.custodian_short_name.clone()),
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(1.0))
+                                    .child(
+                                        div()
+                                            .w_full()
+                                            .truncate()
+                                            .text_xs()
+                                            .font_weight(FontWeight::BOLD)
+                                            .text_color(theme.text_primary)
+                                            .child(item.custodian_short_name.clone()),
+                                    )
+                                    .child(
+                                        div()
+                                            .w_full()
+                                            .truncate()
+                                            .text_size(px(10.5))
+                                            .text_color(theme.text_muted)
+                                            .child(format!(
+                                                "{} · {}",
+                                                item.name, item.channel_upper
+                                            )),
+                                    ),
                             ),
                     )
                     .child(
                         div()
                             .flex_shrink_0()
-                            .text_size(px(10.5))
-                            .text_color(theme.text_muted)
-                            .child(item.recency_label.clone()),
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(6.0))
+                            .child(recency_pill)
+                            .child(channel_badge),
                     ),
             )
-            .child(
-                div()
-                    .w_full()
-                    .truncate()
-                    .text_size(px(11.0))
-                    .text_color(theme.text_muted)
-                    .child(format!("{} · {}", item.name, item.channel_upper)),
-            )
-            .child(
-                div()
-                    .w_full()
-                    .truncate()
-                    .text_base()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(theme.text_primary)
-                    .child(item.balance_text.clone()),
-            ),
+            .child(share_footer),
         WalletStripVariant::PersonalWallets => card
-            .child(
-                div()
-                    .w_full()
-                    .truncate()
-                    .text_size(px(10.0))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(theme.text_muted)
-                    .child(item.channel_upper.clone()),
-            )
-            .child(
-                div()
-                    .w_full()
-                    .truncate()
-                    .text_xs()
-                    .text_color(theme.text_secondary)
-                    .child(item.name.clone()),
-            )
             .child(
                 div()
                     .w_full()
                     .flex()
                     .flex_row()
-                    .items_baseline()
+                    .items_center()
                     .justify_between()
-                    .gap(px(6.0))
+                    .gap(px(8.0))
                     .child(
                         div()
                             .min_w_0()
                             .flex_1()
-                            .truncate()
-                            .text_base()
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(theme.text_primary)
-                            .child(item.balance_text.clone()),
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(10.0))
+                            .child(channel_badge)
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .flex_1()
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(1.0))
+                                    .child(
+                                        div()
+                                            .w_full()
+                                            .truncate()
+                                            .text_xs()
+                                            .font_weight(FontWeight::BOLD)
+                                            .text_color(theme.text_primary)
+                                            .child(item.name.clone()),
+                                    )
+                                    .child(
+                                        div()
+                                            .w_full()
+                                            .truncate()
+                                            .text_size(px(10.0))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(theme.text_muted)
+                                            .child(item.channel_upper.clone()),
+                                    ),
+                            ),
                     )
-                    .child(
-                        div()
-                            .flex_shrink_0()
-                            .text_size(px(10.5))
-                            .text_color(theme.text_muted)
-                            .child(item.recency_label.clone()),
-                    ),
-            ),
+                    .child(recency_pill),
+            )
+            .child(share_footer),
     }
 }
 

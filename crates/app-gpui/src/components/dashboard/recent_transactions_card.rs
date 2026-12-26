@@ -5,9 +5,10 @@ use gpui_kit::{
 use umuryango_core_domain::models::TransactionType;
 use umuryango_i18n::{Locale, t};
 
+use super::surface::{DashboardSurface, render_icon_well};
 use crate::RootView;
-use crate::common::{Avatar, AvatarSize, Button, ButtonSize, ButtonVariant};
-use crate::components::icon::AppIcon;
+use crate::common::{Avatar, AvatarSize, Button, ButtonSize};
+use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::state::{DashboardTxFilter, Screen};
 use crate::theme::SemanticTheme;
 
@@ -75,6 +76,7 @@ impl RecentTransactionsCard {
         theme: &SemanticTheme,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
+        let surface = DashboardSurface::from_theme(theme);
         let pad = if is_mobile { 16.0 } else { 20.0 };
 
         let mut root = div()
@@ -82,17 +84,46 @@ impl RecentTransactionsCard {
             .w_full()
             .h_full()
             .p(px(pad))
-            .rounded(theme.radius_xl())
-            .bg(theme.bg_surface)
+            .rounded(px(20.0))
+            .bg(surface.card_bg)
             .border_1()
-            .border_color(theme.border_subtle)
+            .border_color(surface.card_border)
             .flex()
             .flex_col()
             .justify_between()
-            .gap(px(12.0));
+            .gap(px(14.0));
 
         // Header row
-        let mut header = div()
+        let mut right_controls = div()
+            .flex_shrink_0()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(8.0));
+
+        if let RecentTxMode::CompactWithFilter(active_filter) = mode {
+            right_controls = right_controls.child(render_filter_pills(
+                active_filter,
+                locale,
+                &surface,
+                theme,
+                cx,
+            ));
+        }
+
+        if !items.is_empty() {
+            right_controls = right_controls.child(
+                Button::new(format!("{id}-header-add"))
+                    .size(ButtonSize::IconXs)
+                    .icon(AppIcon::Add)
+                    .theme(theme)
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.open_quick_entry(window, cx);
+                    })),
+            );
+        }
+
+        let header = div()
             .w_full()
             .flex()
             .flex_row()
@@ -108,33 +139,44 @@ impl RecentTransactionsCard {
                     .font_weight(FontWeight::BOLD)
                     .text_color(theme.text_primary)
                     .child(t(locale, "dashboard.recent_transactions_title")),
-            );
-
-        if let RecentTxMode::CompactWithFilter(active_filter) = mode {
-            header = header.child(render_filter_pills(active_filter, locale, theme, cx));
-        }
+            )
+            .child(right_controls);
 
         root = root.child(header);
 
-        // Rows or empty state
+        // Rows or friendly empty state well
         if items.is_empty() {
             root = root.child(
                 div()
                     .w_full()
-                    .py(px(20.0))
+                    .flex_1()
+                    .p(px(20.0))
+                    .rounded(px(16.0))
+                    .bg(surface.well_bg)
+                    .border_1()
+                    .border_color(surface.well_border)
                     .flex()
                     .flex_col()
                     .items_center()
+                    .justify_center()
                     .gap(px(10.0))
+                    .child(render_icon_well(
+                        AppIcon::Transactions,
+                        IconSize::Md,
+                        surface.purple_card_bg,
+                        surface.on_purple_ink,
+                        40.0,
+                        12.0,
+                    ))
                     .child(
                         div()
                             .text_xs()
+                            .text_center()
                             .text_color(theme.text_muted)
                             .child(t(locale, "dashboard.no_recent_activity")),
                     )
                     .child(
                         Button::new(format!("{id}-quick-log"))
-                            .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Xs)
                             .icon_start(AppIcon::Add)
                             .label(t(locale, "dashboard.quick_log_btn"))
@@ -146,17 +188,18 @@ impl RecentTransactionsCard {
             );
         } else {
             let show_avatar = matches!(mode, RecentTxMode::DetailedWithAvatar);
-            let mut list = div().w_full().flex().flex_col();
-            for (idx, item) in items.iter().enumerate() {
-                if idx > 0 {
-                    list = list.child(
-                        div()
-                            .w_full()
-                            .h(px(1.0))
-                            .bg(theme.border_subtle.opacity(0.65)),
-                    );
-                }
-                list = list.child(render_tx_item(item, show_avatar, theme));
+            let mut list = div().w_full().flex().flex_col().gap(px(8.0));
+            for item in items {
+                list = list.child(
+                    div()
+                        .w_full()
+                        .px(px(12.0))
+                        .rounded(px(14.0))
+                        .bg(surface.tile_bg)
+                        .border_1()
+                        .border_color(surface.tile_border)
+                        .child(render_tx_item(item, show_avatar, theme)),
+                );
             }
             root = root.child(list);
         }
@@ -166,18 +209,20 @@ impl RecentTransactionsCard {
             div()
                 .id(format!("{id}-view-all"))
                 .w_full()
-                .pt(px(6.0))
+                .pt(px(8.0))
                 .pb(px(2.0))
                 .border_t_1()
-                .border_color(theme.border_subtle.opacity(0.65))
+                .border_color(surface.card_border)
                 .flex()
+                .flex_row()
                 .items_center()
                 .justify_center()
+                .gap(px(6.0))
                 .cursor_pointer()
                 .text_xs()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.text_primary)
-                .hover(|s| s.text_color(theme.primary_hover))
+                .hover(|s| s.text_color(theme.accent_secondary))
                 .on_click(cx.listener(move |this, _, _, cx| match footer_action {
                     RecentTxFooterAction::TransactionsScreen => {
                         this.select_screen(Screen::Transactions, cx);
@@ -186,7 +231,13 @@ impl RecentTransactionsCard {
                         this.open_money_cashflow_ledger_tab(cx);
                     }
                 }))
-                .child(t(locale, "dashboard.view_all")),
+                .child(t(locale, "dashboard.view_all"))
+                .child(app_icon(
+                    AppIcon::ArrowRight,
+                    IconSize::Xs,
+                    IconTone::Muted,
+                    theme,
+                )),
         )
     }
 }
@@ -194,6 +245,7 @@ impl RecentTransactionsCard {
 fn render_filter_pills(
     active: DashboardTxFilter,
     locale: Locale,
+    surface: &DashboardSurface,
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
@@ -219,9 +271,9 @@ fn render_filter_pills(
         .flex_shrink_0()
         .p(px(2.0))
         .rounded(theme.radius_md())
-        .bg(theme.bg_canvas)
+        .bg(surface.well_bg)
         .border_1()
-        .border_color(theme.border_subtle)
+        .border_color(surface.well_border)
         .flex()
         .flex_row()
         .items_center()
@@ -269,10 +321,34 @@ pub fn render_tx_item(
     show_avatar: bool,
     theme: &SemanticTheme,
 ) -> impl IntoElement {
-    let amount_color = match item.tx_type {
-        TransactionType::Income => theme.income_color,
-        TransactionType::Expense => theme.expense_color,
-        TransactionType::Handover => theme.warning_color,
+    let surface = DashboardSurface::from_theme(theme);
+    let (amount_color, dir_icon, well_bg, icon_fg) = match item.tx_type {
+        TransactionType::Income => (
+            theme.income_color,
+            AppIcon::Income,
+            theme.income_color.opacity(0.18),
+            theme.income_color,
+        ),
+        TransactionType::Expense => (
+            theme.expense_color,
+            AppIcon::Expense,
+            theme.expense_color.opacity(0.18),
+            theme.expense_color,
+        ),
+        TransactionType::Handover => (
+            if surface.is_dark {
+                theme.accent_secondary
+            } else {
+                theme.primary
+            },
+            AppIcon::Handover,
+            surface.gold_card_bg.opacity(0.22),
+            if surface.is_dark {
+                theme.accent_secondary
+            } else {
+                surface.on_gold_ink
+            },
+        ),
     };
 
     let mut row = div()
@@ -298,6 +374,15 @@ pub fn render_tx_item(
             item.actor_avatar_url.as_deref(),
             AvatarSize::Default,
             theme,
+        ));
+    } else {
+        left = left.child(render_icon_well(
+            dir_icon,
+            IconSize::Sm,
+            well_bg,
+            icon_fg,
+            32.0,
+            10.0,
         ));
     }
 

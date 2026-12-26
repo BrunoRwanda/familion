@@ -7,6 +7,7 @@ pub mod goals_progress_card;
 pub mod loans_plans_overview_card;
 pub mod recent_transactions_card;
 pub mod scope_network_card;
+pub mod surface;
 pub mod wallet_strip;
 pub mod weekly_cashflow_card;
 
@@ -23,5 +24,6 @@ pub use scope_network_card::{
     FamilyNetworkItem, JoinRequestNetworkItem, MemberNetworkItem, PendingInviteItem,
     ScopeNetworkCard, ScopeNetworkData, short_role_label,
 };
+pub use surface::{DashboardSurface, render_capsule_bar, render_icon_well};
 pub use wallet_strip::{WalletStrip, WalletStripItem, WalletStripVariant};
 pub use weekly_cashflow_card::{WeeklyCashflowBar, WeeklyCashflowCard};

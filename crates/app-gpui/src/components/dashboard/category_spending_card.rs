@@ -1,7 +1,9 @@
-use gpui_kit::{FontWeight, Hsla, IntoElement, ParentElement, Styled, div, px, relative};
+use gpui_kit::{FontWeight, Hsla, IntoElement, ParentElement, Styled, div, px};
 use umuryango_i18n::{Locale, t};
 
+use super::surface::{DashboardSurface, render_capsule_bar, render_icon_well};
 use crate::common::{PieChart, PresetRadius};
+use crate::components::icon::{AppIcon, IconSize};
 use crate::theme::SemanticTheme;
 
 /// Single category/flow breakdown row rendered in [`CategorySpendingCard`].
@@ -57,11 +59,12 @@ impl CategorySpendingCard {
         is_mobile: bool,
         theme: &SemanticTheme,
     ) -> impl IntoElement + use<> {
+        let surface = DashboardSurface::from_theme(theme);
         let pad = if is_mobile { 16.0 } else { 20.0 };
         let pie_data: Vec<DonutDatum> = if items.is_empty() {
             vec![DonutDatum {
                 value_f32: 1.0,
-                color: theme.border_subtle.opacity(0.45),
+                color: surface.track_bg,
             }]
         } else {
             items
@@ -77,7 +80,7 @@ impl CategorySpendingCard {
             .id(chart_id)
             .interactive(false)
             .inner_radius(36.0)
-            .outer_radius(54.0)
+            .outer_radius(55.0)
             .pad_angle(if items.len() > 1 { 0.03 } else { 0.0 })
             .value(|d| d.value_f32)
             .color(|d| d.color);
@@ -86,10 +89,10 @@ impl CategorySpendingCard {
             .w_full()
             .h_full()
             .p(px(pad))
-            .rounded(theme.radius_xl())
-            .bg(theme.bg_surface)
+            .rounded(px(20.0))
+            .bg(surface.card_bg)
             .border_1()
-            .border_color(theme.border_subtle)
+            .border_color(surface.card_border)
             .flex()
             .flex_col()
             .justify_between()
@@ -116,16 +119,26 @@ impl CategorySpendingCard {
                     .child(
                         div()
                             .flex_shrink_0()
-                            .text_xs()
+                            .px(px(8.0))
+                            .py(px(3.0))
+                            .rounded(PresetRadius::FULL)
+                            .bg(surface.well_bg)
+                            .text_size(px(10.5))
+                            .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text_muted)
                             .child(header_right.to_string()),
                     ),
             )
-            // Donut + Breakdown Bars
+            // Donut + Breakdown Bars inside subtle recessed panel
             .child(
                 div()
                     .w_full()
                     .flex_1()
+                    .p(px(14.0))
+                    .rounded(px(16.0))
+                    .bg(surface.well_bg)
+                    .border_1()
+                    .border_color(surface.well_border)
                     .flex()
                     .flex_row()
                     .items_center()
@@ -134,7 +147,7 @@ impl CategorySpendingCard {
                     .child(
                         div()
                             .relative()
-                            .size(px(116.0))
+                            .size(px(118.0))
                             .flex_shrink_0()
                             .flex()
                             .items_center()
@@ -152,7 +165,7 @@ impl CategorySpendingCard {
                                     .child(
                                         div()
                                             .text_size(px(9.0))
-                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .font_weight(FontWeight::BOLD)
                                             .text_color(theme.text_muted)
                                             .child(center_caption.to_string()),
                                     )
@@ -165,14 +178,31 @@ impl CategorySpendingCard {
                                     ),
                             ),
                     )
-                    // Horizontal category/flow bars
+                    // Horizontal category/flow capsule bars
                     .child(if items.is_empty() {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .text_xs()
-                            .text_color(theme.text_muted)
-                            .child(empty_msg.to_string())
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(10.0))
+                            .child(render_icon_well(
+                                AppIcon::Reports,
+                                IconSize::Sm,
+                                surface.purple_card_bg,
+                                surface.on_purple_ink,
+                                32.0,
+                                10.0,
+                            ))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .text_xs()
+                                    .text_color(theme.text_muted)
+                                    .child(empty_msg.to_string()),
+                            )
                             .into_any_element()
                     } else {
                         div()
@@ -187,7 +217,7 @@ impl CategorySpendingCard {
                                     .w_full()
                                     .flex()
                                     .flex_col()
-                                    .gap(px(4.0))
+                                    .gap(px(5.0))
                                     .child(
                                         div()
                                             .w_full()
@@ -206,7 +236,7 @@ impl CategorySpendingCard {
                                                     .gap(px(6.0))
                                                     .child(
                                                         div()
-                                                            .size(px(7.0))
+                                                            .size(px(8.0))
                                                             .flex_shrink_0()
                                                             .rounded(PresetRadius::FULL)
                                                             .bg(cat.color),
@@ -217,6 +247,7 @@ impl CategorySpendingCard {
                                                             .flex_1()
                                                             .truncate()
                                                             .text_xs()
+                                                            .font_weight(FontWeight::MEDIUM)
                                                             .text_color(theme.text_primary)
                                                             .child(cat.name.clone()),
                                                     ),
@@ -225,6 +256,7 @@ impl CategorySpendingCard {
                                                 div()
                                                     .flex_shrink_0()
                                                     .text_size(px(11.0))
+                                                    .font_weight(FontWeight::SEMIBOLD)
                                                     .text_color(theme.text_muted)
                                                     .child(format!(
                                                         "{} ({}%)",
@@ -232,21 +264,12 @@ impl CategorySpendingCard {
                                                     )),
                                             ),
                                     )
-                                    .child(
-                                        div()
-                                            .w_full()
-                                            .h(px(3.5))
-                                            .rounded(PresetRadius::FULL)
-                                            .bg(theme.bg_elevated)
-                                            .overflow_hidden()
-                                            .child(
-                                                div()
-                                                    .h_full()
-                                                    .w(relative(pct_ratio))
-                                                    .rounded(PresetRadius::FULL)
-                                                    .bg(cat.color),
-                                            ),
-                                    )
+                                    .child(render_capsule_bar(
+                                        pct_ratio,
+                                        6.0,
+                                        surface.track_bg,
+                                        cat.color,
+                                    ))
                             }))
                             .into_any_element()
                     }),
