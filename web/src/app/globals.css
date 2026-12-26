@@ -1,1 +1,207 @@
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@custom-variant data-selected {
+  &:where([data-selected]:not([data-selected="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-pressed {
+  &:where([data-state="on"]),
+  &:where([data-pressed]:not([data-pressed="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-highlighted {
+  &:where([data-highlighted]:not([data-highlighted="false"])) {
+    @slot;
+  }
+}
+
+/* Familion 10-Color Royal Purple & Gold Design System (shadcn v4 tokens) */
+:root {
+  --background: #f5f3f4;
+  --foreground: #0b090a;
+  --card: #ffffff;
+  --card-foreground: #0b090a;
+  --popover: #ffffff;
+  --popover-foreground: #0b090a;
+  --elevated: #d3d3d3;
+  --primary: #634f96;
+  --primary-hover: #7862b0;
+  --primary-pressed: #4e3d7a;
+  --primary-deep: #362958;
+  --primary-foreground: #ffffff;
+  --secondary: #ffc607;
+  --secondary-foreground: #0b090a;
+  --muted: color-mix(in oklab, #f5f3f4 76%, #d3d3d3 24%);
+  --muted-foreground: color-mix(in oklab, #161a1d 58%, #b1a7a6 42%);
+  --accent: color-mix(in oklab, #634f96 10%, #ffffff 90%);
+  --accent-foreground: #0b090a;
+  --destructive: #e5383b;
+  --destructive-foreground: #ffffff;
+  --success: #2a9d8f;
+  --warning: #e76f51;
+  --info: #b1a7a6;
+  --border: color-mix(in oklab, #d3d3d3 78%, #f5f3f4 22%);
+  --input: #d3d3d3;
+  --ring: #634f96;
+  --radius: 0.75rem;
+  --chart-1: #634f96;
+  --chart-2: #ffc607;
+  --chart-3: #2a9d8f;
+  --chart-4: #7862b0;
+  --chart-5: #e76f51;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0b090a;
+  --sidebar-primary: #634f96;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f5f3f4;
+  --sidebar-accent-foreground: #0b090a;
+  --sidebar-border: #d3d3d3;
+  --sidebar-ring: #634f96;
+}
+
+.dark {
+  --background: #0b090a;
+  --foreground: #ffffff;
+  --card: #161a1d;
+  --card-foreground: #ffffff;
+  --popover: #161a1d;
+  --popover-foreground: #ffffff;
+  --elevated: #362958;
+  --primary: #634f96;
+  --primary-hover: #7862b0;
+  --primary-pressed: #4e3d7a;
+  --primary-deep: #362958;
+  --primary-foreground: #ffffff;
+  --secondary: #ffc607;
+  --secondary-foreground: #0b090a;
+  --muted: color-mix(in oklab, #161a1d 74%, #362958 26%);
+  --muted-foreground: #b1a7a6;
+  --accent: #362958;
+  --accent-foreground: #ffffff;
+  --destructive: #e5383b;
+  --destructive-foreground: #ffffff;
+  --success: #2a9d8f;
+  --warning: #e76f51;
+  --info: #b1a7a6;
+  --border: rgba(177, 167, 166, 0.18);
+  --input: rgba(177, 167, 166, 0.24);
+  --ring: #ffc607;
+  --chart-1: #7862b0;
+  --chart-2: #ffc607;
+  --chart-3: #2a9d8f;
+  --chart-4: #634f96;
+  --chart-5: #e76f51;
+  --sidebar: #161a1d;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #634f96;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #362958;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(177, 167, 166, 0.18);
+  --sidebar-ring: #ffc607;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-elevated: var(--elevated);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-pressed: var(--primary-pressed);
+  --color-primary-deep: var(--primary-deep);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-archivo), system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-archivo), system-ui, -apple-system, sans-serif;
+  --animate-caret-blink: caret-blink 1.15s ease-out infinite;
+
+  @keyframes caret-blink {
+    0%,
+    70%,
+    100% {
+      opacity: 1;
+    }
+    20%,
+    50% {
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-archivo), system-ui, -apple-system, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--primary) 38%, transparent);
+    color: var(--foreground);
+  }
+
+  :is(
+    [data-slot="checkbox-indicator"],
+    [data-slot="radio-indicator"],
+    [data-slot="menu-item-indicator"],
+    [data-slot="select-item-indicator"],
+    [data-slot="combobox-item-indicator"],
+    [data-slot="listbox-item-indicator"]
+  )[data-unchecked] {
+    visibility: hidden;
+  }
+}
