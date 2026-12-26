@@ -150,7 +150,7 @@ fn trim_and_wordmark_png(img: &DynamicImage, target_w: u32, target_h: u32) -> Ve
     buf
 }
 
-fn generate_logo_variant(src_path: &Path, gpui_out: &Path, web_out: &Path) {
+fn generate_logo_variant(src_path: &Path, gpui_out: &Path) {
     if !src_path.exists() {
         return;
     }
@@ -158,9 +158,7 @@ fn generate_logo_variant(src_path: &Path, gpui_out: &Path, web_out: &Path) {
         && let Ok(img) = image::load_from_memory(&src_bytes)
     {
         let png_256 = trim_and_square_png(&img, 256);
-        let png_512 = trim_and_square_png(&img, 512);
         write_if_changed(gpui_out, &png_256);
-        write_if_changed(web_out, &png_512);
     }
 }
 
@@ -245,12 +243,10 @@ fn main() {
 
     let gpui_icons_dir = manifest_dir.join("assets/icons");
     let mobile_dir = manifest_dir.join("assets/mobile");
-    let web_public_dir = workspace_root.join("web/public");
     let branding_dir = workspace_root.join("assets/branding");
 
     let _ = fs::create_dir_all(&gpui_icons_dir);
     let _ = fs::create_dir_all(&mobile_dir);
-    let _ = fs::create_dir_all(&web_public_dir);
     let _ = fs::create_dir_all(&branding_dir);
 
     let icon_source = branding_dir.join("icon.png");
@@ -330,14 +326,7 @@ fn main() {
         write_if_changed(mobile_dir.join("ios/AppIcon-83.5@2x.png"), &png_167);
         write_if_changed(mobile_dir.join("ios/AppIcon-1024.png"), &png_1024);
 
-        // 4. Web Public Icons
-        let favicon_ico = encode_ico(&[(16, &png_16), (32, &png_32), (48, &png_48)]);
-        write_if_changed(web_public_dir.join("favicon.ico"), &favicon_ico);
-        write_if_changed(web_public_dir.join("icon-192.png"), &png_192);
-        write_if_changed(web_public_dir.join("icon-512.png"), &png_512);
-        write_if_changed(web_public_dir.join("apple-touch-icon.png"), &png_180);
-
-        // 5. Linux Desktop entry
+        // 4. Linux Desktop entry
         let desktop_entry = r#"[Desktop Entry]
 Version=1.0
 Type=Application
@@ -357,21 +346,18 @@ StartupWMClass=familion
         );
     }
 
-    // 6. Trimmed & square-centered Brand Logos (Primary Red, Black, White) for GPUI & Web
+    // 5. Trimmed & square-centered Brand Logos (Primary, Black, White) for GPUI
     generate_logo_variant(
         &branding_dir.join("logo.png"),
         &gpui_icons_dir.join("logo-256.png"),
-        &web_public_dir.join("logo.png"),
     );
     generate_logo_variant(
         &branding_dir.join("logo-black.png"),
         &gpui_icons_dir.join("logo-black-256.png"),
-        &web_public_dir.join("logo-black.png"),
     );
     generate_logo_variant(
         &branding_dir.join("logo-white.png"),
         &gpui_icons_dir.join("logo-white-256.png"),
-        &web_public_dir.join("logo-white.png"),
     );
 
     // 7. Trimmed & aspect-preserved Wordmark Logos (FAMILION) for GPUI
