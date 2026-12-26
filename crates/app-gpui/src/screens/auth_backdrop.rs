@@ -1,61 +1,75 @@
-//! Theme-adaptive matte studio backdrop for the Auth flow (Welcome, Login, Register).
+//! Theme-adaptive anodized matte studio backdrop for the Auth flow (Welcome, Login, Register).
 //!
-//! Renders a clean, grid-free radial studio spotlight built from the main brand
-//! colors (`#634F96` Royal Purple and `#FFC607` Gold) over a deep matte canvas,
-//! echoing the soft center-lit vignette behind the brand emblem.
+//! Renders a seamless, full-bleed Oklab directional matte gunmetal gradient (lit softly from
+//! top-left `138°` into deep velvet charcoal shadow at bottom-right) subtly infused with the
+//! active brand primary (`#634F96` royal purple) and secondary (`#FFC607` warm gold) hues —
+//! zero geometric shapes, zero circles, and hardware-dithered by GPUI's WGSL shader.
 
-use gpui_kit::{InteractiveElement, IntoElement, ParentElement, Styled, Window, div, px};
+use gpui_kit::{
+    ColorSpace, InteractiveElement, IntoElement, ParentElement, Styled, Window, div, hsla,
+    linear_color_stop, linear_gradient,
+};
 
-use gpui_kit::base::box_shadow;
-use crate::hooks::use_mobile::{viewport_height, viewport_width};
 use crate::theme::{SemanticTheme, ThemeMode};
 
 pub struct AuthBackdrop;
 
 impl AuthBackdrop {
-    pub fn render(window: &Window, theme: &SemanticTheme) -> impl IntoElement {
+    pub fn render(_window: &Window, theme: &SemanticTheme) -> impl IntoElement {
         let is_dark = theme.mode == ThemeMode::Dark;
-        let vw = viewport_width(window).max(360.0);
-        let vh = viewport_height(window).max(560.0);
-        let min_dim = vw.min(vh);
+        let brand_hue = theme.primary.h;
+        let gold_hue = theme.accent_secondary.h;
 
-        let outer_orb_size = (min_dim * 0.72).clamp(260.0, 560.0);
-        let inner_orb_size = (min_dim * 0.34).clamp(140.0, 260.0);
-
-        let ambient_tint = if is_dark {
-            theme.primary_deep.opacity(0.24)
+        // Primary 138° directional matte studio surface (top-left softbox -> bottom-right shadow).
+        // Dark mode matches anodized dark gunmetal (#424146 -> #212024) with a subtle royal-slate undertone.
+        let base_surface = if is_dark {
+            linear_gradient(
+                138.0,
+                linear_color_stop(hsla(brand_hue, 0.042, 0.262, 1.0), 0.0),
+                linear_color_stop(hsla(brand_hue, 0.062, 0.130, 1.0), 1.0),
+            )
+            .color_space(ColorSpace::Oklab)
         } else {
-            theme.primary.opacity(0.03)
+            linear_gradient(
+                138.0,
+                linear_color_stop(hsla(brand_hue, 0.055, 0.985, 1.0), 0.0),
+                linear_color_stop(hsla(brand_hue, 0.075, 0.932, 1.0), 1.0),
+            )
+            .color_space(ColorSpace::Oklab)
         };
 
-        let purple_core = if is_dark {
-            theme.primary.opacity(0.16)
+        // Top-left warm gold studio key-light temperature sheen (fades smoothly to 0 by mid-canvas).
+        let key_light_warmth = if is_dark {
+            linear_gradient(
+                132.0,
+                linear_color_stop(hsla(gold_hue, 0.32, 0.58, 0.024), 0.0),
+                linear_color_stop(hsla(gold_hue, 0.32, 0.58, 0.0), 0.52),
+            )
+            .color_space(ColorSpace::Oklab)
         } else {
-            theme.primary.opacity(0.07)
+            linear_gradient(
+                132.0,
+                linear_color_stop(hsla(gold_hue, 0.40, 0.62, 0.035), 0.0),
+                linear_color_stop(hsla(gold_hue, 0.40, 0.62, 0.0), 0.50),
+            )
+            .color_space(ColorSpace::Oklab)
         };
 
-        let purple_glow_outer = if is_dark {
-            theme.primary_deep.opacity(0.45)
+        // Gentle vertical grounding falloff toward the bottom footer edge.
+        let floor_falloff = if is_dark {
+            linear_gradient(
+                180.0,
+                linear_color_stop(hsla(brand_hue, 0.07, 0.065, 0.0), 0.42),
+                linear_color_stop(hsla(brand_hue, 0.07, 0.065, 0.30), 1.0),
+            )
+            .color_space(ColorSpace::Oklab)
         } else {
-            theme.primary.opacity(0.09)
-        };
-
-        let purple_glow_mid = if is_dark {
-            theme.primary.opacity(0.24)
-        } else {
-            theme.primary_hover.opacity(0.08)
-        };
-
-        let gold_core = if is_dark {
-            theme.accent_secondary.opacity(0.07)
-        } else {
-            theme.accent_secondary.opacity(0.06)
-        };
-
-        let gold_glow = if is_dark {
-            theme.accent_secondary.opacity(0.14)
-        } else {
-            theme.accent_secondary.opacity(0.10)
+            linear_gradient(
+                180.0,
+                linear_color_stop(hsla(brand_hue, 0.08, 0.86, 0.0), 0.48),
+                linear_color_stop(hsla(brand_hue, 0.08, 0.86, 0.22), 1.0),
+            )
+            .color_space(ColorSpace::Oklab)
         };
 
         div()
@@ -63,45 +77,8 @@ impl AuthBackdrop {
             .absolute()
             .inset_0()
             .overflow_hidden()
-            .bg(theme.bg_canvas)
-            // Soft matte royal-purple base wash
-            .child(div().absolute().inset_0().bg(ambient_tint))
-            // Centered studio spotlight (royal purple outer halo + warm gold inner sheen)
-            .child(
-                div()
-                    .absolute()
-                    .inset_0()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .pb(px((vh * 0.08).clamp(24.0, 72.0)))
-                    .child(
-                        div()
-                            .relative()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .size(px(outer_orb_size))
-                            .rounded_full()
-                            .bg(purple_core)
-                            .shadow(vec![
-                                box_shadow(px(0.0), px(0.0), px(220.0), px(90.0), purple_glow_outer),
-                                box_shadow(px(0.0), px(0.0), px(140.0), px(32.0), purple_glow_mid),
-                            ])
-                            .child(
-                                div()
-                                    .size(px(inner_orb_size))
-                                    .rounded_full()
-                                    .bg(gold_core)
-                                    .shadow(vec![box_shadow(
-                                        px(0.0),
-                                        px(0.0),
-                                        px(110.0),
-                                        px(18.0),
-                                        gold_glow,
-                                    )]),
-                            ),
-                    ),
-            )
+            .bg(base_surface)
+            .child(div().absolute().inset_0().bg(key_light_warmth))
+            .child(div().absolute().inset_0().bg(floor_falloff))
     }
 }
