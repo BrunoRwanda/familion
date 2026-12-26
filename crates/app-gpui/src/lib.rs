@@ -699,29 +699,22 @@ impl RootView {
         cx: &Context<Self>,
     ) -> Option<impl IntoElement> {
         let (msg, is_error) = self.state.toast_message.as_ref()?;
-        let border = if *is_error {
-            theme.expense_color
+        let toast_type = if *is_error {
+            ToastType::Error
         } else {
-            theme.income_color
+            ToastType::Success
         };
 
         Some(
             ToastPortal::new().priority(25).child(
                 ToastViewport::new().safe_area(self.state.safe_area).child(
                     Toast::new("app-toast-container")
-                        .border_color(border)
+                        .toast_type(toast_type)
                         .theme(theme)
                         .child(
                             ToastContent::new()
                                 .p(px(12.0))
-                                .child(
-                                    ToastIcon::new(if *is_error {
-                                        ToastType::Error
-                                    } else {
-                                        ToastType::Success
-                                    })
-                                    .theme(theme),
-                                )
+                                .child(ToastIcon::new(toast_type).theme(theme))
                                 .child(
                                     ToastTitle::new(msg.clone())
                                         .min_w_0()

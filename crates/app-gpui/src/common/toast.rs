@@ -1,19 +1,14 @@
-//! Toast notification stack and manager primitives ported from
-//! `web/src/components/ui/toast.tsx`.
+//! Royal Purple & Gold brand-themed Toast notification stack and manager primitives.
 //!
-//! Matches `--preset b1oaDsAa` (`base-sera`):
 //! - `ToastViewport`: `top-4 inset-x-4 max-w-sm mx-auto` on small screens (`< 768px`),
 //!   `bottom-4 right-4 max-w-sm` on larger screens (`>= 768px`) via `is_mobile`
-//! - `Toast`: `w-full rounded-none border bg-popover text-popover-foreground shadow-lg`
-//! - `ToastContent`: `flex items-center gap-3 p-4`
-//! - `ToastIcon`: `Success` | `Info` | `Warning` | `Error` (`app_icon`) | `Loading` ([`Spinner`])
-//! - `ToastTitle`: `text-sm font-medium`, `ToastDescription`: `text-sm text-muted-foreground`
-//! - `ToastAction` (`Button` `Outline` `Sm`) & `ToastClose` (`Button` `Ghost` `IconSm` `AppIcon::Close`)
+//! - `Toast`: Royal Purple brand surface (`primary_deep` in Dark Mode, soft `primary` tint in Light Mode)
+//!   with variant-aware main-color borders (`primary`, `primary_hover`, `accent_secondary`)
+//! - `ToastIcon`: `32px` rounded badge well anchored in Royal Gold (`Success`, `Warning`) and
+//!   Royal Purple (`Info`, `Loading`), plus high-contrast crimson (`Error`)
 //! - Auto-dismisses after [`TOAST_DURATION`] (`10s`) by default.
 
-use std::collections::HashMap;
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui_kit::component::StyledExt as _;
 pub use gpui_kit::component::notification::{
@@ -21,221 +16,140 @@ pub use gpui_kit::component::notification::{
     NotificationSettings as KitNotificationSettings, NotificationType as KitNotificationType,
 };
 use gpui_kit::{
-    AnyElement, App, AppContext as _, ClickEvent, Context, ElementId, Entity, FontWeight,
-    InteractiveElement, IntoElement, MouseButton, ParentElement, RenderOnce, SharedString,
-    StyleRefinement, Styled, Task, Window, div, px,
+    AnyElement, App, ClickEvent, ElementId, Entity, FontWeight, Hsla, InteractiveElement,
+    IntoElement, MouseButton, ParentElement, RenderOnce, SharedString, StatefulInteractiveElement,
+    StyleRefinement, Styled, Window, div, hsla, px, svg,
 };
 
-use crate::common::button::{Button, ButtonSize, ButtonVariant};
+pub use super::toast_manager::{
+    TOAST_DURATION, ToastManager, ToastRecord, ToastType, create_toast_manager,
+};
+use crate::common::button::{Button, ButtonSize};
 use crate::common::dialog::DialogPortal;
 use crate::common::spinner::Spinner;
 use crate::common::utils::{PresetTokens, overlay_surface_shadow};
-use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
+use crate::components::icon::{AppIcon, IconSize};
 use crate::hooks::use_mobile::{Breakpoint, is_mobile};
 use crate::safe_area::SafeAreaInsets;
 use crate::theme::{FONT_FAMILY, SemanticTheme};
-
-/// Default visible lifetime (`10s`) before a toast automatically dismisses.
-pub const TOAST_DURATION: Duration = Duration::from_secs(10);
-
-/// Semantic status variant matching `ToastIcon` in `toast.tsx`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum ToastType {
-    #[default]
-    Default,
-    Success,
-    Info,
-    Warning,
-    Error,
-    Loading,
-}
 
 fn resolve_theme(explicit: Option<&SemanticTheme>, cx: &App) -> SemanticTheme {
     crate::common::utils::resolve_theme(explicit, cx)
 }
 
-/// Data model for a queued toast item inside [`ToastManager`].
-#[derive(Clone)]
-pub struct ToastRecord {
-    pub id: u64,
-    pub toast_type: ToastType,
-    pub title: SharedString,
-    pub description: Option<SharedString>,
-    pub duration: Option<Duration>,
-    pub action_label: Option<SharedString>,
-    pub on_action: Option<Rc<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
+/// Brand-anchored Royal Purple & Royal Gold color tokens for [`Toast`] variants.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ToastPalette {
+    pub surface_bg: Hsla,
+    pub border: Hsla,
+    pub title_fg: Hsla,
+    pub desc_fg: Hsla,
+    pub icon_well_bg: Hsla,
+    pub icon_well_border: Hsla,
+    pub icon_fg: Hsla,
+    pub close_hover_bg: Hsla,
 }
 
-impl ToastRecord {
-    pub fn new(id: u64, title: impl Into<SharedString>) -> Self {
+impl ToastPalette {
+    pub fn from_theme(theme: &SemanticTheme, toast_type: ToastType) -> Self {
+        let is_dark = theme.mode.is_dark();
+        let white = hsla(0.0, 0.0, 1.0, 1.0);
+        let dark_ink = hsla(0.0, 0.0, 0.05, 1.0);
+
+        let (surface_bg, title_fg, desc_fg, close_hover_bg) = if is_dark {
+            (
+                theme.primary_deep,
+                theme.text_primary,
+                hsla(0.0, 0.0, 1.0, 0.78),
+                theme.primary.opacity(0.45),
+            )
+        } else {
+            (
+                hsla(theme.primary.h, 0.36, 0.965, 1.0),
+                theme.text_primary,
+                theme.text_muted,
+                theme.primary.opacity(0.12),
+            )
+        };
+
+        let (border, icon_well_bg, icon_well_border, icon_fg) = match toast_type {
+            ToastType::Default => (
+                if is_dark {
+                    theme.primary_hover.opacity(0.48)
+                } else {
+                    theme.primary.opacity(0.32)
+                },
+                theme.primary,
+                theme.primary_hover.opacity(0.55),
+                white,
+            ),
+            ToastType::Success => (
+                if is_dark {
+                    theme.accent_secondary.opacity(0.52)
+                } else {
+                    theme.primary.opacity(0.38)
+                },
+                theme.accent_secondary,
+                theme.accent_secondary,
+                dark_ink,
+            ),
+            ToastType::Info | ToastType::Loading => (
+                if is_dark {
+                    theme.primary_hover.opacity(0.55)
+                } else {
+                    theme.primary.opacity(0.38)
+                },
+                theme.primary,
+                theme.primary_hover.opacity(0.65),
+                white,
+            ),
+            ToastType::Warning => (
+                theme
+                    .accent_secondary
+                    .opacity(if is_dark { 0.65 } else { 0.78 }),
+                if is_dark {
+                    theme.accent_secondary.opacity(0.18)
+                } else {
+                    theme.accent_secondary
+                },
+                theme
+                    .accent_secondary
+                    .opacity(if is_dark { 0.55 } else { 1.0 }),
+                if is_dark {
+                    theme.accent_secondary
+                } else {
+                    dark_ink
+                },
+            ),
+            ToastType::Error => (
+                theme
+                    .expense_color
+                    .opacity(if is_dark { 0.65 } else { 0.55 }),
+                theme
+                    .expense_color
+                    .opacity(if is_dark { 0.22 } else { 0.14 }),
+                theme
+                    .expense_color
+                    .opacity(if is_dark { 0.55 } else { 0.42 }),
+                if is_dark {
+                    hsla(theme.expense_color.h, theme.expense_color.s, 0.68, 1.0)
+                } else {
+                    theme.expense_color
+                },
+            ),
+        };
+
         Self {
-            id,
-            toast_type: ToastType::Default,
-            title: title.into(),
-            description: None,
-            duration: Some(TOAST_DURATION),
-            action_label: None,
-            on_action: None,
+            surface_bg,
+            border,
+            title_fg,
+            desc_fg,
+            icon_well_bg,
+            icon_well_border,
+            icon_fg,
+            close_hover_bg,
         }
     }
-
-    pub fn toast_type(mut self, toast_type: ToastType) -> Self {
-        self.toast_type = toast_type;
-        self
-    }
-
-    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
-        self.description = Some(description.into());
-        self
-    }
-
-    pub fn duration(mut self, duration: Option<Duration>) -> Self {
-        self.duration = duration;
-        self
-    }
-
-    pub fn action(
-        mut self,
-        label: impl Into<SharedString>,
-        handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-    ) -> Self {
-        self.action_label = Some(label.into());
-        self.on_action = Some(Rc::new(handler));
-        self
-    }
-}
-
-/// Reactive GPUI state manager (`createToastManager` in `toast.tsx`).
-#[derive(Default)]
-pub struct ToastManager {
-    next_id: u64,
-    items: Vec<ToastRecord>,
-    max_visible: usize,
-    timers: HashMap<u64, Task<()>>,
-}
-
-impl ToastManager {
-    pub fn new() -> Self {
-        Self {
-            next_id: 1,
-            items: Vec::new(),
-            max_visible: 5,
-            timers: HashMap::new(),
-        }
-    }
-
-    pub fn max_visible(mut self, max_visible: usize) -> Self {
-        self.max_visible = max_visible.max(1);
-        self
-    }
-
-    pub fn toasts(&self) -> &[ToastRecord] {
-        &self.items
-    }
-
-    pub fn push(&mut self, mut record: ToastRecord) -> u64 {
-        let id = self.next_id;
-        self.next_id += 1;
-        record.id = id;
-        self.items.push(record);
-        if self.items.len() > self.max_visible.max(1) {
-            let excess = self.items.len() - self.max_visible.max(1);
-            for evicted in self.items.drain(0..excess) {
-                self.timers.remove(&evicted.id);
-            }
-        }
-        id
-    }
-
-    pub fn success(
-        &mut self,
-        title: impl Into<SharedString>,
-        description: Option<SharedString>,
-    ) -> u64 {
-        let mut rec = ToastRecord::new(0, title).toast_type(ToastType::Success);
-        rec.description = description;
-        self.push(rec)
-    }
-
-    pub fn error(
-        &mut self,
-        title: impl Into<SharedString>,
-        description: Option<SharedString>,
-    ) -> u64 {
-        let mut rec = ToastRecord::new(0, title).toast_type(ToastType::Error);
-        rec.description = description;
-        self.push(rec)
-    }
-
-    pub fn warning(
-        &mut self,
-        title: impl Into<SharedString>,
-        description: Option<SharedString>,
-    ) -> u64 {
-        let mut rec = ToastRecord::new(0, title).toast_type(ToastType::Warning);
-        rec.description = description;
-        self.push(rec)
-    }
-
-    pub fn info(
-        &mut self,
-        title: impl Into<SharedString>,
-        description: Option<SharedString>,
-    ) -> u64 {
-        let mut rec = ToastRecord::new(0, title).toast_type(ToastType::Info);
-        rec.description = description;
-        self.push(rec)
-    }
-
-    pub fn dismiss(&mut self, id: u64) {
-        self.items.retain(|t| t.id != id);
-        self.timers.remove(&id);
-    }
-
-    pub fn clear(&mut self) {
-        self.items.clear();
-        self.timers.clear();
-    }
-
-    pub fn has_unarmed_timers(&self) -> bool {
-        self.items
-            .iter()
-            .any(|t| t.duration.is_some() && !self.timers.contains_key(&t.id))
-    }
-
-    /// Arms a background executor auto-dismiss timer for every active toast with a `duration`.
-    pub fn arm_timers(&mut self, cx: &mut Context<Self>) {
-        self.timers
-            .retain(|id, _| self.items.iter().any(|t| t.id == *id));
-
-        let pending: Vec<(u64, Duration)> = self
-            .items
-            .iter()
-            .filter_map(|t| {
-                let dur = t.duration?;
-                (!self.timers.contains_key(&t.id)).then_some((t.id, dur))
-            })
-            .collect();
-
-        for (id, duration) in pending {
-            let task = cx.spawn(async move |this, cx| {
-                cx.background_executor().timer(duration).await;
-                let _ = this.update(cx, |m, cx| {
-                    let before = m.items.len();
-                    m.items.retain(|t| t.id != id);
-                    if m.items.len() != before {
-                        cx.notify();
-                    }
-                });
-            });
-            self.timers.insert(id, task);
-        }
-    }
-}
-
-/// Creates a GPUI [`Entity<ToastManager>`] (`createToastManager` in `toast.tsx`).
-pub fn create_toast_manager(cx: &mut App) -> Entity<ToastManager> {
-    cx.new(|_| ToastManager::new())
 }
 
 /// Deferred GPUI overlay layer (`ToastPortal` in `toast.tsx`).
@@ -394,6 +308,7 @@ impl RenderOnce for ToastViewport {
 #[derive(IntoElement)]
 pub struct Toast {
     id: ElementId,
+    toast_type: ToastType,
     theme: Option<SemanticTheme>,
     style: StyleRefinement,
     children: Vec<AnyElement>,
@@ -403,10 +318,16 @@ impl Toast {
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
+            toast_type: ToastType::Default,
             theme: None,
             style: StyleRefinement::default(),
             children: Vec::new(),
         }
+    }
+
+    pub fn toast_type(mut self, toast_type: ToastType) -> Self {
+        self.toast_type = toast_type;
+        self
     }
 
     pub fn theme(mut self, theme: &SemanticTheme) -> Self {
@@ -431,17 +352,18 @@ impl RenderOnce for Toast {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = resolve_theme(self.theme.as_ref(), cx);
         let tokens = PresetTokens::from_theme(&theme);
+        let palette = ToastPalette::from_theme(&theme, self.toast_type);
 
         div()
             .id(self.id)
             .occlude()
             .w_full()
-            .rounded(tokens.radius_lg)
+            .rounded(tokens.radius_xl)
             .border_1()
-            .border_color(tokens.border)
-            .bg(tokens.popover)
+            .border_color(palette.border)
+            .bg(palette.surface_bg)
             .font_family(FONT_FAMILY)
-            .text_color(tokens.popover_foreground)
+            .text_color(palette.title_fg)
             .shadow(overlay_surface_shadow(&theme))
             .on_mouse_down(MouseButton::Left, |_, _, cx| {
                 cx.stop_propagation();
@@ -522,51 +444,52 @@ impl ToastIcon {
 
 impl RenderOnce for ToastIcon {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let theme = resolve_theme(self.theme.as_ref(), cx);
-
-        match self.toast_type {
-            ToastType::Default => div().into_any_element(),
-            ToastType::Success => div()
-                .flex_shrink_0()
-                .child(app_icon(
-                    AppIcon::Success,
-                    IconSize::Md,
-                    IconTone::Success,
-                    &theme,
-                ))
-                .into_any_element(),
-            ToastType::Info => div()
-                .flex_shrink_0()
-                .child(app_icon(
-                    AppIcon::Info,
-                    IconSize::Md,
-                    IconTone::Info,
-                    &theme,
-                ))
-                .into_any_element(),
-            ToastType::Warning => div()
-                .flex_shrink_0()
-                .child(app_icon(
-                    AppIcon::Warning,
-                    IconSize::Md,
-                    IconTone::Warning,
-                    &theme,
-                ))
-                .into_any_element(),
-            ToastType::Error => div()
-                .flex_shrink_0()
-                .child(app_icon(
-                    AppIcon::Error,
-                    IconSize::Md,
-                    IconTone::Error,
-                    &theme,
-                ))
-                .into_any_element(),
-            ToastType::Loading => div()
-                .flex_shrink_0()
-                .child(Spinner::new().theme(&theme))
-                .into_any_element(),
+        if matches!(self.toast_type, ToastType::Default) {
+            return div().into_any_element();
         }
+        let theme = resolve_theme(self.theme.as_ref(), cx);
+        let palette = ToastPalette::from_theme(&theme, self.toast_type);
+
+        let glyph = match self.toast_type {
+            ToastType::Default => unreachable!(),
+            ToastType::Success => svg()
+                .path(AppIcon::Success.asset_path())
+                .size(px(IconSize::Sm.px()))
+                .text_color(palette.icon_fg)
+                .into_any_element(),
+            ToastType::Info => svg()
+                .path(AppIcon::Info.asset_path())
+                .size(px(IconSize::Sm.px()))
+                .text_color(palette.icon_fg)
+                .into_any_element(),
+            ToastType::Warning => svg()
+                .path(AppIcon::Warning.asset_path())
+                .size(px(IconSize::Sm.px()))
+                .text_color(palette.icon_fg)
+                .into_any_element(),
+            ToastType::Error => svg()
+                .path(AppIcon::Error.asset_path())
+                .size(px(IconSize::Sm.px()))
+                .text_color(palette.icon_fg)
+                .into_any_element(),
+            ToastType::Loading => Spinner::new()
+                .size(IconSize::Sm)
+                .color(palette.icon_fg)
+                .into_any_element(),
+        };
+
+        div()
+            .size(px(32.0))
+            .flex_shrink_0()
+            .rounded(theme.radius_md())
+            .border_1()
+            .border_color(palette.icon_well_border)
+            .bg(palette.icon_well_bg)
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(glyph)
+            .into_any_element()
     }
 }
 
@@ -602,13 +525,13 @@ impl Styled for ToastTitle {
 impl RenderOnce for ToastTitle {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = resolve_theme(self.theme.as_ref(), cx);
-        let tokens = PresetTokens::from_theme(&theme);
+        let palette = ToastPalette::from_theme(&theme, ToastType::Default);
 
         div()
             .font_family(FONT_FAMILY)
             .text_sm()
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(tokens.popover_foreground)
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(palette.title_fg)
             .child(self.text)
             .refine_style(&self.style)
     }
@@ -646,12 +569,12 @@ impl Styled for ToastDescription {
 impl RenderOnce for ToastDescription {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = resolve_theme(self.theme.as_ref(), cx);
-        let tokens = PresetTokens::from_theme(&theme);
+        let palette = ToastPalette::from_theme(&theme, ToastType::Default);
 
         div()
             .font_family(FONT_FAMILY)
             .text_sm()
-            .text_color(tokens.muted_foreground)
+            .text_color(palette.desc_fg)
             .child(self.text)
             .refine_style(&self.style)
     }
@@ -702,7 +625,6 @@ impl RenderOnce for ToastAction {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = resolve_theme(self.theme.as_ref(), cx);
         let mut btn = Button::new(self.id)
-            .variant(ButtonVariant::Outline)
             .size(ButtonSize::Sm)
             .label(self.label)
             .theme(&theme)
@@ -756,12 +678,27 @@ impl Styled for ToastClose {
 impl RenderOnce for ToastClose {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = resolve_theme(self.theme.as_ref(), cx);
-        let mut btn = Button::new(self.id)
-            .variant(ButtonVariant::Ghost)
-            .size(ButtonSize::IconSm)
-            .icon(AppIcon::Close)
-            .theme(&theme)
-            .flex_shrink_0();
+        let palette = ToastPalette::from_theme(&theme, ToastType::Default);
+        let hover_bg = palette.close_hover_bg;
+        let hover_fg = palette.title_fg;
+
+        let mut btn = div()
+            .id(self.id)
+            .size(px(28.0))
+            .flex_shrink_0()
+            .rounded(theme.radius_sm())
+            .flex()
+            .items_center()
+            .justify_center()
+            .cursor_pointer()
+            .text_color(palette.desc_fg)
+            .hover(move |s| s.bg(hover_bg).text_color(hover_fg))
+            .child(
+                svg()
+                    .path(AppIcon::Close.asset_path())
+                    .size(px(IconSize::Sm.px()))
+                    .text_color(palette.desc_fg),
+            );
         if let Some(cb) = self.on_click {
             btn = btn.on_click(move |ev, window, cx| cb(ev, window, cx));
         }
@@ -873,6 +810,7 @@ impl RenderOnce for Toaster {
 
                 viewport = viewport.child(
                     Toast::new(ElementId::Name(format!("toast-item-{id}").into()))
+                        .toast_type(item.toast_type)
                         .theme(&theme)
                         .child(content),
                 );
@@ -887,6 +825,8 @@ impl RenderOnce for Toaster {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use super::*;
 
     #[test]
@@ -927,5 +867,26 @@ mod tests {
         mgr.clear();
         assert!(mgr.toasts().is_empty());
         assert!(!mgr.has_unarmed_timers());
+    }
+
+    #[test]
+    fn toast_palette_uses_royal_purple_and_gold_main_colors() {
+        use crate::theme::{ThemeConfig, ThemeMode};
+
+        let cfg = ThemeConfig::default();
+        let dark = SemanticTheme::from_config(&cfg, ThemeMode::Dark);
+        let light = SemanticTheme::from_config(&cfg, ThemeMode::Light);
+
+        let dark_success = ToastPalette::from_theme(&dark, ToastType::Success);
+        assert_eq!(dark_success.surface_bg, dark.primary_deep);
+        assert_eq!(dark_success.icon_well_bg, dark.accent_secondary);
+
+        let dark_info = ToastPalette::from_theme(&dark, ToastType::Info);
+        assert_eq!(dark_info.surface_bg, dark.primary_deep);
+        assert_eq!(dark_info.icon_well_bg, dark.primary);
+
+        let light_success = ToastPalette::from_theme(&light, ToastType::Success);
+        assert_eq!(light_success.surface_bg.h, light.primary.h);
+        assert_eq!(light_success.icon_well_bg, light.accent_secondary);
     }
 }
