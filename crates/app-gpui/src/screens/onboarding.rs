@@ -247,36 +247,29 @@ impl OnboardingScreen {
         let is_dark = theme.mode == ThemeMode::Dark;
         let locale = state.locale;
 
-        let create_bg = if is_dark {
-            gpui_kit::hsla(theme.primary.h, 0.28, 0.135, 0.94)
-        } else {
-            theme.primary.opacity(0.08)
-        };
-        let create_hover = if is_dark {
-            gpui_kit::hsla(theme.primary.h, 0.32, 0.165, 0.98)
-        } else {
-            theme.primary.opacity(0.14)
-        };
-        let create_border = theme.primary.opacity(if is_dark { 0.65 } else { 0.42 });
-        let create_badge_bg = theme.primary.opacity(if is_dark { 0.24 } else { 0.12 });
-        let create_badge_border = theme.primary.opacity(if is_dark { 0.52 } else { 0.35 });
+        let on_primary = gpui_kit::hsla(0.0, 0.0, 1.0, 1.0);
+        let on_primary_sub = gpui_kit::hsla(0.0, 0.0, 1.0, 0.82);
+        let create_badge_bg = gpui_kit::hsla(0.0, 0.0, 1.0, 0.16);
 
         let surface_bg = field_bg_color(theme);
         let surface_hover = if is_dark {
-            theme.bg_surface
+            theme.bg_elevated
         } else {
-            theme.bg_elevated.opacity(0.45)
+            theme.bg_elevated.opacity(0.55)
         };
         let surface_border = field_border_color(theme, false);
+        let join_badge_bg = if is_dark {
+            gpui_kit::hsla(0.0, 0.0, 1.0, 0.06)
+        } else {
+            theme.bg_elevated.opacity(0.75)
+        };
 
         let mut create_card = div()
             .id("onboarding-choose-create-btn")
             .w_full()
             .rounded(px(14.0))
             .p(px(14.0))
-            .border_1()
-            .border_color(create_border)
-            .bg(create_bg)
+            .bg(theme.primary)
             .flex()
             .flex_row()
             .items_center()
@@ -286,18 +279,16 @@ impl OnboardingScreen {
                     .size(px(44.0))
                     .flex_shrink_0()
                     .rounded(px(10.0))
-                    .border_1()
-                    .border_color(create_badge_border)
                     .bg(create_badge_bg)
                     .flex()
                     .items_center()
                     .justify_center()
-                    .child(app_icon(
-                        AppIcon::Add,
-                        IconSize::Md,
-                        IconTone::AccentPrimary,
-                        theme,
-                    )),
+                    .child(
+                        gpui_kit::svg()
+                            .path(AppIcon::Add.asset_path())
+                            .size(px(IconSize::Md.px()))
+                            .text_color(on_primary),
+                    ),
             )
             .child(
                 div()
@@ -310,13 +301,13 @@ impl OnboardingScreen {
                         div()
                             .text_sm()
                             .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(theme.text_primary)
+                            .text_color(on_primary)
                             .child(Translator::t(locale, terms::CREATE_FAMILY, None)),
                     )
                     .child(
                         div()
                             .text_xs()
-                            .text_color(theme.text_muted)
+                            .text_color(on_primary_sub)
                             .child(umuryango_i18n::t(locale, "onboarding.create_family_desc")),
                     ),
             );
@@ -324,9 +315,12 @@ impl OnboardingScreen {
         if state.is_busy {
             create_card = create_card.opacity(0.6);
         } else {
+            let hover_bg = theme.primary_hover;
+            let active_bg = theme.primary_pressed;
             create_card = create_card
                 .cursor_pointer()
-                .hover(move |s| s.bg(create_hover))
+                .hover(move |s| s.bg(hover_bg))
+                .active(move |s| s.bg(active_bg))
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.set_onboarding_step(OnboardingStep::CreateFamily, window, cx);
                 }));
@@ -337,8 +331,7 @@ impl OnboardingScreen {
             .w_full()
             .rounded(px(14.0))
             .p(px(14.0))
-            .border_1()
-            .border_color(surface_border)
+            .cx_when(!is_dark, |d| d.border_1().border_color(surface_border))
             .bg(surface_bg)
             .flex()
             .flex_row()
@@ -348,12 +341,14 @@ impl OnboardingScreen {
                 div()
                     .size(px(44.0))
                     .flex_shrink_0()
+                    .rounded(px(10.0))
+                    .bg(join_badge_bg)
                     .flex()
                     .items_center()
                     .justify_center()
                     .child(app_icon(
                         AppIcon::Members,
-                        IconSize::Lg,
+                        IconSize::Md,
                         IconTone::Muted,
                         theme,
                     )),
@@ -397,8 +392,7 @@ impl OnboardingScreen {
             .h(px(CONTROL_HEIGHT_PX))
             .px(px(16.0))
             .rounded(px(CONTROL_RADIUS_PX))
-            .border_1()
-            .border_color(surface_border)
+            .cx_when(!is_dark, |d| d.border_1().border_color(surface_border))
             .bg(surface_bg)
             .flex()
             .items_center()
@@ -575,12 +569,15 @@ impl OnboardingScreen {
         let code_for_copy = raw_code.to_string();
         let copy_feedback = umuryango_i18n::t(locale, "members.code_copied");
 
-        let card_border = theme.primary.opacity(if is_dark { 0.65 } else { 0.45 });
-        let slot_bg = theme.primary.opacity(if is_dark { 0.14 } else { 0.08 });
-        let slot_border = theme.primary.opacity(if is_dark { 0.45 } else { 0.35 });
-        let copy_bg = theme.primary.opacity(if is_dark { 0.22 } else { 0.10 });
-        let copy_hover = theme.primary.opacity(if is_dark { 0.32 } else { 0.18 });
-        let copy_border = theme.primary.opacity(if is_dark { 0.65 } else { 0.45 });
+        let surface_border = field_border_color(theme, false);
+        let slot_bg = if is_dark {
+            gpui_kit::hsla(0.0, 0.0, 1.0, 0.06)
+        } else {
+            theme.primary.opacity(0.08)
+        };
+        let copy_bg = theme.accent_secondary;
+        let copy_hover = theme.accent_secondary.opacity(0.88);
+        let copy_fg = gpui_kit::hsla(0.0, 0.0, 0.05, 1.0);
 
         div()
             .id("onboarding-created-view")
@@ -592,8 +589,7 @@ impl OnboardingScreen {
                 div()
                     .w_full()
                     .rounded(px(14.0))
-                    .border_1()
-                    .border_color(card_border)
+                    .cx_when(!is_dark, |d| d.border_1().border_color(surface_border))
                     .bg(field_bg_color(theme))
                     .p(px(16.0))
                     .flex()
@@ -625,15 +621,17 @@ impl OnboardingScreen {
                                     .flex_1()
                                     .h(px(62.0))
                                     .rounded(px(12.0))
-                                    .border_1()
-                                    .border_color(slot_border)
                                     .bg(slot_bg)
                                     .flex()
                                     .items_center()
                                     .justify_center()
                                     .text_xl()
                                     .font_weight(FontWeight::BOLD)
-                                    .text_color(theme.text_primary)
+                                    .text_color(if is_dark {
+                                        theme.accent_secondary
+                                    } else {
+                                        theme.primary
+                                    })
                                     .child(ch.to_string())
                             })),
                     )
@@ -650,8 +648,6 @@ impl OnboardingScreen {
                             .h(px(46.0))
                             .px(px(16.0))
                             .rounded(px(CONTROL_RADIUS_PX))
-                            .border_1()
-                            .border_color(copy_border)
                             .bg(copy_bg)
                             .flex()
                             .flex_row()
@@ -661,14 +657,14 @@ impl OnboardingScreen {
                             .cursor_pointer()
                             .hover(move |s| s.bg(copy_hover))
                             .text_sm()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(theme.text_primary)
-                            .child(app_icon(
-                                AppIcon::Copy,
-                                IconSize::Sm,
-                                IconTone::Default,
-                                theme,
-                            ))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(copy_fg)
+                            .child(
+                                gpui_kit::svg()
+                                    .path(AppIcon::Copy.asset_path())
+                                    .size(px(IconSize::Sm.px()))
+                                    .text_color(copy_fg),
+                            )
                             .child(
                                 umuryango_i18n::t(locale, "onboarding.copy_code_btn")
                                     .to_uppercase(),
