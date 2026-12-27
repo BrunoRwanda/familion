@@ -117,8 +117,12 @@ export default function GpuiAppPage() {
   useEffect(() => {
     const origConsoleError = console.error;
     console.error = (...args: unknown[]) => {
-      recordDiagnostic(`console.error: ${args.map(String).join(" ")}`);
+      const joined = args.map(String).join(" ");
+      recordDiagnostic(`console.error: ${joined}`);
       setDiagnostics([...capturedLogs]);
+      if (joined.includes("can't render at a zero size")) {
+        return;
+      }
       origConsoleError(...args);
     };
 
@@ -214,6 +218,9 @@ export default function GpuiAppPage() {
           )) as WasmModule;
 
           await wasmModule.default({ module_or_path: bytes });
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => resolve())
+          );
           const isDark = document.documentElement.classList.contains("dark");
           await wasmModule.run(isDark);
           appLoaded = true;

@@ -83,8 +83,22 @@ pub fn run(dark: Option<bool>) -> Result<(), JsValue> {
                 )));
             }
 
+            let initial_bounds = web_sys::window().and_then(|win| {
+                let w = win.inner_width().ok()?.as_f64()? as f32;
+                let h = win.inner_height().ok()?.as_f64()? as f32;
+                if w >= 1.0 && h >= 1.0 {
+                    Some(gpui_kit::WindowBounds::Windowed(gpui_kit::Bounds::new(
+                        gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)),
+                        gpui_kit::size(gpui_kit::px(w), gpui_kit::px(h)),
+                    )))
+                } else {
+                    None
+                }
+            });
+
             let options = gpui_kit::WindowOptions {
                 titlebar: None,
+                window_bounds: initial_bounds,
                 ..Default::default()
             };
 
