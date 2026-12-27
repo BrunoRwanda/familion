@@ -38,6 +38,8 @@ impl AppAssets {
         "crates/app-gpui/assets/icons/onboarding-guide-dashed.svg";
     pub const FLAG_RW_PATH: &'static str = "assets/flags/kinyarwanda.png";
     pub const FLAG_EN_PATH: &'static str = "assets/flags/english.png";
+    pub const AUTH_BG_DARK_PATH: &'static str = "crates/app-gpui/assets/images/auth-bg-dark.jpg";
+    pub const AUTH_BG_LIGHT_PATH: &'static str = "crates/app-gpui/assets/images/auth-bg-light.jpg";
 }
 
 macro_rules! fa_icon {
@@ -122,6 +124,14 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
         AppAssets::FLAG_EN_PATH,
         include_bytes!("../../../assets/flags/english.png"),
     ),
+    (
+        AppAssets::AUTH_BG_DARK_PATH,
+        include_bytes!("../assets/images/auth-bg-dark.jpg"),
+    ),
+    (
+        AppAssets::AUTH_BG_LIGHT_PATH,
+        include_bytes!("../assets/images/auth-bg-light.jpg"),
+    ),
     fa_icon!("arrow-down.svg"),
     fa_icon!("arrow-left.svg"),
     fa_icon!("arrow-right-arrow-left.svg"),
@@ -171,6 +181,7 @@ const EMBEDDED_ASSETS: &[(&str, &[u8])] = &[
     fa_icon!("money-bill-wave.svg"),
     fa_icon!("moon.svg"),
     fa_icon!("paperclip.svg"),
+    fa_icon!("palette.svg"),
     fa_icon!("people-roof.svg"),
     fa_icon!("plus.svg"),
     fa_icon!("right-from-bracket.svg"),

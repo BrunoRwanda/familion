@@ -91,11 +91,7 @@ impl GoalsProgressCard {
     ) -> impl IntoElement {
         let surface = DashboardSurface::from_theme(theme);
         let pad = if is_mobile { 16.0 } else { 20.0 };
-        let bar_colors = [
-            surface.emerald,
-            surface.emerald,
-            surface.emerald,
-        ];
+        let bar_colors = [surface.emerald, surface.emerald, surface.emerald];
 
         let mut right = div()
             .flex_shrink_0()
@@ -282,12 +278,7 @@ fn render_goal_row(
     let pct_clamped = item.pct.clamp(0, 100);
     let ratio = (pct_clamped as f32) / 100.0;
 
-    let mut row = div()
-        .w_full()
-        .py(px(10.0))
-        .flex()
-        .flex_col()
-        .gap(px(8.0));
+    let mut row = div().w_full().py(px(10.0)).flex().flex_col().gap(px(8.0));
 
     if has_bottom_divider {
         row = row.border_b_1().border_color(surface.divider);

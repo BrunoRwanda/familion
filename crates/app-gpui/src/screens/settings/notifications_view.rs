@@ -90,34 +90,31 @@ pub(super) fn render(
                 .border_color(theme.border_subtle)
                 .theme(theme)
                 .child(
-                    CardHeader::new()
-                        .size(CardSize::Sm)
-                        .theme(theme)
-                        .child(
-                            div()
-                                .w_full()
-                                .flex()
-                                .flex_row()
-                                .items_center()
-                                .justify_between()
-                                .gap(px(12.0))
-                                .child(
-                                    CardTitle::new(t(loc, "notifications_settings.title"))
-                                        .text_base()
-                                        .theme(theme),
-                                )
-                                .child(
-                                    Button::new("settings-notif-test")
-                                        .variant(ButtonVariant::Outline)
-                                        .size(ButtonSize::Xs)
-                                        .icon_start(AppIcon::Bell)
-                                        .label(t(loc, "notifications_settings.send_test_btn"))
-                                        .theme(theme)
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            this.send_test_notification(cx);
-                                        })),
-                                ),
-                        ),
+                    CardHeader::new().size(CardSize::Sm).theme(theme).child(
+                        div()
+                            .w_full()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .justify_between()
+                            .gap(px(12.0))
+                            .child(
+                                CardTitle::new(t(loc, "notifications_settings.title"))
+                                    .text_base()
+                                    .theme(theme),
+                            )
+                            .child(
+                                Button::new("settings-notif-test")
+                                    .variant(ButtonVariant::Outline)
+                                    .size(ButtonSize::Xs)
+                                    .icon_start(AppIcon::Bell)
+                                    .label(t(loc, "notifications_settings.send_test_btn"))
+                                    .theme(theme)
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.send_test_notification(cx);
+                                    })),
+                            ),
+                    ),
                 )
                 .child(
                     CardContent::new()

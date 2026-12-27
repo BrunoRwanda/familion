@@ -176,7 +176,10 @@ fn collect_installments(state: &AppState, loan: &Loan) -> Vec<LoanInstallmentEnt
                 || cat_lower.contains("repay")
                 || cat_lower.contains("inguzanyo")
                 || cat_lower.contains("ideni");
-            if text_match && (loan_cat || tx.tx_type != umuryango_core_domain::models::TransactionType::Handover) {
+            if text_match
+                && (loan_cat
+                    || tx.tx_type != umuryango_core_domain::models::TransactionType::Handover)
+            {
                 let actor = state
                     .actor_name(tx.authorized_by)
                     .unwrap_or_else(|| t(state.locale, "wallets.unassigned_custodian"));
@@ -539,9 +542,7 @@ fn render_history_card(
                     }
                     _ => None,
                 })
-                .or_else(|| {
-                    (!state.user_name.trim().is_empty()).then(|| state.user_name.clone())
-                })
+                .or_else(|| (!state.user_name.trim().is_empty()).then(|| state.user_name.clone()))
                 .unwrap_or_else(|| t(loc, "wallets.unassigned_custodian"));
 
             let fallback_item = LoanInstallmentEntry {
@@ -575,9 +576,10 @@ fn render_history_card(
                     .child(
                         EmptyHeader::new()
                             .child(EmptyMedia::new().icon(AppIcon::Loans).theme(theme))
-                            .child(EmptyDescription::new(
-                                t(loc, "money_page.loan_payment_history_empty"),
-                            )),
+                            .child(EmptyDescription::new(t(
+                                loc,
+                                "money_page.loan_payment_history_empty",
+                            ))),
                     )
                     .children((remaining > Decimal::ZERO).then(|| {
                         Button::new("loan-detail-empty-repay-btn")
@@ -674,16 +676,12 @@ fn render_payment_row(
         .items_center()
         .justify_between()
         .gap(px(12.0))
-        .child(
-            div()
-                .flex_shrink_0()
-                .child(Avatar::from_profile(
-                    &item.actor_name,
-                    avatar_url,
-                    AvatarSize::Sm,
-                    theme,
-                )),
-        )
+        .child(div().flex_shrink_0().child(Avatar::from_profile(
+            &item.actor_name,
+            avatar_url,
+            AvatarSize::Sm,
+            theme,
+        )))
         .child(
             div()
                 .min_w_0()

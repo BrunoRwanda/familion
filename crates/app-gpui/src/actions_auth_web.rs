@@ -159,10 +159,8 @@ impl RootView {
             .flatten();
 
         if popup_win.is_none() {
-            self.state.set_toast(
-                umuryango_i18n::t(locale, "auth.google_auth_failed"),
-                true,
-            );
+            self.state
+                .set_toast(umuryango_i18n::t(locale, "auth.google_auth_failed"), true);
             cx.notify();
             return;
         }
@@ -526,8 +524,7 @@ impl RootView {
 
         cx.spawn(async move |this, cx| {
             let me_url = format!("{api_base}/api/v1/auth/me");
-            let me_res =
-                web_fetch_json::<User>("GET", &me_url, None, Some(&token), locale).await;
+            let me_res = web_fetch_json::<User>("GET", &me_url, None, Some(&token), locale).await;
 
             match me_res {
                 Ok(user) => {

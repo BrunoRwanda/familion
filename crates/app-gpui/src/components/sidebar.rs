@@ -32,7 +32,10 @@ impl Sidebar {
     ) -> impl IntoElement {
         let loc = state.locale;
         let current = state.current_screen;
-        let money_active = matches!(current, Screen::Transactions | Screen::Loans | Screen::Plans);
+        let money_active = matches!(
+            current,
+            Screen::Transactions | Screen::Loans | Screen::Plans
+        );
 
         let money = nav_row(
             "sidebar-nav-money".to_string(),

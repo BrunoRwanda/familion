@@ -371,7 +371,8 @@ fn format_delta_or_entries(
         let count_str = if entries_count == 1 {
             t(locale, "dashboard.entries_single_label")
         } else {
-            t(locale, "dashboard.entries_count_label").replace("{count}", &entries_count.to_string())
+            t(locale, "dashboard.entries_count_label")
+                .replace("{count}", &entries_count.to_string())
         };
         format!("{currency} · {count_str}")
     }

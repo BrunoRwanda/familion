@@ -11,10 +11,10 @@ use umuryango_i18n::{Locale, t};
 use uuid::Uuid;
 
 use crate::RootView;
+use crate::common::currencies::{format_display_compact, format_display_money};
 use crate::common::{
     Button, ButtonSize, PresetRadius, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 };
-use crate::common::currencies::{format_display_compact, format_display_money};
 use crate::components::dashboard::{CategorySpendingCard, CategorySpendingItem};
 use crate::components::money::{MoneyCategoryForm, MoneyCategoryInputs};
 use crate::components::quick_entry::QuickEntryDialog;

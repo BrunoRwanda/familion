@@ -230,7 +230,13 @@ impl RecentTransactionsCard {
                     .cursor_pointer()
                     .hover(move |s| s.bg(hover_bg))
                     .on_click(cx.listener(move |this, _, window, cx| {
-                        this.open_modal(ActiveModal::ViewTransaction { transaction_id: tx_id }, window, cx);
+                        this.open_modal(
+                            ActiveModal::ViewTransaction {
+                                transaction_id: tx_id,
+                            },
+                            window,
+                            cx,
+                        );
                     }));
                 if idx + 1 < total {
                     row_wrap = row_wrap.border_b_1().border_color(surface.divider);

@@ -44,10 +44,9 @@ impl RootView {
                     self.state.display_currency = upper;
                 }
             }
-            if let Some(derived) = rate_from_rwf_via_usd(
-                &self.state.display_currency,
-                &self.state.currency_usd_rates,
-            ) {
+            if let Some(derived) =
+                rate_from_rwf_via_usd(&self.state.display_currency, &self.state.currency_usd_rates)
+            {
                 self.state.currency_rate_from_rwf = derived;
             }
         }
@@ -139,10 +138,9 @@ impl RootView {
                 self.state.display_currency = target;
                 self.state.currency_rate_from_rwf = derived;
             }
-        } else if let Some(derived) = rate_from_rwf_via_usd(
-            &self.state.display_currency,
-            &self.state.currency_usd_rates,
-        ) {
+        } else if let Some(derived) =
+            rate_from_rwf_via_usd(&self.state.display_currency, &self.state.currency_usd_rates)
+        {
             self.state.currency_rate_from_rwf = derived;
         }
         self.persist_currency_preferences();

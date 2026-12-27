@@ -119,13 +119,15 @@ impl RootView {
                 self.state.sync_status = st;
             }
         }
-        self.state.loan_payments.push(crate::state_types::LoanPaymentRecord {
-            id: Uuid::new_v4(),
-            loan_id,
-            amount,
-            paid_at: Utc::now(),
-            actor_name: self.state.user_name.clone(),
-        });
+        self.state
+            .loan_payments
+            .push(crate::state_types::LoanPaymentRecord {
+                id: Uuid::new_v4(),
+                loan_id,
+                amount,
+                paid_at: Utc::now(),
+                actor_name: self.state.user_name.clone(),
+            });
         self.sync_android_local_reminders();
         self.state.active_modal = None;
         self.state

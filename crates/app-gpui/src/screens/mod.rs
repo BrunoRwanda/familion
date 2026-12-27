@@ -4,6 +4,7 @@ pub mod auth_country_picker;
 pub mod auth_footer;
 pub mod auth_inputs;
 pub mod auth_register;
+pub mod auth_theme_dialog;
 pub mod auth_views;
 pub mod dashboard;
 pub mod future_plans;
@@ -116,15 +117,10 @@ pub(crate) fn render_active_screen(
     let state: &AppState = &root.state;
     let theme = &state.theme;
     match state.current_screen {
-        Screen::Auth => AuthScreen::render(
-            "screen-auth",
-            state,
-            &root.auth_inputs,
-            theme,
-            window,
-            cx,
-        )
-        .into_any_element(),
+        Screen::Auth => {
+            AuthScreen::render("screen-auth", state, &root.auth_inputs, theme, window, cx)
+                .into_any_element()
+        }
         Screen::Onboarding => OnboardingScreen::render(
             "screen-onboarding",
             state,
@@ -159,9 +155,7 @@ pub(crate) fn render_active_screen(
         Screen::Projects => {
             ProjectsScreen::render("screen-projects", state, theme, window, cx).into_any_element()
         }
-        Screen::Loans => {
-            LoansScreen::render("screen-loans", state, theme, cx).into_any_element()
-        }
+        Screen::Loans => LoansScreen::render("screen-loans", state, theme, cx).into_any_element(),
         Screen::Plans => {
             FuturePlansScreen::render("screen-plans", state, theme, cx).into_any_element()
         }

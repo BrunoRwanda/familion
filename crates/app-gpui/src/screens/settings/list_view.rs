@@ -45,7 +45,12 @@ pub(super) fn render(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let loc = state.locale;
-    let query = inputs.settings_search.read(cx).value().trim().to_lowercase();
+    let query = inputs
+        .settings_search
+        .read(cx)
+        .value()
+        .trim()
+        .to_lowercase();
     let language_value = match loc {
         Locale::En => t(loc, "auth.locale_english"),
         Locale::Rw => t(loc, "auth.locale_kinyarwanda"),
@@ -188,8 +193,7 @@ pub(super) fn render(
         unread_val.as_deref(),
         "notifications alerts sound push lock screen hide balance sms momo mtn airtel bank share reminders integuza ibibutsa",
     );
-    let show_preferences =
-        show_language || show_currency || show_appearance || show_notifications;
+    let show_preferences = show_language || show_currency || show_appearance || show_notifications;
 
     let show_devices = matches_query(
         &query,
@@ -271,7 +275,9 @@ pub(super) fn render(
             ),
         )
         // Account group
-        .children(show_account.then(|| settings_section_label(t(loc, "settings.section_account"), theme)))
+        .children(
+            show_account.then(|| settings_section_label(t(loc, "settings.section_account"), theme)),
+        )
         .children(show_profile.then(|| {
             settings_list_row_with_leading(
                 "settings-row-profile",
@@ -304,7 +310,10 @@ pub(super) fn render(
                 .child(Separator::horizontal().theme(theme))
         }))
         // Preferences group
-        .children(show_preferences.then(|| settings_section_label(t(loc, "settings.preferences_title"), theme)))
+        .children(
+            show_preferences
+                .then(|| settings_section_label(t(loc, "settings.preferences_title"), theme)),
+        )
         .children(show_language.then(|| {
             settings_list_row(
                 "settings-row-language",
@@ -357,13 +366,18 @@ pub(super) fn render(
                 }),
             )
         }))
-        .children(((show_account || show_preferences) && show_security).then(|| {
-            div()
-                .py(px(6.0))
-                .child(Separator::horizontal().theme(theme))
-        }))
+        .children(
+            ((show_account || show_preferences) && show_security).then(|| {
+                div()
+                    .py(px(6.0))
+                    .child(Separator::horizontal().theme(theme))
+            }),
+        )
         // Security & App group
-        .children(show_security.then(|| settings_section_label(t(loc, "settings.section_security_app"), theme)))
+        .children(
+            show_security
+                .then(|| settings_section_label(t(loc, "settings.section_security_app"), theme)),
+        )
         .children(show_devices.then(|| {
             settings_list_row(
                 "settings-row-devices",

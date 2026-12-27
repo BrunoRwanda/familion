@@ -228,7 +228,11 @@ pub(crate) fn render_command_dialog(
         }
         if !nav_items.is_empty() {
             if needs_sep {
-                list = list.child(div().flex_shrink_0().child(CommandSeparator::new().theme(theme)));
+                list = list.child(
+                    div()
+                        .flex_shrink_0()
+                        .child(CommandSeparator::new().theme(theme)),
+                );
             }
             list = list.child(
                 CommandGroup::new()
@@ -240,7 +244,11 @@ pub(crate) fn render_command_dialog(
         }
         if !wallet_items.is_empty() {
             if needs_sep {
-                list = list.child(div().flex_shrink_0().child(CommandSeparator::new().theme(theme)));
+                list = list.child(
+                    div()
+                        .flex_shrink_0()
+                        .child(CommandSeparator::new().theme(theme)),
+                );
             }
             list = list.child(
                 CommandGroup::new()
@@ -252,7 +260,11 @@ pub(crate) fn render_command_dialog(
         }
         if !action_items.is_empty() {
             if needs_sep {
-                list = list.child(div().flex_shrink_0().child(CommandSeparator::new().theme(theme)));
+                list = list.child(
+                    div()
+                        .flex_shrink_0()
+                        .child(CommandSeparator::new().theme(theme)),
+                );
             }
             list = list.child(
                 CommandGroup::new()

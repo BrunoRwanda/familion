@@ -43,9 +43,9 @@ pub struct ThemeConfig {
     pub primary_deep: String, // #362958 (Deep containers, dark-tinted active pills)
     #[serde(default = "default_hero_accent")]
     pub hero_accent: String, // #FFC700 (Hero Current Balance card & primary Handover CTA)
-    pub dark_canvas: String,  // #120D1E (Dark Mode app background)
+    pub dark_canvas: String, // #120D1E (Dark Mode app background)
     pub dark_surface: String, // #1D1631 (Dark Mode cards, sidebar, modals, inputs)
-    pub text_muted: String,   // #B3ACC4 (Dark Mode muted text; Light Mode defaults to #575166)
+    pub text_muted: String, // #B3ACC4 (Dark Mode muted text; Light Mode defaults to #575166)
     pub light_border: String, // #E5E2EE (Light Mode input/card borders)
     pub light_canvas: String, // #F7F6FA (Light Mode main app background)
     pub light_surface: String, // #FFFFFF (Light Mode cards, sidebar, modals, inputs)

@@ -104,12 +104,7 @@ impl WeeklyCashflowCard {
                                         .child(empty_prompt.to_string()),
                                 ),
                         )
-                        .child(
-                            div()
-                                .w_full()
-                                .h(px(1.0))
-                                .bg(surface.divider),
-                        ),
+                        .child(div().w_full().h(px(1.0)).bg(surface.divider)),
                 )
                 .child(
                     div()
@@ -194,7 +189,8 @@ impl WeeklyCashflowCard {
                                                 6.0
                                             };
                                             let out_h = if b.has_outflow {
-                                                (b.outflow_ratio.clamp(0.0, 1.0) * chart_h).max(10.0)
+                                                (b.outflow_ratio.clamp(0.0, 1.0) * chart_h)
+                                                    .max(10.0)
                                             } else {
                                                 6.0
                                             };

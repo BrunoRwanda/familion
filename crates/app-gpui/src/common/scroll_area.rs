@@ -95,7 +95,9 @@ fn build_kit_scrollbar(
     tokens: &PresetTokens,
 ) -> KitScrollbar {
     let thumb_radius = tokens.radius_sm;
-    let track_bg = tokens.border.opacity(if tokens.is_dark { 0.25 } else { 0.20 });
+    let track_bg = tokens
+        .border
+        .opacity(if tokens.is_dark { 0.25 } else { 0.20 });
     let idle_color = tokens
         .muted_foreground
         .opacity(if tokens.is_dark { 0.45 } else { 0.38 });

@@ -4,7 +4,9 @@
 //! Every color is derived dynamically from [`SemanticTheme`] (Rule 3: 10-color Royal Purple & Gold
 //! palette) so both Light Mode, Dark Mode, and user theme customizations stay harmonious.
 
-use gpui_kit::{FontWeight, Hsla, IntoElement, ParentElement, Styled, div, hsla, px, relative, svg};
+use gpui_kit::{
+    FontWeight, Hsla, IntoElement, ParentElement, Styled, div, hsla, px, relative, svg,
+};
 
 use crate::common::PresetRadius;
 use crate::components::icon::{AppIcon, IconSize};

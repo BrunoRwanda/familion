@@ -163,8 +163,9 @@ impl SettingsScreenInputs {
         self.settings_search
             .update(cx, |input, cx| input.set_placeholder(search_ph, window, cx));
         let currency_search_ph = t(locale, "settings.currency_search_placeholder");
-        self.currency_search
-            .update(cx, |input, cx| input.set_placeholder(currency_search_ph, window, cx));
+        self.currency_search.update(cx, |input, cx| {
+            input.set_placeholder(currency_search_ph, window, cx)
+        });
     }
 
     pub fn sync_from_state(

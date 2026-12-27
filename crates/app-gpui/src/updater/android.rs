@@ -103,10 +103,7 @@ fn start_view_uri_intent(
     Ok(())
 }
 
-fn check_can_request_package_installs(
-    env: &mut jni::JNIEnv<'_>,
-    activity: &JObject<'_>,
-) -> bool {
+fn check_can_request_package_installs(env: &mut jni::JNIEnv<'_>, activity: &JObject<'_>) -> bool {
     let sdk_int = env
         .get_static_field("android/os/Build$VERSION", "SDK_INT", "I")
         .and_then(|v| v.i())
@@ -202,7 +199,10 @@ fn launch_android_package_installer(apk_path: &Path) -> Result<AndroidInstallOut
     let activity = unsafe { JObject::from_raw(activity_ptr.cast()) };
 
     if !check_can_request_package_installs(&mut env, &activity) {
-        let pkg_uri = format!("package:{}", env!("CARGO_PKG_NAME").replace("umuryango_app", "rw.umuryango.app"));
+        let pkg_uri = format!(
+            "package:{}",
+            env!("CARGO_PKG_NAME").replace("umuryango_app", "rw.umuryango.app")
+        );
         let package_uri = if let Ok(pkg_obj) = env
             .call_method(&activity, "getPackageName", "()Ljava/lang/String;", &[])
             .and_then(|v| v.l())

@@ -13,8 +13,8 @@ use super::auth::AuthResponsiveLayout;
 use super::auth_inputs::AuthInputs;
 use super::auth_views::CONTROL_HEIGHT_PX;
 use crate::RootView;
-use crate::common::{Input, ScrollArea, ScrollbarMode};
 use crate::common::countries::{COUNTRIES, CountryPreset, country_flag_path};
+use crate::common::{Input, ScrollArea, ScrollbarMode};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::safe_area::SafeAreaInsets;
 use crate::state::AppState;
@@ -232,8 +232,20 @@ pub(crate) fn render_country_picker_page(
         theme.accent_primary
     };
 
-    let horiz_gutter = if layout.is_mobile { 16.0 } else { 24.0 };
-    let top_pad = if layout.is_mobile { 16.0 } else { 24.0 };
+    let horiz_gutter = if layout.is_split_card {
+        0.0
+    } else if layout.is_mobile {
+        16.0
+    } else {
+        24.0
+    };
+    let top_pad = if layout.is_split_card {
+        0.0
+    } else if layout.is_mobile {
+        16.0
+    } else {
+        24.0
+    };
 
     // Pinned Top Header: Back button + Rounded Pill Search Bar
     let top_search_header = div()
@@ -302,11 +314,10 @@ pub(crate) fn render_country_picker_page(
                             theme,
                         ))
                         .child(
-                            div().flex_1().min_w_0().child(
-                                Input::new(&search_entity)
-                                    .borderless(true)
-                                    .theme(theme),
-                            ),
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .child(Input::new(&search_entity).borderless(true).theme(theme)),
                         )
                         .children(has_query.then(|| {
                             div()
@@ -450,7 +461,15 @@ pub(crate) fn render_country_picker_page(
 
             list_col = list_col.child(
                 row.on_click(cx.listener(move |this, _, window, cx| {
-                    this.select_auth_phone_country(iso, code, ph, &phone_ent, &search_ent, window, cx);
+                    this.select_auth_phone_country(
+                        iso,
+                        code,
+                        ph,
+                        &phone_ent,
+                        &search_ent,
+                        window,
+                        cx,
+                    );
                 }))
                 .child(
                     div()

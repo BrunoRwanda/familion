@@ -1,6 +1,5 @@
 use std::time::Duration;
 
-use gpui_kit::prelude::*;
 use gpui_kit::{
     Animation, AnimationExt as _, Context, ElementId, InteractiveElement, IntoElement,
     ParentElement, Styled, Window, div, ease_out_quint, px,
@@ -11,6 +10,7 @@ use super::auth_country_picker::render_country_picker_page;
 use super::auth_footer::render_auth_footer;
 use super::auth_inputs::AuthInputs;
 use super::auth_register::render_register_view;
+use super::auth_theme_dialog::render_auth_theme_dialog;
 use super::auth_views::{render_login_view, render_welcome_view};
 use crate::RootView;
 use crate::common::utils::StyleComposeExt as _;
@@ -19,10 +19,12 @@ use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::hooks::use_mobile::{MOBILE_BREAKPOINT, viewport_height, viewport_width};
 use crate::safe_area::SafeAreaInsets;
 use crate::state::{AppState, AuthViewMode};
-use crate::theme::{SemanticTheme, ThemeMode};
+use crate::theme::{SemanticTheme, ThemeMode, hex_to_hsla};
 use crate::updater::ui::UpdateBanner;
 
 const AUTH_MAX_WIDTH_PX: f32 = 380.0;
+const SPLIT_CARD_MIN_WIDTH_PX: f32 = 760.0;
+const WIDE_DESKTOP_WIDTH_PX: f32 = 1080.0;
 const NARROW_SCREEN_WIDTH_PX: f32 = 420.0;
 const ULTRA_NARROW_WIDTH_PX: f32 = 360.0;
 
@@ -30,6 +32,8 @@ const ULTRA_NARROW_WIDTH_PX: f32 = 360.0;
 pub struct AuthResponsiveLayout {
     pub is_mobile: bool,
     pub is_narrow: bool,
+    pub is_split_card: bool,
+    pub split_left_pad: f32,
     pub center_vertically: bool,
     pub outer_px: f32,
     pub top_bar_pt: f32,
@@ -57,6 +61,12 @@ impl AuthResponsiveLayout {
         let is_mobile = vw < MOBILE_BREAKPOINT;
         let is_narrow = usable_w < NARROW_SCREEN_WIDTH_PX;
         let is_ultra_narrow = usable_w < ULTRA_NARROW_WIDTH_PX;
+        let is_split_card = !is_mobile && vw >= SPLIT_CARD_MIN_WIDTH_PX;
+        let split_left_pad = if vw >= WIDE_DESKTOP_WIDTH_PX {
+            64.0
+        } else {
+            36.0
+        };
 
         let min_center_height = if is_register { 560.0 } else { 520.0 };
         let center_vertically = usable_h >= min_center_height;
@@ -70,18 +80,42 @@ impl AuthResponsiveLayout {
             32.0
         };
 
-        let top_bar_pt = if is_mobile { 26.0 } else { 32.0 };
+        let top_bar_pt = if is_mobile { 26.0 } else { 24.0 };
         let body_pt = if center_vertically { 8.0 } else { 4.0 };
         let body_pb = if center_vertically { 8.0 } else { 16.0 };
 
-        let section_gap = if compact_vertical { 28.0 } else { 36.0 };
-        let form_gap = if compact_vertical { 12.0 } else { 14.0 };
-        let logo_size = if compact_vertical { 76.0 } else { 92.0 };
-        let wordmark_width = if compact_vertical { 190.0 } else { 220.0 };
+        let section_gap = if is_split_card {
+            22.0
+        } else if compact_vertical {
+            28.0
+        } else {
+            36.0
+        };
+        let form_gap = if compact_vertical || is_split_card {
+            12.0
+        } else {
+            14.0
+        };
+        let logo_size = if is_split_card {
+            64.0
+        } else if compact_vertical {
+            76.0
+        } else {
+            92.0
+        };
+        let wordmark_width = if is_split_card {
+            172.0
+        } else if compact_vertical {
+            190.0
+        } else {
+            220.0
+        };
 
         Self {
             is_mobile,
             is_narrow,
+            is_split_card,
+            split_left_pad,
             center_vertically,
             outer_px,
             top_bar_pt,
@@ -120,6 +154,92 @@ impl AuthScreen {
         );
 
         if state.auth_phone_country_open {
+            let picker_el = div()
+                .flex_1()
+                .w_full()
+                .min_w_0()
+                .min_h_0()
+                .flex()
+                .flex_col()
+                .child(render_country_picker_page(
+                    state,
+                    inputs,
+                    layout,
+                    if layout.is_split_card {
+                        SafeAreaInsets::zero()
+                    } else {
+                        effective_safe_area
+                    },
+                    theme,
+                    cx,
+                ))
+                .with_animation(
+                    ElementId::Name("auth-country-picker-anim".into()),
+                    Animation::new(Duration::from_millis(200)).with_easing(ease_out_quint()),
+                    |el, delta| {
+                        let shift = (1.0 - delta) * 18.0;
+                        el.mt(px(shift)).opacity(delta)
+                    },
+                );
+
+            if layout.is_split_card {
+                let is_dark = theme.mode == ThemeMode::Dark;
+                let card_bg = if is_dark {
+                    hex_to_hsla("#171126").opacity(0.84)
+                } else {
+                    theme.bg_surface.opacity(0.90)
+                };
+                let card_border = if is_dark {
+                    theme.primary_hover.opacity(0.28)
+                } else {
+                    theme.primary.opacity(0.18)
+                };
+
+                return div()
+                    .id(id)
+                    .relative()
+                    .flex_1()
+                    .w_full()
+                    .h_full()
+                    .min_w_0()
+                    .min_h_0()
+                    .flex()
+                    .flex_col()
+                    .bg(theme.bg_canvas)
+                    .font_family(theme.font_family)
+                    .child(AuthBackdrop::render(window, theme))
+                    .child(
+                        div()
+                            .flex_1()
+                            .w_full()
+                            .min_w_0()
+                            .min_h_0()
+                            .flex()
+                            .flex_col()
+                            .justify_center()
+                            .items_start()
+                            .py(px(28.0))
+                            .pl(px(layout.split_left_pad) + effective_safe_area.left_px())
+                            .pr(px(32.0) + effective_safe_area.right_px())
+                            .child(
+                                div()
+                                    .w_full()
+                                    .max_w(px(420.0))
+                                    .h(px(620.0))
+                                    .max_h_full()
+                                    .rounded(px(24.0))
+                                    .border_1()
+                                    .border_color(card_border)
+                                    .bg(card_bg)
+                                    .shadow_lg()
+                                    .p(px(22.0))
+                                    .flex()
+                                    .flex_col()
+                                    .child(picker_el),
+                            ),
+                    );
+            }
+
             return div()
                 .id(id)
                 .relative()
@@ -133,32 +253,7 @@ impl AuthScreen {
                 .bg(theme.bg_canvas)
                 .font_family(theme.font_family)
                 .child(AuthBackdrop::render(window, theme))
-                .child(
-                    div()
-                        .flex_1()
-                        .w_full()
-                        .min_w_0()
-                        .min_h_0()
-                        .flex()
-                        .flex_col()
-                        .child(render_country_picker_page(
-                            state,
-                            inputs,
-                            layout,
-                            effective_safe_area,
-                            theme,
-                            cx,
-                        ))
-                        .with_animation(
-                            ElementId::Name("auth-country-picker-anim".into()),
-                            Animation::new(Duration::from_millis(200))
-                                .with_easing(ease_out_quint()),
-                            |el, delta| {
-                                let shift = (1.0 - delta) * 18.0;
-                                el.mt(px(shift)).opacity(delta)
-                            },
-                        ),
-                );
+                .child(picker_el);
         }
 
         let (mode_key, raw_body) = match state.auth_view_mode {
@@ -194,6 +289,133 @@ impl AuthScreen {
                     el.ml(px(shift)).mr(px(-shift)).opacity(delta)
                 },
             );
+
+        if layout.is_split_card {
+            let is_dark = theme.mode == ThemeMode::Dark;
+            let card_bg = if is_dark {
+                hex_to_hsla("#171126").opacity(0.84)
+            } else {
+                theme.bg_surface.opacity(0.90)
+            };
+            let card_border = if is_dark {
+                theme.primary_hover.opacity(0.28)
+            } else {
+                theme.primary.opacity(0.18)
+            };
+
+            return div()
+                .id(id)
+                .relative()
+                .flex_1()
+                .w_full()
+                .h_full()
+                .min_w_0()
+                .min_h_0()
+                .flex()
+                .flex_col()
+                .bg(theme.bg_canvas)
+                .font_family(theme.font_family)
+                .child(AuthBackdrop::render(window, theme))
+                // Top-right theme toggle floating over the studio backdrop
+                .child(
+                    div()
+                        .w_full()
+                        .flex_shrink_0()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .justify_end()
+                        .pt(px(20.0) + effective_safe_area.top_px())
+                        .px(px(28.0))
+                        .child(
+                            Button::new("auth-top-theme-toggle")
+                                .ghost()
+                                .size(ButtonSize::IconSm)
+                                .rounded(px(10.0))
+                                .theme(theme)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.state.auth_theme_dialog_open = true;
+                                    cx.notify();
+                                }))
+                                .child(app_icon(
+                                    AppIcon::Palette,
+                                    IconSize::Md,
+                                    IconTone::Muted,
+                                    theme,
+                                )),
+                        ),
+                )
+                // Left-aligned floating auth card (Teams-inspired split layout)
+                .child(
+                    ScrollArea::new("auth-scroll-body")
+                        .vertical()
+                        .scrollbar_mode(ScrollbarMode::Always)
+                        .theme(theme)
+                        .flex_1()
+                        .w_full()
+                        .min_w_0()
+                        .min_h_0()
+                        .rounded_none()
+                        .viewport_style(move |s| {
+                            *s = std::mem::take(s)
+                                .rounded_none()
+                                .pt(px(8.0))
+                                .pb(px(28.0) + effective_safe_area.total_bottom_px())
+                                .pl(px(layout.split_left_pad) + effective_safe_area.left_px())
+                                .pr(px(32.0) + effective_safe_area.right_px());
+                        })
+                        .child(
+                            div()
+                                .w_full()
+                                .min_h_full()
+                                .flex()
+                                .flex_col()
+                                .items_start()
+                                .cx_when(layout.center_vertically, |d| d.justify_center())
+                                .cx_when(!layout.center_vertically, |d| d.justify_start())
+                                .child(
+                                    div()
+                                        .w_full()
+                                        .max_w(px(420.0))
+                                        .rounded(px(24.0))
+                                        .border_1()
+                                        .border_color(card_border)
+                                        .bg(card_bg)
+                                        .shadow_lg()
+                                        .p(px(28.0))
+                                        .flex()
+                                        .flex_col()
+                                        .gap(px(18.0))
+                                        .children(show_back.then(|| {
+                                            div().w_full().flex().justify_start().child(
+                                                Button::new("auth-top-back-btn")
+                                                    .ghost()
+                                                    .size(ButtonSize::Sm)
+                                                    .rounded(px(10.0))
+                                                    .icon_start(AppIcon::ArrowLeft)
+                                                    .theme(theme)
+                                                    .disabled(state.is_busy)
+                                                    .child(umuryango_i18n::t(
+                                                        state.locale,
+                                                        "common.back",
+                                                    ))
+                                                    .on_click(cx.listener(|this, _, _, cx| {
+                                                        this.handle_auth_back(cx)
+                                                    })),
+                                            )
+                                        }))
+                                        .child(body_content)
+                                        .child(
+                                            div()
+                                                .w_full()
+                                                .pt(px(6.0))
+                                                .child(render_auth_footer(state, theme, cx)),
+                                        ),
+                                ),
+                        ),
+                )
+                .children(render_auth_theme_dialog(state, theme, cx));
+        }
 
         div()
             .id(id)
@@ -236,27 +458,23 @@ impl AuthScreen {
                     } else {
                         div().h(px(36.0)).w(px(1.0)).into_any_element()
                     })
-                    .child({
-                        let next_dark = theme.mode != ThemeMode::Dark;
+                    .child(
                         Button::new("auth-top-theme-toggle")
                             .ghost()
                             .size(ButtonSize::IconSm)
                             .rounded(px(10.0))
                             .theme(theme)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.set_theme_mode(next_dark, cx);
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.state.auth_theme_dialog_open = true;
+                                cx.notify();
                             }))
                             .child(app_icon(
-                                if next_dark {
-                                    AppIcon::Moon
-                                } else {
-                                    AppIcon::Sun
-                                },
+                                AppIcon::Palette,
                                 IconSize::Md,
                                 IconTone::Muted,
                                 theme,
-                            ))
-                    }),
+                            )),
+                    ),
             )
             // Scrollable Main Body
             .child(
@@ -319,6 +537,7 @@ impl AuthScreen {
                     .pr(px(layout.outer_px) + effective_safe_area.right_px())
                     .child(render_auth_footer(state, theme, cx))
             }))
+            .children(render_auth_theme_dialog(state, theme, cx))
     }
 }
 
@@ -356,14 +575,16 @@ mod tests {
     }
 
     #[test]
-    fn desktop_layout_preserves_generous_spacing_and_full_logo() {
+    fn desktop_layout_preserves_generous_spacing_and_uses_split_card() {
         let layout = AuthResponsiveLayout::compute(1280.0, 800.0, SafeAreaInsets::zero(), false);
         assert!(!layout.is_mobile);
         assert!(!layout.is_narrow);
+        assert!(layout.is_split_card);
+        assert_eq!(layout.split_left_pad, 64.0);
         assert!(layout.center_vertically);
         assert_eq!(layout.outer_px, 32.0);
-        assert_eq!(layout.logo_size, 92.0);
-        assert_eq!(layout.wordmark_width, 220.0);
+        assert_eq!(layout.logo_size, 64.0);
+        assert_eq!(layout.wordmark_width, 172.0);
     }
 
     #[test]

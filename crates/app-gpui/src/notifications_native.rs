@@ -71,11 +71,7 @@ pub fn show_desktop_notification(
     {
         crate::web_platform::show_web_notification(title, body, avatar_url, sound_enabled);
     }
-    #[cfg(all(
-        feature = "native",
-        not(target_arch = "wasm32"),
-        target_os = "android"
-    ))]
+    #[cfg(all(feature = "native", not(target_arch = "wasm32"), target_os = "android"))]
     {
         let _ = avatar_url;
         show_android_system_notification(
@@ -123,7 +119,8 @@ fn resolve_desktop_icon_path(avatar_url: Option<&str>) -> Option<std::path::Path
             let mut hasher = std::collections::hash_map::DefaultHasher::new();
             std::hash::Hash::hash(raw, &mut hasher);
             let hash = std::hash::Hasher::finish(&hasher);
-            let cache_path = std::env::temp_dir().join(format!("familion-notif-avatar-{hash:016x}.png"));
+            let cache_path =
+                std::env::temp_dir().join(format!("familion-notif-avatar-{hash:016x}.png"));
             if cache_path.exists() {
                 return Some(cache_path);
             }

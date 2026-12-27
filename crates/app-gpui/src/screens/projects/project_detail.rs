@@ -435,7 +435,10 @@ fn render_activity_card(
                 .child(
                     EmptyHeader::new()
                         .child(EmptyMedia::new().icon(AppIcon::FuturePlans).theme(theme))
-                        .child(EmptyDescription::new(t(loc, "dashboard.no_transactions_yet"))),
+                        .child(EmptyDescription::new(t(
+                            loc,
+                            "dashboard.no_transactions_yet",
+                        ))),
                 )
                 .children((remaining > Decimal::ZERO).then(|| {
                     Button::new("project-detail-empty-alloc-btn")
@@ -492,16 +495,12 @@ fn render_activity_card(
                     .items_center()
                     .justify_between()
                     .gap(px(12.0))
-                    .child(
-                        div()
-                            .flex_shrink_0()
-                            .child(Avatar::from_profile(
-                                &actor_name,
-                                avatar_url,
-                                AvatarSize::Sm,
-                                theme,
-                            )),
-                    )
+                    .child(div().flex_shrink_0().child(Avatar::from_profile(
+                        &actor_name,
+                        avatar_url,
+                        AvatarSize::Sm,
+                        theme,
+                    )))
                     .child(
                         div()
                             .min_w_0()

@@ -178,12 +178,7 @@ pub(crate) fn render_auth_footer(
                                 }))
                                 .child(umuryango_i18n::t(state.locale, "legal.terms_short")),
                         )
-                        .child(
-                            div()
-                                .text_xs()
-                                .text_color(theme.text_muted)
-                                .child("·"),
-                        )
+                        .child(div().text_xs().text_color(theme.text_muted).child("·"))
                         .child(
                             div()
                                 .id("auth-privacy-link")

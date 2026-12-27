@@ -88,11 +88,7 @@ impl RootView {
         cx.notify();
     }
 
-    pub fn open_money_loans_tab(
-        &mut self,
-        filter: MoneyLoanFilter,
-        cx: &mut Context<Self>,
-    ) {
+    pub fn open_money_loans_tab(&mut self, filter: MoneyLoanFilter, cx: &mut Context<Self>) {
         self.state.money_tab = MoneyTab::Commit;
         self.state.commit_sub_tab = CommitSubTab::Loans;
         self.state.money_loan_filter = filter;

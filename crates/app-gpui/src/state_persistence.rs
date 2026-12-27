@@ -26,20 +26,20 @@ use crate::state::{
     CornerRadiusPreset, NotificationItem, NotificationPreferences, SESSION_KEY_FAMILY_ID,
     SESSION_KEY_LOCALE, SESSION_KEY_TOKEN, SESSION_KEY_USER_AVATAR, SESSION_KEY_USER_BIRTH_DATE,
     SESSION_KEY_USER_EMAIL, SESSION_KEY_USER_GENDER, SESSION_KEY_USER_ID, SESSION_KEY_USER_NAME,
-    SESSION_KEY_USER_PHONE, SETTINGS_KEY_ANDROID_PUSH_PROMPTED, SETTINGS_KEY_DEVICE_FINGERPRINT,
-    SETTINGS_KEY_NOTIFICATION_PREFS, SETTINGS_KEY_RADIUS_PRESET, SETTINGS_KEY_THEME_CONFIG,
-    SETTINGS_KEY_THEME_PREFERENCE,
-    SETTINGS_KEY_DISPLAY_CURRENCY, SETTINGS_KEY_CURRENCY_RATE, SETTINGS_KEY_USD_RATES_JSON,
-    SETTINGS_KEY_CURRENCY_UPDATED_AT, ThemePreferenceMode,
+    SESSION_KEY_USER_PHONE, SETTINGS_KEY_ANDROID_PUSH_PROMPTED, SETTINGS_KEY_CURRENCY_RATE,
+    SETTINGS_KEY_CURRENCY_UPDATED_AT, SETTINGS_KEY_DEVICE_FINGERPRINT,
+    SETTINGS_KEY_DISPLAY_CURRENCY, SETTINGS_KEY_NOTIFICATION_PREFS, SETTINGS_KEY_RADIUS_PRESET,
+    SETTINGS_KEY_THEME_CONFIG, SETTINGS_KEY_THEME_PREFERENCE, SETTINGS_KEY_USD_RATES_JSON,
+    ThemePreferenceMode,
 };
-#[cfg(not(target_arch = "wasm32"))]
-use rust_decimal::Decimal;
-#[cfg(not(target_arch = "wasm32"))]
-use std::str::FromStr;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::theme::{SemanticTheme, ThemeConfig, ThemeMode};
 #[cfg(not(target_arch = "wasm32"))]
 use chrono::NaiveDate;
+#[cfg(not(target_arch = "wasm32"))]
+use rust_decimal::Decimal;
+#[cfg(not(target_arch = "wasm32"))]
+use std::str::FromStr;
 
 impl AppState {
     /// Reloads cached entities matching active scope from SQLite (never seeds fake records).

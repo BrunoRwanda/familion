@@ -14,9 +14,7 @@ use super::auth_inputs::AuthInputs;
 use crate::RootView;
 use crate::assets::AppAssets;
 use crate::common::countries::find_country_by_iso;
-use crate::common::{
-    FloatingInput, InputState, PhoneInput, Separator, Spinner, text_mask_toggle,
-};
+use crate::common::{FloatingInput, InputState, PhoneInput, Separator, Spinner, text_mask_toggle};
 use crate::components::icon::{
     AppIcon, BrandMark, IconSize, IconTone, app_icon, brand_mark, brand_wordmark,
 };
@@ -465,7 +463,7 @@ pub(crate) fn render_floating_text_input(
         .bg_color(field_bg_color(theme))
         .border_color(field_border_color(theme, false))
         .focus_border_color(theme.primary_hover)
-        .label_bg(theme.bg_canvas)
+        .label_bg(theme.bg_surface)
         .ring(false)
         .disabled(disabled)
         .theme(theme)
@@ -510,9 +508,9 @@ pub(super) fn render_mode_switch_link(
 
 pub(crate) fn field_bg_color(theme: &SemanticTheme) -> gpui_kit::Hsla {
     if theme.mode == ThemeMode::Dark {
-        theme.bg_surface.opacity(0.88)
+        theme.primary_deep.opacity(0.38)
     } else {
-        theme.bg_surface
+        theme.bg_surface.opacity(0.90)
     }
 }
 
@@ -520,16 +518,16 @@ pub(crate) fn field_border_color(theme: &SemanticTheme, is_focused: bool) -> gpu
     if is_focused {
         theme.primary_hover
     } else if theme.mode == ThemeMode::Dark {
-        theme.text_primary.opacity(0.14)
+        theme.primary_hover.opacity(0.24)
     } else {
-        theme.border_subtle
+        theme.primary.opacity(0.18)
     }
 }
 
 pub(crate) fn divider_stroke(theme: &SemanticTheme) -> gpui_kit::Hsla {
     if theme.mode == ThemeMode::Dark {
-        theme.text_primary.opacity(0.14)
+        theme.primary_hover.opacity(0.24)
     } else {
-        theme.border_subtle
+        theme.primary.opacity(0.16)
     }
 }

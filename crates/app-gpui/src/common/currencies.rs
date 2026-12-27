@@ -287,10 +287,7 @@ mod tests {
             }
         });
         let (rates, updated) = parse_usd_rates_payload(&sample).expect("valid USD payload");
-        assert_eq!(
-            updated.as_deref(),
-            Some("Sun, 27 Dec 2026 00:02:31 +0000")
-        );
+        assert_eq!(updated.as_deref(), Some("Sun, 27 Dec 2026 00:02:31 +0000"));
 
         let rwf = find_currency("RWF").unwrap();
         assert_eq!(

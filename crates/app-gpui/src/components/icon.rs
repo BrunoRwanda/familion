@@ -134,6 +134,7 @@ pub enum AppIcon {
     // Theme, Language & Status
     Sun,
     Moon,
+    Palette,
     Language,
     Bell,
     SyncOnline,
@@ -205,6 +206,7 @@ impl AppIcon {
             AppIcon::EyeSlash => "eye-slash.svg",
             AppIcon::Sun => "sun.svg",
             AppIcon::Moon => "moon.svg",
+            AppIcon::Palette => "palette.svg",
             AppIcon::Language => "globe.svg",
             AppIcon::Bell => "bell.svg",
             AppIcon::SyncOnline => "wifi.svg",
@@ -280,6 +282,7 @@ impl AppIcon {
             AppIcon::EyeSlash => "crates/app-gpui/assets/icons/fontawesome/eye-slash.svg",
             AppIcon::Sun => "crates/app-gpui/assets/icons/fontawesome/sun.svg",
             AppIcon::Moon => "crates/app-gpui/assets/icons/fontawesome/moon.svg",
+            AppIcon::Palette => "crates/app-gpui/assets/icons/fontawesome/palette.svg",
             AppIcon::Language => "crates/app-gpui/assets/icons/fontawesome/globe.svg",
             AppIcon::Bell => "crates/app-gpui/assets/icons/fontawesome/bell.svg",
             AppIcon::SyncOnline => "crates/app-gpui/assets/icons/fontawesome/wifi.svg",

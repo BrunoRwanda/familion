@@ -182,38 +182,39 @@ impl RenderOnce for PhoneInput {
             theme.border_subtle
         };
 
-        let prefix_el = if let Some(custom) = self.custom_prefix {
-            custom
-        } else {
-            div()
-                .h_full()
-                .px(px(14.0))
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(px(6.0))
-                .border_r_1()
-                .border_color(divider_color)
-                .child(
-                    div()
-                        .size(px(22.0))
-                        .rounded_full()
-                        .overflow_hidden()
-                        .flex_shrink_0()
-                        .child(locale_flag(self.flag_locale, 22.0)),
-                )
-                .child(
-                    div()
-                        .text_sm()
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(theme.text_primary)
-                        .child(self.country_code),
-                )
-                .children(self.show_country_chevron.then(|| {
-                    app_icon(AppIcon::ChevronDown, IconSize::Xs, IconTone::Muted, theme)
-                }))
-                .into_any_element()
-        };
+        let prefix_el =
+            if let Some(custom) = self.custom_prefix {
+                custom
+            } else {
+                div()
+                    .h_full()
+                    .px(px(14.0))
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(6.0))
+                    .border_r_1()
+                    .border_color(divider_color)
+                    .child(
+                        div()
+                            .size(px(22.0))
+                            .rounded_full()
+                            .overflow_hidden()
+                            .flex_shrink_0()
+                            .child(locale_flag(self.flag_locale, 22.0)),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(theme.text_primary)
+                            .child(self.country_code),
+                    )
+                    .children(self.show_country_chevron.then(|| {
+                        app_icon(AppIcon::ChevronDown, IconSize::Xs, IconTone::Muted, theme)
+                    }))
+                    .into_any_element()
+            };
 
         let mut control = div()
             .id(self.id)

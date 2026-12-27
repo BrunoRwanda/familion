@@ -200,9 +200,12 @@ impl TitleBar {
                     ))
                     .child(render_notifications_btn(state, hover_bg, theme, cx))
                     .child(render_page_actions_menu(state, hover_bg, theme, cx))
-                    .children(state.active_scope.is_family().then(|| {
-                        render_handover_text_btn(loc, hover_bg, theme, cx)
-                    })),
+                    .children(
+                        state
+                            .active_scope
+                            .is_family()
+                            .then(|| render_handover_text_btn(loc, hover_bg, theme, cx)),
+                    ),
             )
             .child(render_window_controls(loc, theme, is_maximized))
     }
@@ -471,12 +474,7 @@ fn render_breadcrumb(
         .items_center()
         .gap(px(4.0))
         .child(ws_dropdown)
-        .child(
-            div()
-                .text_xs()
-                .text_color(theme.text_muted)
-                .child("/"),
-        )
+        .child(div().text_xs().text_color(theme.text_muted).child("/"))
         .child(
             div()
                 .px(px(6.0))
@@ -631,9 +629,24 @@ fn render_page_actions_menu(
                     .theme(&tooltip_theme)
                     .build(window, cx)
             })
-            .child(div().size(px(3.0)).rounded(PresetRadius::FULL).bg(dot_color))
-            .child(div().size(px(3.0)).rounded(PresetRadius::FULL).bg(dot_color))
-            .child(div().size(px(3.0)).rounded(PresetRadius::FULL).bg(dot_color)),
+            .child(
+                div()
+                    .size(px(3.0))
+                    .rounded(PresetRadius::FULL)
+                    .bg(dot_color),
+            )
+            .child(
+                div()
+                    .size(px(3.0))
+                    .rounded(PresetRadius::FULL)
+                    .bg(dot_color),
+            )
+            .child(
+                div()
+                    .size(px(3.0))
+                    .rounded(PresetRadius::FULL)
+                    .bg(dot_color),
+            ),
     );
 
     let mut group = DropdownMenuGroup::new();
@@ -641,20 +654,26 @@ fn render_page_actions_menu(
         Screen::Dashboard | Screen::Transactions => {
             group = group
                 .child(
-                    DropdownMenuItem::new("titlebar-act-income", t(loc, "dashboard.quick_income_btn"))
-                        .icon(AppIcon::Add)
-                        .theme(theme)
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.open_money_entry(QuickEntryMode::Income, window, cx);
-                        })),
+                    DropdownMenuItem::new(
+                        "titlebar-act-income",
+                        t(loc, "dashboard.quick_income_btn"),
+                    )
+                    .icon(AppIcon::Add)
+                    .theme(theme)
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.open_money_entry(QuickEntryMode::Income, window, cx);
+                    })),
                 )
                 .child(
-                    DropdownMenuItem::new("titlebar-act-expense", t(loc, "dashboard.quick_expense_btn"))
-                        .icon(AppIcon::Minus)
-                        .theme(theme)
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.open_money_entry(QuickEntryMode::Expense, window, cx);
-                        })),
+                    DropdownMenuItem::new(
+                        "titlebar-act-expense",
+                        t(loc, "dashboard.quick_expense_btn"),
+                    )
+                    .icon(AppIcon::Minus)
+                    .theme(theme)
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.open_money_entry(QuickEntryMode::Expense, window, cx);
+                    })),
                 );
             if state.can_create_wallet() {
                 group = group.child(
@@ -700,12 +719,15 @@ fn render_page_actions_menu(
         Screen::Members => {
             if state.active_scope.is_family() && state.active_role == FamilyRole::Head {
                 group = group.child(
-                    DropdownMenuItem::new("titlebar-act-invite", t(loc, "members.invite_short_btn"))
-                        .icon(AppIcon::UserPlus)
-                        .theme(theme)
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.open_modal(ActiveModal::InviteMember, window, cx);
-                        })),
+                    DropdownMenuItem::new(
+                        "titlebar-act-invite",
+                        t(loc, "members.invite_short_btn"),
+                    )
+                    .icon(AppIcon::UserPlus)
+                    .theme(theme)
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.open_modal(ActiveModal::InviteMember, window, cx);
+                    })),
                 );
             }
         }

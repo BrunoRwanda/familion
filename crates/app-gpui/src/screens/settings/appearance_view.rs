@@ -288,12 +288,7 @@ fn render_theme_mode_card(
                                 ),
                         )
                         .children(selected.then(|| {
-                            app_icon(
-                                AppIcon::Check,
-                                IconSize::Md,
-                                IconTone::AccentPrimary,
-                                theme,
-                            )
+                            app_icon(AppIcon::Check, IconSize::Md, IconTone::AccentPrimary, theme)
                         }))
                 })),
         )
@@ -329,115 +324,100 @@ fn render_studio_presets_card(
                         .theme(theme),
                 ),
         )
-        .child(
-            CardContent::new().size(CardSize::Sm).child(
-                div()
-                    .w_full()
-                    .grid()
-                    .grid_cols(2)
-                    .gap(px(8.0))
-                    .children(STUDIO_PRESETS.iter().copied().map(|preset| {
-                        let active = preset.matches_config(&state.theme_config);
-                        let border = if active {
-                            theme.accent_primary
-                        } else {
-                            theme.border_subtle
-                        };
-                        let hover_bg = theme.bg_elevated.opacity(0.45);
-                        let dot_bg = if theme.mode.is_dark() {
-                            hex_to_hsla(preset.dark_surface)
-                        } else {
-                            hex_to_hsla(preset.light_canvas)
-                        };
-                        let dot_primary = hex_to_hsla(preset.primary);
-                        let dot_hero = hex_to_hsla(preset.hero_accent);
+        .child(CardContent::new().size(CardSize::Sm).child(
+            div().w_full().grid().grid_cols(2).gap(px(8.0)).children(
+                STUDIO_PRESETS.iter().copied().map(|preset| {
+                    let active = preset.matches_config(&state.theme_config);
+                    let border = if active {
+                        theme.accent_primary
+                    } else {
+                        theme.border_subtle
+                    };
+                    let hover_bg = theme.bg_elevated.opacity(0.45);
+                    let dot_bg = if theme.mode.is_dark() {
+                        hex_to_hsla(preset.dark_surface)
+                    } else {
+                        hex_to_hsla(preset.light_canvas)
+                    };
+                    let dot_primary = hex_to_hsla(preset.primary);
+                    let dot_hero = hex_to_hsla(preset.hero_accent);
 
-                        div()
-                            .id(format!("settings-preset-{}", preset.slug))
-                            .min_w_0()
-                            .p(px(12.0))
-                            .rounded(row_radius)
-                            .bg(theme.bg_canvas)
-                            .border_1()
-                            .border_color(border)
-                            .cursor_pointer()
-                            .hover(move |s| s.bg(hover_bg))
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.apply_theme_preset(preset, window, cx);
-                            }))
-                            .flex()
-                            .flex_col()
-                            .gap(px(8.0))
-                            .child(
-                                div()
-                                    .w_full()
-                                    .flex()
-                                    .flex_row()
-                                    .items_center()
-                                    .justify_between()
-                                    .gap(px(6.0))
-                                    .child(
-                                        div()
-                                            .flex()
-                                            .flex_row()
-                                            .items_center()
-                                            .gap(px(5.0))
-                                            .child(
-                                                div()
-                                                    .size(px(14.0))
-                                                    .rounded_full()
-                                                    .bg(dot_bg)
-                                                    .border_1()
-                                                    .border_color(theme.border_subtle),
-                                            )
-                                            .child(
-                                                div()
-                                                    .size(px(14.0))
-                                                    .rounded_full()
-                                                    .bg(dot_primary),
-                                            )
-                                            .child(
-                                                div()
-                                                    .size(px(14.0))
-                                                    .rounded_full()
-                                                    .bg(dot_hero),
-                                            ),
-                                    )
-                                    .children(active.then(|| {
-                                        app_icon(
-                                            AppIcon::Check,
-                                            IconSize::Sm,
-                                            IconTone::AccentPrimary,
-                                            theme,
+                    div()
+                        .id(format!("settings-preset-{}", preset.slug))
+                        .min_w_0()
+                        .p(px(12.0))
+                        .rounded(row_radius)
+                        .bg(theme.bg_canvas)
+                        .border_1()
+                        .border_color(border)
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(hover_bg))
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.apply_theme_preset(preset, window, cx);
+                        }))
+                        .flex()
+                        .flex_col()
+                        .gap(px(8.0))
+                        .child(
+                            div()
+                                .w_full()
+                                .flex()
+                                .flex_row()
+                                .items_center()
+                                .justify_between()
+                                .gap(px(6.0))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .flex_row()
+                                        .items_center()
+                                        .gap(px(5.0))
+                                        .child(
+                                            div()
+                                                .size(px(14.0))
+                                                .rounded_full()
+                                                .bg(dot_bg)
+                                                .border_1()
+                                                .border_color(theme.border_subtle),
                                         )
-                                    })),
-                            )
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .gap(px(2.0))
-                                    .child(
-                                        div()
-                                            .w_full()
-                                            .truncate()
-                                            .text_xs()
-                                            .font_weight(FontWeight::BOLD)
-                                            .text_color(theme.text_primary)
-                                            .child(t(loc, preset.label_key)),
+                                        .child(div().size(px(14.0)).rounded_full().bg(dot_primary))
+                                        .child(div().size(px(14.0)).rounded_full().bg(dot_hero)),
+                                )
+                                .children(active.then(|| {
+                                    app_icon(
+                                        AppIcon::Check,
+                                        IconSize::Sm,
+                                        IconTone::AccentPrimary,
+                                        theme,
                                     )
-                                    .child(
-                                        div()
-                                            .w_full()
-                                            .truncate()
-                                            .text_size(px(11.0))
-                                            .text_color(theme.text_muted)
-                                            .child(t(loc, preset.desc_key)),
-                                    ),
-                            )
-                    })),
+                                })),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .gap(px(2.0))
+                                .child(
+                                    div()
+                                        .w_full()
+                                        .truncate()
+                                        .text_xs()
+                                        .font_weight(FontWeight::BOLD)
+                                        .text_color(theme.text_primary)
+                                        .child(t(loc, preset.label_key)),
+                                )
+                                .child(
+                                    div()
+                                        .w_full()
+                                        .truncate()
+                                        .text_size(px(11.0))
+                                        .text_color(theme.text_muted)
+                                        .child(t(loc, preset.desc_key)),
+                                ),
+                        )
+                }),
             ),
-        )
+        ))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -554,9 +534,10 @@ fn render_color_swatches_card(
                                         .border_color(theme.border_subtle),
                                 )
                                 .child(
-                                    div().flex_1().min_w_0().child(
-                                        Input::new(hex_input).borderless(true).theme(theme),
-                                    ),
+                                    div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .child(Input::new(hex_input).borderless(true).theme(theme)),
                                 ),
                         )
                         .child(
@@ -645,92 +626,94 @@ fn render_corner_radius_card(
                 .flex()
                 .flex_col()
                 .gap(px(8.0))
-                .children(radius_options.into_iter().map(
-                    |(preset, title, desc, row_id)| {
-                        let selected = state.radius_preset == preset;
-                        let border = if selected {
-                            theme.accent_primary
-                        } else {
-                            theme.border_subtle
-                        };
-                        let preview_border = if selected {
-                            theme.accent_primary
-                        } else {
-                            theme.text_muted
-                        };
-                        let preview_bg = if selected {
-                            theme.accent_primary.opacity(0.14)
-                        } else {
-                            theme.bg_surface
-                        };
-                        let hover_bg = theme.bg_elevated.opacity(0.45);
-                        let preview_radius = px(preset.base_px().min(14.0));
-                        div()
-                            .id(row_id)
-                            .w_full()
-                            .p(px(12.0))
-                            .rounded(row_radius)
-                            .bg(theme.bg_canvas)
-                            .border_1()
-                            .border_color(border)
-                            .cursor_pointer()
-                            .hover(move |s| s.bg(hover_bg))
-                            .flex()
-                            .flex_row()
-                            .items_center()
-                            .justify_between()
-                            .gap(px(12.0))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.set_radius_preset(preset, cx);
-                            }))
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .flex()
-                                    .flex_row()
-                                    .items_center()
-                                    .gap(px(12.0))
-                                    .child(
-                                        div()
-                                            .size(px(28.0))
-                                            .flex_shrink_0()
-                                            .rounded(preview_radius)
-                                            .border_2()
-                                            .border_color(preview_border)
-                                            .bg(preview_bg),
-                                    )
-                                    .child(
-                                        div()
-                                            .flex_1()
-                                            .min_w_0()
-                                            .flex()
-                                            .flex_col()
-                                            .gap(px(2.0))
-                                            .child(
-                                                div()
-                                                    .text_sm()
-                                                    .font_weight(FontWeight::SEMIBOLD)
-                                                    .text_color(theme.text_primary)
-                                                    .child(title),
-                                            )
-                                            .child(
-                                                div()
-                                                    .text_xs()
-                                                    .text_color(theme.text_muted)
-                                                    .child(desc),
-                                            ),
-                                    ),
-                            )
-                            .children(selected.then(|| {
-                                app_icon(
-                                    AppIcon::Check,
-                                    IconSize::Md,
-                                    IconTone::AccentPrimary,
-                                    theme,
+                .children(
+                    radius_options
+                        .into_iter()
+                        .map(|(preset, title, desc, row_id)| {
+                            let selected = state.radius_preset == preset;
+                            let border = if selected {
+                                theme.accent_primary
+                            } else {
+                                theme.border_subtle
+                            };
+                            let preview_border = if selected {
+                                theme.accent_primary
+                            } else {
+                                theme.text_muted
+                            };
+                            let preview_bg = if selected {
+                                theme.accent_primary.opacity(0.14)
+                            } else {
+                                theme.bg_surface
+                            };
+                            let hover_bg = theme.bg_elevated.opacity(0.45);
+                            let preview_radius = px(preset.base_px().min(14.0));
+                            div()
+                                .id(row_id)
+                                .w_full()
+                                .p(px(12.0))
+                                .rounded(row_radius)
+                                .bg(theme.bg_canvas)
+                                .border_1()
+                                .border_color(border)
+                                .cursor_pointer()
+                                .hover(move |s| s.bg(hover_bg))
+                                .flex()
+                                .flex_row()
+                                .items_center()
+                                .justify_between()
+                                .gap(px(12.0))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.set_radius_preset(preset, cx);
+                                }))
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .flex()
+                                        .flex_row()
+                                        .items_center()
+                                        .gap(px(12.0))
+                                        .child(
+                                            div()
+                                                .size(px(28.0))
+                                                .flex_shrink_0()
+                                                .rounded(preview_radius)
+                                                .border_2()
+                                                .border_color(preview_border)
+                                                .bg(preview_bg),
+                                        )
+                                        .child(
+                                            div()
+                                                .flex_1()
+                                                .min_w_0()
+                                                .flex()
+                                                .flex_col()
+                                                .gap(px(2.0))
+                                                .child(
+                                                    div()
+                                                        .text_sm()
+                                                        .font_weight(FontWeight::SEMIBOLD)
+                                                        .text_color(theme.text_primary)
+                                                        .child(title),
+                                                )
+                                                .child(
+                                                    div()
+                                                        .text_xs()
+                                                        .text_color(theme.text_muted)
+                                                        .child(desc),
+                                                ),
+                                        ),
                                 )
-                            }))
-                    },
-                )),
+                                .children(selected.then(|| {
+                                    app_icon(
+                                        AppIcon::Check,
+                                        IconSize::Md,
+                                        IconTone::AccentPrimary,
+                                        theme,
+                                    )
+                                }))
+                        }),
+                ),
         )
 }

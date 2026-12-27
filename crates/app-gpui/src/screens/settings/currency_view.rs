@@ -94,7 +94,12 @@ pub(super) fn render(
     }
 
     let active_code = state.display_currency.as_str();
-    let query = inputs.currency_search.read(cx).value().trim().to_lowercase();
+    let query = inputs
+        .currency_search
+        .read(cx)
+        .value()
+        .trim()
+        .to_lowercase();
     let has_query = !query.is_empty();
     let search_entity = inputs.currency_search.clone();
 
@@ -196,33 +201,29 @@ pub(super) fn render(
                         .truncate()
                         .child(benchmark_hint),
                 )
-                .child(
-                    div()
-                        .flex_shrink_0()
-                        .flex()
-                        .items_center()
-                        .child(if state.currency_rate_loading {
-                            Spinner::new()
-                                .size(IconSize::Sm)
-                                .theme(theme)
-                                .into_any_element()
-                        } else {
-                            Button::new("settings-currency-refresh-btn")
-                                .variant(ButtonVariant::Ghost)
-                                .size(ButtonSize::IconSm)
-                                .theme(theme)
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.refresh_currency_rates(true, cx);
-                                }))
-                                .child(app_icon(
-                                    AppIcon::SyncOnline,
-                                    IconSize::Sm,
-                                    IconTone::Muted,
-                                    theme,
-                                ))
-                                .into_any_element()
-                        }),
-                ),
+                .child(div().flex_shrink_0().flex().items_center().child(
+                    if state.currency_rate_loading {
+                        Spinner::new()
+                            .size(IconSize::Sm)
+                            .theme(theme)
+                            .into_any_element()
+                    } else {
+                        Button::new("settings-currency-refresh-btn")
+                            .variant(ButtonVariant::Ghost)
+                            .size(ButtonSize::IconSm)
+                            .theme(theme)
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.refresh_currency_rates(true, cx);
+                            }))
+                            .child(app_icon(
+                                AppIcon::SyncOnline,
+                                IconSize::Sm,
+                                IconTone::Muted,
+                                theme,
+                            ))
+                            .into_any_element()
+                    },
+                )),
         )
         // All-country currency rows with live 1$ rate on every row simultaneously
         .child(if filtered.is_empty() {

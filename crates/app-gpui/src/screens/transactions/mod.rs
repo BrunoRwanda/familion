@@ -19,14 +19,13 @@ pub mod savings_tab;
 
 use chrono::Utc;
 use gpui_kit::{
-    Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    Context, ElementId, FontWeight, IntoElement, ParentElement, Styled, Window, div, px,
 };
 use umuryango_i18n::t;
 
 use crate::RootView;
-use crate::common::{ScrollArea, ScrollbarMode};
 use crate::common::{Button, ButtonSize};
+use crate::common::{ScrollArea, ScrollbarMode};
 use crate::components::dashboard::{BalanceHeroCard, BalanceHeroHoldActions};
 use crate::components::icon::AppIcon;
 use crate::components::money::{MoneyCategoryInputs, PeriodDropdown, SegmentedTabBar};

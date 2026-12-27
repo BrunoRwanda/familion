@@ -317,17 +317,15 @@ pub async fn web_fetch_json<T: serde::de::DeserializeOwned>(
     serde_json::from_str::<T>(&text).map_err(|e| (status, format!("Invalid server response: {e}")))
 }
 
-fn build_web_notification(
-    title: &str,
-    body: &str,
-    icon_url: Option<&str>,
-    sound_enabled: bool,
-) {
+fn build_web_notification(title: &str, body: &str, icon_url: Option<&str>, sound_enabled: bool) {
     let opts = web_sys::NotificationOptions::new();
     opts.set_body(body);
     let resolved_icon = icon_url
         .map(str::trim)
-        .filter(|s| !s.is_empty() && (s.starts_with("http://") || s.starts_with("https://") || s.starts_with('/')))
+        .filter(|s| {
+            !s.is_empty()
+                && (s.starts_with("http://") || s.starts_with("https://") || s.starts_with('/'))
+        })
         .unwrap_or("/branding/icon.png");
     opts.set_icon(resolved_icon);
     opts.set_silent(Some(!sound_enabled));
@@ -348,12 +346,7 @@ pub fn request_web_notification_permission() {
 
 /// Displays a native browser notification via the Web Notifications API.
 /// If permission is `Default`, requests permission first and displays on grant.
-pub fn show_web_notification(
-    title: &str,
-    body: &str,
-    icon_url: Option<&str>,
-    sound_enabled: bool,
-) {
+pub fn show_web_notification(title: &str, body: &str, icon_url: Option<&str>, sound_enabled: bool) {
     match web_sys::Notification::permission() {
         web_sys::NotificationPermission::Granted => {
             build_web_notification(title, body, icon_url, sound_enabled);

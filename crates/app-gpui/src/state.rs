@@ -213,6 +213,7 @@ pub struct AppState {
     pub auth_terms_accepted: bool,
     pub terms_return_screen: Option<Screen>,
     pub auth_prefs_open: bool,
+    pub auth_theme_dialog_open: bool,
     pub google_oauth_pending: bool,
     pub auth_phone: String,
     pub auth_phone_country_iso: String,
@@ -413,6 +414,7 @@ impl Default for AppState {
             auth_terms_accepted: false,
             terms_return_screen: None,
             auth_prefs_open: false,
+            auth_theme_dialog_open: false,
             google_oauth_pending: false,
             auth_phone: String::new(),
             auth_phone_country_iso: "RW".to_string(),
@@ -654,8 +656,11 @@ impl AppState {
         self.selected_loan_id = None;
         self.selected_project_id = None;
         self.auth_prefs_open = false;
+        self.auth_theme_dialog_open = false;
         self.show_command_palette = false;
-        if !self.nav_history_traversing && !matches!(screen, Screen::Auth | Screen::Onboarding | Screen::Terms) {
+        if !self.nav_history_traversing
+            && !matches!(screen, Screen::Auth | Screen::Onboarding | Screen::Terms)
+        {
             if self.nav_history.is_empty() {
                 self.nav_history.push(screen);
                 self.nav_history_idx = 0;
@@ -667,7 +672,12 @@ impl AppState {
         }
         if screen != self.current_screen {
             if !self.nav_history_traversing {
-                self.nav_transition_direction = if screen.nav_rank() < self.current_screen.nav_rank() { -1 } else { 1 };
+                self.nav_transition_direction =
+                    if screen.nav_rank() < self.current_screen.nav_rank() {
+                        -1
+                    } else {
+                        1
+                    };
             }
             self.nav_transition_id = self.nav_transition_id.wrapping_add(1).max(1);
         }

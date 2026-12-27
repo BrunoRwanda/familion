@@ -23,8 +23,7 @@ use crate::common::{ScrollArea, ScrollbarMode};
 use crate::components::dashboard::{
     BalanceHeroCard, BalanceHeroHoldActions, CategorySpendingCard, DashboardSurface,
     GoalsProgressCard, LoansPlansOverviewCard, RecentTransactionsCard, RecentTxMode,
-    ScopeNetworkCard, WalletStrip,
-    WalletStripVariant, WeeklyCashflowCard,
+    ScopeNetworkCard, WalletStrip, WalletStripVariant, WeeklyCashflowCard,
 };
 use crate::components::icon::{AppIcon, IconSize};
 use crate::components::money::{PeriodDropdown, SmsPendingBanner};
@@ -233,9 +232,10 @@ impl DashboardScreen {
                 theme,
                 cx,
             ))
-            .children(show_onboarding_strip.then(|| {
-                Self::render_onboarding_strip(snap.is_family, locale, theme, cx)
-            }));
+            .children(
+                show_onboarding_strip
+                    .then(|| Self::render_onboarding_strip(snap.is_family, locale, theme, cx)),
+            );
 
         if is_mobile {
             content = content
@@ -523,19 +523,10 @@ impl DashboardScreen {
                             t(locale, "dashboard.get_started_step_wallet"),
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
-                            this.open_modal(
-                                crate::state::ActiveModal::AddWallet,
-                                window,
-                                cx,
-                            );
+                            this.open_modal(crate::state::ActiveModal::AddWallet, window, cx);
                         })),
                     )
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(theme.text_muted)
-                            .child("→"),
-                    )
+                    .child(div().text_xs().text_color(theme.text_muted).child("→"))
                     .child(
                         step_style(
                             "dash-onboard-step-entry",
@@ -545,28 +536,25 @@ impl DashboardScreen {
                             this.open_quick_entry(window, cx);
                         })),
                     )
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(theme.text_muted)
-                            .child("→"),
-                    )
+                    .child(div().text_xs().text_color(theme.text_muted).child("→"))
                     .child(
                         step_style(
                             "dash-onboard-step-invite",
                             t(locale, "dashboard.get_started_step_invite"),
                         )
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            if is_family {
-                                this.open_modal(
-                                    crate::state::ActiveModal::InviteMember,
-                                    window,
-                                    cx,
-                                );
-                            } else {
-                                this.open_family_settings(cx);
-                            }
-                        })),
+                        .on_click(cx.listener(
+                            move |this, _, window, cx| {
+                                if is_family {
+                                    this.open_modal(
+                                        crate::state::ActiveModal::InviteMember,
+                                        window,
+                                        cx,
+                                    );
+                                } else {
+                                    this.open_family_settings(cx);
+                                }
+                            },
+                        )),
                     ),
             )
             .child(

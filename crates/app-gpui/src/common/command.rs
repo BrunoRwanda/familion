@@ -617,17 +617,12 @@ impl RenderOnce for CommandItem {
                     .child(CommandShortcut::new(sc).theme(&theme)),
             );
         } else if self.checked {
-            row = row.child(
-                div()
-                    .flex_shrink_0()
-                    .ml_auto()
-                    .child(app_icon(
-                        AppIcon::Check,
-                        IconSize::Sm,
-                        IconTone::AccentPrimary,
-                        &theme,
-                    )),
-            );
+            row = row.child(div().flex_shrink_0().ml_auto().child(app_icon(
+                AppIcon::Check,
+                IconSize::Sm,
+                IconTone::AccentPrimary,
+                &theme,
+            )));
         }
 
         if !self.disabled
