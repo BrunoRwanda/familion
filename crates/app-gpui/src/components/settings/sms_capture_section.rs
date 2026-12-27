@@ -10,7 +10,7 @@ use umuryango_i18n::t;
 use crate::RootView;
 use crate::common::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, CardContent, CardHeader,
-    CardSize, CardTitle, Input, Switch, SwitchSize,
+    CardSize, CardTitle, FloatingInput, Switch, SwitchSize,
 };
 use crate::screens::settings::SettingsScreenInputs;
 use crate::sms_capture::{
@@ -255,7 +255,24 @@ impl SmsCaptureSection {
                                     .text_color(theme.text_secondary)
                                     .child(t(loc, "sms_capture.sender_name_label")),
                             )
-                            .child(Input::new(&inputs.sms_sender_name).theme(theme))
+                            .child(
+                                FloatingInput::new(
+                                    "sms-sender-name-input",
+                                    t(loc, "sms_capture.sender_name_placeholder"),
+                                    &inputs.sms_sender_name,
+                                )
+                                .outlined()
+                                .radius(theme.radius_lg())
+                                .height_px(40.0)
+                                .horizontal_padding(12.0)
+                                .bg_color(theme.bg_surface)
+                                .border_color(theme.border_subtle)
+                                .focus_border_color(theme.primary_hover)
+                                .on_surface()
+                                .label_bg(theme.bg_canvas)
+                                .ring(false)
+                                .theme(theme),
+                            )
                             .child(
                                 div()
                                     .flex()
@@ -367,11 +384,26 @@ impl SmsCaptureSection {
                                 div()
                                     .flex()
                                     .items_center()
-                                    .gap(px(6.0))
+                                    .gap(px(8.0))
                                     .child(
-                                        div()
-                                            .flex_1()
-                                            .child(Input::new(&inputs.sms_own_name).theme(theme)),
+                                        div().flex_1().min_w_0().child(
+                                            FloatingInput::new(
+                                                "sms-own-name-input",
+                                                t(loc, "sms_capture.own_name_placeholder"),
+                                                &inputs.sms_own_name,
+                                            )
+                                            .outlined()
+                                            .radius(theme.radius_lg())
+                                            .height_px(40.0)
+                                            .horizontal_padding(12.0)
+                                            .bg_color(theme.bg_canvas)
+                                            .border_color(theme.border_subtle)
+                                            .focus_border_color(theme.primary_hover)
+                                            .on_surface()
+                                            .label_bg(theme.bg_surface)
+                                            .ring(false)
+                                            .theme(theme),
+                                        ),
                                     )
                                     .child(
                                         Button::new("sms-add-own-name-btn")

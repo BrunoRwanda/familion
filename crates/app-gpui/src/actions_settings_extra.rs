@@ -506,6 +506,43 @@ impl RootView {
         cx.notify();
     }
 
+    pub fn send_test_notification(&mut self, cx: &mut Context<Self>) {
+        let locale = self.state.locale;
+        if !self.state.notification_prefs.phone_notifications_enabled {
+            self.state.set_toast(
+                umuryango_i18n::t(locale, "notifications_settings.test_disabled_toast"),
+                true,
+            );
+            cx.notify();
+            return;
+        }
+        let msg = umuryango_i18n::t(locale, "notifications_settings.test_sent_toast");
+        self.state.notifications.insert(
+            0,
+            crate::state::NotificationItem {
+                id: Uuid::new_v4(),
+                event: umuryango_core_domain::RealtimeEvent::AppUpdateAvailable {
+                    platform: "all".to_string(),
+                    version: env!("CARGO_PKG_VERSION").to_string(),
+                    is_mandatory: false,
+                },
+                message: msg.clone(),
+                timestamp: chrono::Utc::now(),
+                is_read: false,
+            },
+        );
+        self.state.unread_notifications_count += 1;
+        self.state.set_toast(msg.clone(), false);
+        crate::notifications_native::show_desktop_notification(
+            "Familion",
+            &msg,
+            None,
+            self.state.notification_prefs.sound_enabled,
+        );
+        self.sync_android_local_reminders();
+        cx.notify();
+    }
+
     pub fn register_current_device(&mut self, cx: &mut Context<Self>) {
         #[cfg(not(target_arch = "wasm32"))]
         {

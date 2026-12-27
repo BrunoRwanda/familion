@@ -25,7 +25,7 @@ use umuryango_i18n::t;
 
 use crate::RootView;
 use crate::common::{Button, ButtonSize};
-use crate::components::dashboard::BalanceHeroCard;
+use crate::components::dashboard::{BalanceHeroCard, BalanceHeroHoldActions};
 use crate::components::icon::AppIcon;
 use crate::components::money::{MoneyCategoryInputs, PeriodDropdown, SegmentedTabBar};
 use crate::components::quick_entry::QuickEntryMode;
@@ -107,7 +107,14 @@ impl TransactionsScreen {
 
         let view_income = cx.entity().clone();
         let view_expense = cx.entity().clone();
-        let hero_card = BalanceHeroCard::render_interactive(
+        let view_savings = cx.entity().clone();
+        let view_handover = cx.entity().clone();
+        let view_income_hold = cx.entity().clone();
+        let view_expense_hold = cx.entity().clone();
+        let view_savings_hold = cx.entity().clone();
+        let view_handover_hold = cx.entity().clone();
+        let handover_label = t(locale, "dashboard.handover_btn");
+        let hero_card = BalanceHeroCard::render_interactive_with_actions(
             "money-hero",
             &snap.balance_hero,
             Some(&snap.period_badge_text),
@@ -124,6 +131,45 @@ impl TransactionsScreen {
                     this.open_money_entry(QuickEntryMode::Expense, window, cx);
                 });
             })),
+            Some(Box::new(move |_, window, cx| {
+                view_savings.update(cx, |this, cx| {
+                    this.open_modal(crate::state::ActiveModal::AddPlan, window, cx);
+                });
+            })),
+            Some(&handover_label),
+            Some(Box::new(move |_, window, cx| {
+                view_handover.update(cx, |this, cx| {
+                    this.open_quick_handover(window, cx);
+                });
+            })),
+            BalanceHeroHoldActions {
+                on_income_hold: Some(Box::new(move |_, cx| {
+                    view_income_hold.update(cx, |this, cx| {
+                        this.open_money_cashflow_filtered_tab(
+                            crate::state::MoneyCashflowFilter::Income,
+                            cx,
+                        );
+                    });
+                })),
+                on_expense_hold: Some(Box::new(move |_, cx| {
+                    view_expense_hold.update(cx, |this, cx| {
+                        this.open_money_cashflow_filtered_tab(
+                            crate::state::MoneyCashflowFilter::Expense,
+                            cx,
+                        );
+                    });
+                })),
+                on_savings_hold: Some(Box::new(move |_, cx| {
+                    view_savings_hold.update(cx, |this, cx| {
+                        this.open_money_savings_tab(cx);
+                    });
+                })),
+                on_handover_hold: Some(Box::new(move |_, cx| {
+                    view_handover_hold.update(cx, |this, cx| {
+                        this.open_money_handovers_tab(cx);
+                    });
+                })),
+            },
         );
 
         let active_tab_content = match state.money_tab {

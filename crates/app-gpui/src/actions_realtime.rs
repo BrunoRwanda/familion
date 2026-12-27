@@ -117,8 +117,38 @@ impl RootView {
                                 _ => None,
                             };
                             let db_lock = this.db.as_ref().and_then(|d| d.lock().ok());
+                            let prev_notif_id = this.state.notifications.first().map(|n| n.id);
                             this.state.apply_realtime_event(event, db_lock.as_deref());
                             drop(db_lock);
+
+                            if this.state.notification_prefs.phone_notifications_enabled
+                                && let Some(latest) = this.state.notifications.first()
+                                && Some(latest.id) != prev_notif_id
+                                && if matches!(
+                                    latest.event,
+                                    RealtimeEvent::AppUpdateAvailable { .. }
+                                ) {
+                                    this.state.notification_prefs.update_alerts
+                                } else {
+                                    this.state.notification_prefs.transaction_alerts
+                                }
+                            {
+                                let actor_profile = latest.event.actor_profile();
+                                let title = actor_profile
+                                    .map(|(name, _)| format!("Familion · {name}"))
+                                    .unwrap_or_else(|| "Familion".to_string());
+                                let avatar_url = actor_profile.and_then(|(name, embedded)| {
+                                    embedded
+                                        .or_else(|| this.state.resolve_actor_avatar(name))
+                                        .map(str::to_string)
+                                });
+                                crate::notifications_native::show_desktop_notification(
+                                    &title,
+                                    &latest.message,
+                                    avatar_url.as_deref(),
+                                    this.state.notification_prefs.sound_enabled,
+                                );
+                            }
 
                             if let Some(fid) = approved_family_id {
                                 this.state

@@ -258,13 +258,59 @@ impl RootView {
                                         rel.release_notes_en.clone()
                                     };
                                     this.state.updater.status = UpdateStatus::Available {
-                                        version: rel.version_name,
+                                        version: rel.version_name.clone(),
                                         build_number: rel.build_number,
                                         download_url: rel.download_url,
                                         sha256_checksum: rel.sha256,
                                         is_mandatory: rel.is_mandatory,
                                         release_notes: notes,
                                     };
+                                    let already_notified = this.state.notifications.iter().any(|n| {
+                                        matches!(
+                                            &n.event,
+                                            umuryango_core_domain::RealtimeEvent::AppUpdateAvailable {
+                                                version,
+                                                ..
+                                            } if version == &rel.version_name
+                                        )
+                                    });
+                                    if !already_notified {
+                                        let key = if rel.is_mandatory {
+                                            "notifications.app_update_mandatory"
+                                        } else {
+                                            "notifications.app_update_available"
+                                        };
+                                        let notif_msg = umuryango_i18n::t_args(
+                                            locale,
+                                            key,
+                                            &[("version", rel.version_name.as_str())],
+                                        );
+                                        this.state.notifications.insert(
+                                            0,
+                                            crate::state::NotificationItem {
+                                                id: uuid::Uuid::new_v4(),
+                                                event: umuryango_core_domain::RealtimeEvent::AppUpdateAvailable {
+                                                    platform: "all".to_string(),
+                                                    version: rel.version_name.clone(),
+                                                    is_mandatory: rel.is_mandatory,
+                                                },
+                                                message: notif_msg.clone(),
+                                                timestamp: Utc::now(),
+                                                is_read: false,
+                                            },
+                                        );
+                                        this.state.unread_notifications_count += 1;
+                                        if this.state.notification_prefs.phone_notifications_enabled
+                                            && this.state.notification_prefs.update_alerts
+                                        {
+                                            crate::notifications_native::show_desktop_notification(
+                                                "Familion",
+                                                &notif_msg,
+                                                None,
+                                                this.state.notification_prefs.sound_enabled,
+                                            );
+                                        }
+                                    }
                                 }
                                 if ota_applied && manual {
                                     this.state
@@ -507,11 +553,20 @@ impl RootView {
                             let _ = (build_number, &url, &sha256, &release_notes, locale);
                         }
                         BinaryUpdateOutcome::Completed(Ok(BinaryInstallResult::Ready)) => {
-                            this.state.updater.status = UpdateStatus::ReadyToRestart {
-                                version: version.clone(),
-                                is_mandatory,
-                                is_android: cfg!(target_os = "android"),
-                            };
+                            #[cfg(target_os = "windows")]
+                            {
+                                let _ = (version, is_mandatory);
+                                cx.quit();
+                                return;
+                            }
+                            #[cfg(not(target_os = "windows"))]
+                            {
+                                this.state.updater.status = UpdateStatus::ReadyToRestart {
+                                    version: version.clone(),
+                                    is_mandatory,
+                                    is_android: cfg!(target_os = "android"),
+                                };
+                            }
                         }
                         #[cfg(target_os = "windows")]
                         BinaryUpdateOutcome::Completed(Ok(

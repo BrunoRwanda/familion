@@ -12,8 +12,8 @@ use umuryango_core_domain::models::{
 use umuryango_i18n::{Locale, t};
 
 use crate::common::currencies::{
-    format_display_compact, format_display_grouped_only, format_display_money,
-    format_display_signed_grouped,
+    format_display_compact, format_display_compact_short, format_display_grouped_only,
+    format_display_money, format_display_signed_grouped,
 };
 use crate::components::dashboard::{
     BalanceHeroData, CategorySpendingItem, FamilyNetworkItem, GoalProgressItem, GoalTarget,
@@ -250,9 +250,17 @@ impl DashboardSnapshot {
         let y_max_f32 = y_max.to_f32().unwrap_or(100_000.0).max(1.0);
 
         let cashflow_y_ticks = [
-            format_compact_rwf_precise(y_max),
-            format_compact_rwf_precise((y_max * Decimal::from(2)) / Decimal::from(3)),
-            format_compact_rwf_precise(y_max / Decimal::from(3)),
+            format_display_compact(y_max, &state.display_currency, state.currency_rate_from_rwf),
+            format_display_compact(
+                (y_max * Decimal::from(2)) / Decimal::from(3),
+                &state.display_currency,
+                state.currency_rate_from_rwf,
+            ),
+            format_display_compact(
+                y_max / Decimal::from(3),
+                &state.display_currency,
+                state.currency_rate_from_rwf,
+            ),
             "0".to_string(),
         ];
 
@@ -614,7 +622,11 @@ fn build_category_spending(
                 .clamp(0, 100);
             CategorySpendingItem {
                 name,
-                compact_amount: format_compact_rwf_precise(amount),
+                compact_amount: format_display_compact(
+                    amount,
+                    &state.display_currency,
+                    state.currency_rate_from_rwf,
+                ),
                 share_pct,
                 value_f32: amount.to_f32().unwrap_or(0.0).max(0.01),
                 color: palette[idx % palette.len()],
@@ -718,7 +730,11 @@ fn build_family_goals(
         if items.len() >= 3 {
             break;
         }
-        let target_short = format_compact_short(plan.estimated_cost);
+        let target_short = format_display_compact_short(
+            plan.estimated_cost,
+            &state.display_currency,
+            state.currency_rate_from_rwf,
+        );
         let pct = if plan.estimated_cost > Decimal::ZERO {
             ((total_custody.max(Decimal::ZERO) * Decimal::from(100)) / plan.estimated_cost)
                 .round()
@@ -730,13 +746,18 @@ fn build_family_goals(
         };
         let subtitle = match plan.target_date {
             Some(d) => format!(
-                "{} / {} RWF · {}",
-                format_compact_short(total_custody.max(Decimal::ZERO)),
+                "{} / {} {} · {}",
+                format_display_compact_short(
+                    total_custody.max(Decimal::ZERO),
+                    &state.display_currency,
+                    state.currency_rate_from_rwf,
+                ),
                 target_short,
+                state.display_currency,
                 t(locale, "dashboard.target_date_short")
                     .replace("{date}", &format_month_year_short(locale, d))
             ),
-            None => format!("{target_short} RWF"),
+            None => format!("{target_short} {}", state.display_currency),
         };
 
         items.push(GoalProgressItem {
@@ -758,8 +779,16 @@ fn build_family_goals(
         if items.len() >= 3 {
             break;
         }
-        let alloc_short = format_compact_short(proj.allocated_amount);
-        let target_short = format_compact_short(proj.target_amount);
+        let alloc_short = format_display_compact_short(
+            proj.allocated_amount,
+            &state.display_currency,
+            state.currency_rate_from_rwf,
+        );
+        let target_short = format_display_compact_short(
+            proj.target_amount,
+            &state.display_currency,
+            state.currency_rate_from_rwf,
+        );
         let pct = if proj.target_amount > Decimal::ZERO {
             ((proj.allocated_amount * Decimal::from(100)) / proj.target_amount)
                 .round()
@@ -769,7 +798,7 @@ fn build_family_goals(
         } else {
             0
         };
-        let mut subtitle = format!("{alloc_short} / {target_short} RWF");
+        let mut subtitle = format!("{alloc_short} / {target_short} {}", state.display_currency);
         if let Some(d) = proj.target_end_date {
             subtitle.push_str(" · ");
             subtitle.push_str(

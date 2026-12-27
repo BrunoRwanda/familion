@@ -11,7 +11,7 @@ pub mod surface;
 pub mod wallet_strip;
 pub mod weekly_cashflow_card;
 
-pub use balance_hero_card::{BalanceHeroCard, BalanceHeroData};
+pub use balance_hero_card::{BalanceHeroCard, BalanceHeroData, BalanceHeroHoldActions};
 pub use category_spending_card::{CategorySpendingCard, CategorySpendingItem};
 pub use goals_progress_card::{
     GoalProgressItem, GoalTarget, GoalsFooterAction, GoalsHeaderAction, GoalsProgressCard,

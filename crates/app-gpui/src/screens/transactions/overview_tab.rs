@@ -48,7 +48,7 @@ pub fn render_overview_tab(
         &t(locale, "dashboard.spending_by_category_title"),
         &t(locale, "money_page.total_caps"),
         &snap.flow_total_compact,
-        &t(locale, "dashboard.rwf_pct_header"),
+        &format!("{} · %", state.display_currency),
         &t(locale, "money_page.no_period_activity"),
         &snap.flow_breakdown,
         is_mobile,

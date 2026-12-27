@@ -9,8 +9,9 @@ use umuryango_i18n::{Locale, t, t_args};
 use uuid::Uuid;
 
 use crate::actions_recurring::format_timing_text;
+use crate::common::currencies::{format_display_money, format_display_signed_money};
 use crate::screens::dashboard::formatters::{
-    format_rwf, format_short_month_day, format_signed_amount_only, month_short_name,
+    format_short_month_day, format_signed_amount_only, month_short_name,
 };
 use crate::state::AppState;
 
@@ -260,7 +261,12 @@ impl RecurringDetailSnapshot {
             category: rule.category.clone(),
             tx_type: rule.tx_type,
             is_active: rule.is_active,
-            amount_text: format_signed_amount_only(rule.tx_type, rule.amount),
+            amount_text: format_display_signed_money(
+                rule.tx_type,
+                rule.amount,
+                &state.display_currency,
+                state.currency_rate_from_rwf,
+            ),
             frequency_label: format_frequency_label(locale, rule.frequency),
             next_due_text: format_full_short_date(locale, rule.next_due_date),
             status,
@@ -268,7 +274,11 @@ impl RecurringDetailSnapshot {
             wallet_label,
             recipient_person_label,
             recipient_wallet_label,
-            total_paid_text: format_rwf(total_paid),
+            total_paid_text: format_display_money(
+                total_paid,
+                &state.display_currency,
+                state.currency_rate_from_rwf,
+            ),
             payments_count_text: total_count.to_string(),
             on_time_rate_text,
             last_paid_text,

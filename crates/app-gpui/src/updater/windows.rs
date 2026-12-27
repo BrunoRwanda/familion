@@ -9,6 +9,7 @@ pub const MANUAL_DOWNLOAD_URL: &str = "https://familion-app.vercel.app/download"
 
 const DETACHED_PROCESS: u32 = 0x0000_0008;
 const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WindowsInstallOutcome {
@@ -179,12 +180,26 @@ pub async fn download_and_apply_windows_update(
     validate_installer_path(&installer_path, &updates_dir)?;
 
     on_installing();
-    info!(installer = ?installer_path, "Launching Windows installer detached and exiting");
-    std::process::Command::new(&installer_path)
-        .args(["/SILENT", "/CLOSEAPPLICATIONS"])
-        .creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
+    let pid = std::process::id();
+    let escaped_path = installer_path.to_string_lossy().replace('\'', "''");
+    let ps_script = format!(
+        "Wait-Process -Id {pid} -Timeout 15 -ErrorAction SilentlyContinue; \
+         Start-Sleep -Milliseconds 300; \
+         Start-Process -FilePath '{escaped_path}' -ArgumentList '/SILENT','/CLOSEAPPLICATIONS','/FORCECLOSEAPPLICATIONS'"
+    );
+    info!(installer = ?installer_path, pid, "Spawning Windows update watcher and quitting app");
+    std::process::Command::new("powershell.exe")
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-WindowStyle",
+            "Hidden",
+            "-Command",
+            &ps_script,
+        ])
+        .creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW)
         .spawn()
         .map_err(|e| format!("Failed to launch Windows installer: {e}"))?;
 
-    std::process::exit(0);
+    Ok(WindowsInstallOutcome::Launched)
 }

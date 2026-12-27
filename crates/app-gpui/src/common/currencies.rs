@@ -251,3 +251,17 @@ pub fn format_display_compact(amount_rwf: Decimal, code: &str, rate_from_rwf: De
         format_decimal_grouped(converted, find_currency(code).map(|c| c.decimals).unwrap_or(2))
     }
 }
+
+pub fn format_display_compact_short(
+    amount_rwf: Decimal,
+    code: &str,
+    rate_from_rwf: Decimal,
+) -> String {
+    let converted = convert_from_rwf(amount_rwf, code, rate_from_rwf);
+    let decimals = find_currency(code).map(|c| c.decimals).unwrap_or(0);
+    if decimals == 0 {
+        crate::screens::dashboard::formatters::format_compact_short(converted)
+    } else {
+        format_decimal_grouped(converted, decimals)
+    }
+}

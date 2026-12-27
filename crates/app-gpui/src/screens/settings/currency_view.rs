@@ -8,10 +8,11 @@ use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use umuryango_i18n::t;
 
+use super::SettingsScreenInputs;
 use crate::RootView;
 use crate::common::countries::country_flag_path;
 use crate::common::currencies::CURRENCIES;
-use crate::common::{Card, CardContent, CardHeader, CardSize, CardTitle, Spinner};
+use crate::common::{Input, Spinner};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::screens::dashboard::formatters::format_grouped_i128;
 use crate::state::AppState;
@@ -19,11 +20,30 @@ use crate::theme::SemanticTheme;
 
 pub(super) fn render(
     state: &AppState,
+    inputs: &SettingsScreenInputs,
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let loc = state.locale;
     let active_code = state.display_currency.as_str();
+    let query = inputs.currency_search.read(cx).value().trim().to_lowercase();
+    let has_query = !query.is_empty();
+    let search_entity = inputs.currency_search.clone();
+
+    let filtered: Vec<_> = CURRENCIES
+        .iter()
+        .filter(|opt| {
+            if query.is_empty() {
+                return true;
+            }
+            let hay = format!(
+                "{} {} {} {}",
+                opt.code, opt.name, opt.symbol, opt.country_iso
+            )
+            .to_lowercase();
+            query.split_whitespace().all(|tok| hay.contains(tok))
+        })
+        .collect();
 
     let rate_summary = if active_code == "RWF" {
         t(loc, "settings.currency_default_hint")
@@ -37,121 +57,170 @@ pub(super) fn render(
         t(loc, "settings.currency_default_hint")
     };
 
-    div().id("settings-currency-view").w_full().child(
-        Card::new()
-            .size(CardSize::Sm)
-            .gap(px(10.0))
-            .py(px(16.0))
-            .border_1()
-            .border_color(theme.border_subtle)
-            .theme(theme)
-            .child(
-                CardHeader::new()
-                    .size(CardSize::Sm)
-                    .theme(theme)
-                    .child(
-                        div()
-                            .w_full()
-                            .flex()
-                            .flex_row()
-                            .items_center()
-                            .justify_between()
-                            .gap(px(8.0))
-                            .child(
-                                CardTitle::new(t(loc, "settings.currency_title"))
-                                    .text_base()
-                                    .theme(theme),
-                            )
-                            .children(
-                                state
-                                    .currency_rate_loading
-                                    .then(|| Spinner::new().size(IconSize::Sm).theme(theme)),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(theme.text_muted)
-                            .child(rate_summary),
+    div()
+        .id("settings-currency-view")
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap(px(12.0))
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(theme.text_muted)
+                        .child(rate_summary),
+                )
+                .children(
+                    state
+                        .currency_rate_loading
+                        .then(|| Spinner::new().size(IconSize::Sm).theme(theme)),
+                ),
+        )
+        .child(
+            div()
+                .w_full()
+                .h(px(38.0))
+                .px(px(12.0))
+                .rounded(theme.radius_lg())
+                .bg(theme.bg_surface)
+                .border_1()
+                .border_color(theme.border_subtle)
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(8.0))
+                .child(app_icon(
+                    AppIcon::Search,
+                    IconSize::Sm,
+                    IconTone::Muted,
+                    theme,
+                ))
+                .child(
+                    div().flex_1().min_w_0().child(
+                        Input::new(&inputs.currency_search)
+                            .borderless(true)
+                            .theme(theme),
                     ),
-            )
-            .child(
-                CardContent::new()
-                    .size(CardSize::Sm)
-                    .flex()
-                    .flex_col()
-                    .gap(px(8.0))
-                    .children(CURRENCIES.iter().map(|opt| {
-                        let selected = active_code.eq_ignore_ascii_case(opt.code);
-                        let border = if selected {
-                            theme.accent_primary
-                        } else {
-                            theme.border_subtle
-                        };
-                        let hover_bg = theme.bg_surface;
-                        let code = opt.code;
-                        div()
-                            .id(format!("settings-currency-{code}"))
-                            .w_full()
-                            .p(px(12.0))
-                            .rounded(theme.radius_lg())
-                            .bg(theme.bg_canvas)
-                            .border_1()
-                            .border_color(border)
-                            .cursor_pointer()
-                            .hover(move |s| s.bg(hover_bg))
-                            .flex()
-                            .flex_row()
-                            .items_center()
-                            .justify_between()
-                            .gap(px(12.0))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.set_display_currency(code, cx);
-                            }))
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .flex()
-                                    .flex_row()
-                                    .items_center()
-                                    .gap(px(12.0))
-                                    .child(
-                                        gpui_kit::img(country_flag_path(opt.country_iso))
-                                            .w(px(24.0))
-                                            .h(px(16.0))
-                                            .rounded(px(2.0))
-                                            .flex_shrink_0(),
-                                    )
-                                    .child(
-                                        div()
-                                            .flex()
-                                            .flex_col()
-                                            .gap(px(2.0))
-                                            .child(
-                                                div()
-                                                    .text_sm()
-                                                    .font_weight(FontWeight::SEMIBOLD)
-                                                    .text_color(theme.text_primary)
-                                                    .child(format!("{} ({})", opt.name, opt.code)),
-                                            )
-                                            .child(
-                                                div()
-                                                    .text_xs()
-                                                    .text_color(theme.text_muted)
-                                                    .child(opt.symbol),
-                                            ),
-                                    ),
-                            )
-                            .children(selected.then(|| {
-                                app_icon(
-                                    AppIcon::Check,
-                                    IconSize::Md,
-                                    IconTone::AccentPrimary,
-                                    theme,
+                )
+                .children(has_query.then(|| {
+                    div()
+                        .id("settings-currency-search-clear")
+                        .flex_shrink_0()
+                        .size(px(22.0))
+                        .rounded(theme.radius_sm())
+                        .cursor_pointer()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .hover(|s| s.bg(theme.bg_elevated))
+                        .on_click(move |_, window, cx| {
+                            search_entity.update(cx, |input, cx| {
+                                input.set_value("", window, cx);
+                            });
+                        })
+                        .child(app_icon(
+                            AppIcon::Close,
+                            IconSize::Xs,
+                            IconTone::Muted,
+                            theme,
+                        ))
+                })),
+        )
+        .child(if filtered.is_empty() {
+            div()
+                .w_full()
+                .py(px(24.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_sm()
+                .text_color(theme.text_muted)
+                .child(t(loc, "common.no_results"))
+                .into_any_element()
+        } else {
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(8.0))
+                .children(filtered.into_iter().map(|opt| {
+                    let selected = active_code.eq_ignore_ascii_case(opt.code);
+                    let border = if selected {
+                        theme.accent_primary
+                    } else {
+                        theme.border_subtle
+                    };
+                    let hover_bg = theme.bg_elevated.opacity(0.45);
+                    let code = opt.code;
+                    div()
+                        .id(format!("settings-currency-{code}"))
+                        .w_full()
+                        .p(px(12.0))
+                        .rounded(theme.radius_lg())
+                        .bg(theme.bg_surface)
+                        .border_1()
+                        .border_color(border)
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(hover_bg))
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(12.0))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.set_display_currency(code, cx);
+                        }))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .flex()
+                                .flex_row()
+                                .items_center()
+                                .gap(px(12.0))
+                                .child(
+                                    gpui_kit::img(country_flag_path(opt.country_iso))
+                                        .w(px(24.0))
+                                        .h(px(16.0))
+                                        .rounded(px(2.0))
+                                        .flex_shrink_0(),
                                 )
-                            }))
-                    })),
-            ),
-    )
+                                .child(
+                                    div()
+                                        .flex()
+                                        .flex_col()
+                                        .gap(px(2.0))
+                                        .child(
+                                            div()
+                                                .text_sm()
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(theme.text_primary)
+                                                .child(format!("{} ({})", opt.name, opt.code)),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_xs()
+                                                .text_color(theme.text_muted)
+                                                .child(opt.symbol),
+                                        ),
+                                ),
+                        )
+                        .children(selected.then(|| {
+                            app_icon(
+                                AppIcon::Check,
+                                IconSize::Md,
+                                IconTone::AccentPrimary,
+                                theme,
+                            )
+                        }))
+                }))
+                .into_any_element()
+        })
 }

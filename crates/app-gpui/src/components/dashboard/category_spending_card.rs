@@ -29,17 +29,19 @@ impl CategorySpendingCard {
     pub fn render(
         chart_id: &'static str,
         total_spent_compact: &str,
+        currency_code: &str,
         items: &[CategorySpendingItem],
         locale: Locale,
         is_mobile: bool,
         theme: &SemanticTheme,
     ) -> impl IntoElement + use<> {
+        let header_right = format!("{currency_code} · %");
         Self::render_custom(
             chart_id,
             &t(locale, "dashboard.spending_by_category_title"),
             &t(locale, "dashboard.spent_caps"),
             total_spent_compact,
-            &t(locale, "dashboard.rwf_pct_header"),
+            &header_right,
             &t(locale, "dashboard.no_expenses_yet"),
             items,
             is_mobile,

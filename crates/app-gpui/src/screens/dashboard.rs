@@ -20,8 +20,9 @@ use umuryango_i18n::{Locale, t};
 
 use crate::RootView;
 use crate::components::dashboard::{
-    BalanceHeroCard, CategorySpendingCard, DashboardSurface, GoalsProgressCard,
-    LoansPlansOverviewCard, RecentTransactionsCard, RecentTxMode, ScopeNetworkCard, WalletStrip,
+    BalanceHeroCard, BalanceHeroHoldActions, CategorySpendingCard, DashboardSurface,
+    GoalsProgressCard, LoansPlansOverviewCard, RecentTransactionsCard, RecentTxMode,
+    ScopeNetworkCard, WalletStrip,
     WalletStripVariant, WeeklyCashflowCard,
 };
 use crate::components::icon::{AppIcon, IconSize};
@@ -74,7 +75,11 @@ impl DashboardScreen {
         let view_savings = cx.entity().clone();
         let view_handover = cx.entity().clone();
         let handover_label = t(locale, "dashboard.quick_handover_short");
-        let balance_card = BalanceHeroCard::render_interactive_with_handover(
+        let view_income_hold = cx.entity().clone();
+        let view_expense_hold = cx.entity().clone();
+        let view_savings_hold = cx.entity().clone();
+        let view_handover_hold = cx.entity().clone();
+        let balance_card = BalanceHeroCard::render_interactive_with_actions(
             "dash-hero",
             &snap.balance_hero,
             None,
@@ -105,6 +110,34 @@ impl DashboardScreen {
                 }))
             } else {
                 None
+            },
+            BalanceHeroHoldActions {
+                on_income_hold: Some(Box::new(move |_, cx| {
+                    view_income_hold.update(cx, |this, cx| {
+                        this.open_money_cashflow_filtered_tab(
+                            crate::state::MoneyCashflowFilter::Income,
+                            cx,
+                        );
+                    });
+                })),
+                on_expense_hold: Some(Box::new(move |_, cx| {
+                    view_expense_hold.update(cx, |this, cx| {
+                        this.open_money_cashflow_filtered_tab(
+                            crate::state::MoneyCashflowFilter::Expense,
+                            cx,
+                        );
+                    });
+                })),
+                on_savings_hold: Some(Box::new(move |_, cx| {
+                    view_savings_hold.update(cx, |this, cx| {
+                        this.open_money_savings_tab(cx);
+                    });
+                })),
+                on_handover_hold: Some(Box::new(move |_, cx| {
+                    view_handover_hold.update(cx, |this, cx| {
+                        this.open_money_handovers_tab(cx);
+                    });
+                })),
             },
         );
         let cashflow_card = WeeklyCashflowCard::render_with_empty(
@@ -153,6 +186,7 @@ impl DashboardScreen {
         let spending_card = CategorySpendingCard::render(
             "dash-category-spending-pie",
             &snap.total_spent_compact,
+            &snap.balance_hero.currency_code,
             &snap.spending_categories,
             locale,
             is_mobile,

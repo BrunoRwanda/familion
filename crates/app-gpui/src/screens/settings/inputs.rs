@@ -20,6 +20,8 @@ pub struct SettingsScreenInputs {
     pub family_invite_phone: Entity<InputState>,
     pub sms_sender_name: Entity<InputState>,
     pub sms_own_name: Entity<InputState>,
+    pub settings_search: Entity<InputState>,
+    pub currency_search: Entity<InputState>,
     last_locale: Cell<Locale>,
     _subscriptions: Vec<Subscription>,
 }
@@ -40,10 +42,13 @@ impl SettingsScreenInputs {
                 .placeholder(&fam_desc_ph)
         });
         let family_invite_phone = cx.new(|cx| phone_input_state(&phone_ph, window, cx));
-        let sms_sender_ph = t(locale, "sms_capture.sender_name_placeholder");
-        let sms_own_ph = t(locale, "sms_capture.own_name_placeholder");
-        let sms_sender_name = cx.new(|cx| InputState::new(window, cx).placeholder(&sms_sender_ph));
-        let sms_own_name = cx.new(|cx| InputState::new(window, cx).placeholder(&sms_own_ph));
+        let sms_sender_name = cx.new(|cx| InputState::new(window, cx));
+        let sms_own_name = cx.new(|cx| InputState::new(window, cx));
+        let search_ph = t(locale, "settings.search_placeholder");
+        let settings_search = cx.new(|cx| InputState::new(window, cx).placeholder(&search_ph));
+        let currency_search_ph = t(locale, "settings.currency_search_placeholder");
+        let currency_search =
+            cx.new(|cx| InputState::new(window, cx).placeholder(&currency_search_ph));
 
         let subscriptions = vec![
             subscribe_draft(
@@ -81,6 +86,20 @@ impl SettingsScreenInputs {
                 |this, cx| this.invite_family_leader(cx),
                 cx,
             ),
+            cx.subscribe(
+                &settings_search,
+                |_this, _input, event: &InputEvent, cx| match event {
+                    InputEvent::Change | InputEvent::Focus | InputEvent::Blur => cx.notify(),
+                    InputEvent::PressEnter { .. } => {}
+                },
+            ),
+            cx.subscribe(
+                &currency_search,
+                |_this, _input, event: &InputEvent, cx| match event {
+                    InputEvent::Change | InputEvent::Focus | InputEvent::Blur => cx.notify(),
+                    InputEvent::PressEnter { .. } => {}
+                },
+            ),
         ];
 
         Self {
@@ -91,6 +110,8 @@ impl SettingsScreenInputs {
             family_invite_phone,
             sms_sender_name,
             sms_own_name,
+            settings_search,
+            currency_search,
             last_locale: Cell::new(locale),
             _subscriptions: subscriptions,
         }
@@ -117,6 +138,12 @@ impl SettingsScreenInputs {
         self.family_desc.update(cx, |input, cx| {
             input.set_placeholder(fam_desc_ph, window, cx)
         });
+        let search_ph = t(locale, "settings.search_placeholder");
+        self.settings_search
+            .update(cx, |input, cx| input.set_placeholder(search_ph, window, cx));
+        let currency_search_ph = t(locale, "settings.currency_search_placeholder");
+        self.currency_search
+            .update(cx, |input, cx| input.set_placeholder(currency_search_ph, window, cx));
     }
 
     pub fn sync_from_state(
@@ -158,6 +185,8 @@ impl SettingsScreenInputs {
             &self.profile_phone,
             &self.family_name,
             &self.family_invite_phone,
+            &self.settings_search,
+            &self.currency_search,
         ] {
             entity.update(cx, |input, cx| input.set_value("", window, cx));
         }

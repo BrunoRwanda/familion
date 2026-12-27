@@ -22,7 +22,8 @@ use crate::components::project_form::ProjectForm;
 use crate::components::recurring_form::RecurringForm;
 use crate::components::recurring_pay_form::RecurringPayForm;
 use crate::components::wallet_form::WalletForm;
-use crate::screens::dashboard::formatters::{format_grouped_i128, format_signed_rwf};
+use crate::common::currencies::format_display_signed_money;
+use crate::screens::dashboard::formatters::format_grouped_i128;
 use crate::state::{ActiveModal, AppState};
 use crate::theme::{SemanticTheme, ThemeMode};
 
@@ -98,7 +99,14 @@ impl EntityModalDialog {
             ),
         };
 
-        let is_view_only = matches!(modal, ActiveModal::ViewTransaction { .. });
+        let view_tx_id = match modal {
+            ActiveModal::ViewTransaction { transaction_id } => Some(*transaction_id),
+            _ => None,
+        };
+        let is_view_only = view_tx_id.is_some();
+        let can_modify_tx = view_tx_id
+            .and_then(|tx_id| state.transactions.iter().find(|t| t.id == tx_id))
+            .is_some_and(|tx| state.is_own_transaction(tx));
 
         let submit_label = if state.is_busy {
             umuryango_i18n::t(locale, "common.loading")
@@ -155,19 +163,62 @@ impl EntityModalDialog {
                         )
                         // Footer buttons
                         .child(if is_view_only {
-                            DialogFooter::new()
-                                .mt(px(4.0))
-                                .theme(theme)
-                                .child(
-                                    Button::new("entity-modal-close-btn")
-                                        .outline()
-                                        .label(umuryango_i18n::t(locale, "common.close"))
-                                        .w_full()
-                                        .theme(theme)
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            this.close_modal(cx);
-                                        })),
-                                )
+                            if let (Some(tx_id), true) = (view_tx_id, can_modify_tx) {
+                                DialogFooter::new()
+                                    .mt(px(4.0))
+                                    .theme(theme)
+                                    .child(
+                                        Button::new("entity-modal-delete-tx-btn")
+                                            .destructive()
+                                            .label(umuryango_i18n::t(
+                                                locale,
+                                                "money_page.action_remove",
+                                            ))
+                                            .flex_1()
+                                            .theme(theme)
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.close_modal(cx);
+                                                this.delete_money_entry(tx_id, cx);
+                                            })),
+                                    )
+                                    .child(
+                                        Button::new("entity-modal-edit-tx-btn")
+                                            .label(umuryango_i18n::t(
+                                                locale,
+                                                "money_page.action_update",
+                                            ))
+                                            .flex_1()
+                                            .theme(theme)
+                                            .on_click(cx.listener(move |this, _, window, cx| {
+                                                this.close_modal(cx);
+                                                this.open_edit_money_entry(tx_id, window, cx);
+                                            })),
+                                    )
+                                    .child(
+                                        Button::new("entity-modal-close-btn")
+                                            .outline()
+                                            .label(umuryango_i18n::t(locale, "common.close"))
+                                            .flex_1()
+                                            .theme(theme)
+                                            .on_click(cx.listener(|this, _, _, cx| {
+                                                this.close_modal(cx);
+                                            })),
+                                    )
+                            } else {
+                                DialogFooter::new()
+                                    .mt(px(4.0))
+                                    .theme(theme)
+                                    .child(
+                                        Button::new("entity-modal-close-btn")
+                                            .outline()
+                                            .label(umuryango_i18n::t(locale, "common.close"))
+                                            .w_full()
+                                            .theme(theme)
+                                            .on_click(cx.listener(|this, _, _, cx| {
+                                                this.close_modal(cx);
+                                            })),
+                                    )
+                            }
                         } else {
                             DialogFooter::new()
                                 .mt(px(4.0))
@@ -506,7 +557,12 @@ fn render_transaction_detail(
         ),
     };
 
-    let amount_str = format_signed_rwf(tx.tx_type, tx.amount);
+    let amount_str = format_display_signed_money(
+        tx.tx_type,
+        tx.amount,
+        &state.display_currency,
+        state.currency_rate_from_rwf,
+    );
     let category_str = if tx.category.trim().is_empty() {
         umuryango_i18n::t(locale, "transactions.general")
     } else {

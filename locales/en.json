@@ -1003,6 +1003,8 @@
     "none_family": "None (Personal only)",
     "api_server_label": "API Server",
     "section_account": "Account",
+    "search_placeholder": "Search settings...",
+    "currency_search_placeholder": "Search currency (e.g. RWF, USD, Euro)...",
     "section_security_app": "Security & App",
     "profile_title": "Profile",
     "family_title": "Family Settings",
@@ -1409,7 +1411,10 @@
     "hide_balances_on_lock_screen_desc": "Mask exact wallet amounts and balances in lock screen notifications",
     "permission_granted_toast": "Phone notifications enabled.",
     "permission_denied_toast": "Notification permission is turned off in Android settings.",
-    "permission_required_banner": "Allow notifications in Android settings to receive background family alerts."
+    "permission_required_banner": "Allow notifications in Android settings to receive background family alerts.",
+    "send_test_btn": "Test Notification",
+    "test_sent_toast": "Test notification sent! Check your notifications bell or status bar.",
+    "test_disabled_toast": "Enable phone notifications first to test alerts."
   },
   "sms_capture": {
     "section_title": "MoMo & bank SMS",

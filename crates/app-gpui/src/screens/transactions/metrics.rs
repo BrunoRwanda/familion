@@ -15,14 +15,16 @@ use super::recurring_metrics::{
     RecurringRuleStatus, format_recipient_summary, format_rule_status_label, rule_status,
 };
 use crate::actions_recurring::format_timing_text;
+use crate::common::currencies::{
+    format_display_compact, format_display_compact_short, format_display_money,
+};
 use crate::components::dashboard::{
     BalanceHeroData, CategorySpendingItem, GoalProgressItem, GoalTarget, RecentTxItem,
     WalletStripItem, WeeklyCashflowBar,
 };
 use crate::components::money::PeriodDropdown;
 use crate::screens::dashboard::formatters::{
-    DashboardPeriod, format_compact_rwf_precise, format_compact_short, format_month_year_short,
-    format_rwf, format_short_month_day, format_signed_amount_only,
+    DashboardPeriod, format_month_year_short, format_short_month_day, format_signed_amount_only,
 };
 use crate::screens::dashboard::metrics::DashboardSnapshot;
 use crate::state::{AppState, MoneyCashflowFilter, MoneyLoanFilter, MoneyRecurringFilter};
@@ -121,19 +123,47 @@ impl MoneyPageSnapshot {
             .sum();
 
         let income_value_text = if dash.period_inflow > Decimal::ZERO {
-            format!("+ {}", format_compact_rwf_precise(dash.period_inflow))
+            format!(
+                "+ {}",
+                format_display_compact(
+                    dash.period_inflow,
+                    &state.display_currency,
+                    state.currency_rate_from_rwf,
+                )
+            )
         } else {
             "0".to_string()
         };
         let expenses_value_text = if dash.period_expense > Decimal::ZERO {
-            format!("- {}", format_compact_rwf_precise(dash.period_expense))
+            format!(
+                "- {}",
+                format_display_compact(
+                    dash.period_expense,
+                    &state.display_currency,
+                    state.currency_rate_from_rwf,
+                )
+            )
         } else {
             "0".to_string()
         };
         let savings_value_text = if dash.net_savings > Decimal::ZERO {
-            format!("+ {}", format_compact_rwf_precise(dash.net_savings))
+            format!(
+                "+ {}",
+                format_display_compact(
+                    dash.net_savings,
+                    &state.display_currency,
+                    state.currency_rate_from_rwf,
+                )
+            )
         } else if dash.net_savings < Decimal::ZERO {
-            format!("- {}", format_compact_rwf_precise(dash.net_savings.abs()))
+            format!(
+                "- {}",
+                format_display_compact(
+                    dash.net_savings.abs(),
+                    &state.display_currency,
+                    state.currency_rate_from_rwf,
+                )
+            )
         } else {
             "0".to_string()
         };
@@ -141,7 +171,11 @@ impl MoneyPageSnapshot {
         let balance_hero = BalanceHeroData {
             currency_code: state.display_currency.clone(),
             caption_caps: dash.balance_hero.caption_caps.clone(),
-            total_balance_text: format_rwf(dash.total_custody),
+            total_balance_text: format_display_money(
+                dash.total_custody,
+                &state.display_currency,
+                state.currency_rate_from_rwf,
+            ),
             footer_summary_text: dash.balance_hero.footer_summary_text.clone(),
             wallets_badge_text: dash.balance_hero.wallets_badge_text.clone(),
             progress_title: dash.balance_hero.progress_title.clone(),
@@ -167,6 +201,8 @@ impl MoneyPageSnapshot {
             dash.net_savings,
             period_handovers_total,
             is_family,
+            &state.display_currency,
+            state.currency_rate_from_rwf,
             locale,
             theme,
         );
@@ -195,7 +231,11 @@ impl MoneyPageSnapshot {
             savings_goals: all_goals,
             cashflow_rows,
             commit_loans,
-            handovers_total_text: format_rwf(period_handovers_total),
+            handovers_total_text: format_display_money(
+                period_handovers_total,
+                &state.display_currency,
+                state.currency_rate_from_rwf,
+            ),
             commit_handovers,
             recurring_items,
         }
@@ -207,6 +247,8 @@ fn build_flow_breakdown(
     net_savings: Decimal,
     handovers: Decimal,
     is_family: bool,
+    display_currency: &str,
+    rate_from_rwf: Decimal,
     locale: Locale,
     theme: &SemanticTheme,
 ) -> (String, Vec<CategorySpendingItem>) {
@@ -235,14 +277,14 @@ fn build_flow_breakdown(
     let mut items = vec![
         CategorySpendingItem {
             name: t(locale, "money_page.breakdown_expenses"),
-            compact_amount: format_compact_rwf_precise(expenses),
+            compact_amount: format_display_compact(expenses, display_currency, rate_from_rwf),
             share_pct: pct(expenses),
             value_f32: expenses.to_f32().unwrap_or(0.0).max(0.0),
             color: theme.primary_hover,
         },
         CategorySpendingItem {
             name: t(locale, "money_page.breakdown_savings"),
-            compact_amount: format_compact_rwf_precise(savings_pos),
+            compact_amount: format_display_compact(savings_pos, display_currency, rate_from_rwf),
             share_pct: pct(savings_pos),
             value_f32: savings_pos.to_f32().unwrap_or(0.0).max(0.0),
             color: theme.income_color,
@@ -252,14 +294,17 @@ fn build_flow_breakdown(
     if include_handovers {
         items.push(CategorySpendingItem {
             name: t(locale, "money_page.breakdown_handovers"),
-            compact_amount: format_compact_rwf_precise(handovers),
+            compact_amount: format_display_compact(handovers, display_currency, rate_from_rwf),
             share_pct: pct(handovers),
             value_f32: handovers.to_f32().unwrap_or(0.0).max(0.0),
             color: theme.warning_color,
         });
     }
 
-    (format_compact_rwf_precise(total), items)
+    (
+        format_display_compact(total, display_currency, rate_from_rwf),
+        items,
+    )
 }
 
 fn build_money_goals(
@@ -271,7 +316,11 @@ fn build_money_goals(
     let mut items = Vec::new();
 
     for plan in state.future_plans.iter().filter(|p| !p.is_achieved) {
-        let target_short = format_compact_short(plan.estimated_cost);
+        let target_short = format_display_compact_short(
+            plan.estimated_cost,
+            &state.display_currency,
+            state.currency_rate_from_rwf,
+        );
         let pct = if plan.estimated_cost > Decimal::ZERO {
             ((total_custody.max(Decimal::ZERO) * Decimal::from(100)) / plan.estimated_cost)
                 .round()
@@ -283,13 +332,18 @@ fn build_money_goals(
         };
         let subtitle = match plan.target_date {
             Some(d) => format!(
-                "{} / {} RWF · {}",
-                format_compact_short(total_custody.max(Decimal::ZERO)),
+                "{} / {} {} · {}",
+                format_display_compact_short(
+                    total_custody.max(Decimal::ZERO),
+                    &state.display_currency,
+                    state.currency_rate_from_rwf,
+                ),
                 target_short,
+                state.display_currency,
                 t(locale, "dashboard.target_date_short")
                     .replace("{date}", &format_month_year_short(locale, d))
             ),
-            None => format!("{target_short} RWF"),
+            None => format!("{target_short} {}", state.display_currency),
         };
 
         items.push(GoalProgressItem {
@@ -308,8 +362,16 @@ fn build_money_goals(
     for proj in state.projects.iter().filter(|p| {
         p.is_linked_to_savings() && !p.is_completed && p.status != ProjectStatus::Completed
     }) {
-        let alloc_short = format_compact_short(proj.allocated_amount);
-        let target_short = format_compact_short(proj.target_amount);
+        let alloc_short = format_display_compact_short(
+            proj.allocated_amount,
+            &state.display_currency,
+            state.currency_rate_from_rwf,
+        );
+        let target_short = format_display_compact_short(
+            proj.target_amount,
+            &state.display_currency,
+            state.currency_rate_from_rwf,
+        );
         let pct = if proj.target_amount > Decimal::ZERO {
             ((proj.allocated_amount * Decimal::from(100)) / proj.target_amount)
                 .round()
@@ -319,7 +381,7 @@ fn build_money_goals(
         } else {
             0
         };
-        let mut subtitle = format!("{alloc_short} / {target_short} RWF");
+        let mut subtitle = format!("{alloc_short} / {target_short} {}", state.display_currency);
         if let Some(d) = proj.target_end_date {
             subtitle.push_str(" · ");
             subtitle.push_str(
@@ -547,7 +609,11 @@ fn build_commit_loans(state: &AppState, is_family: bool, locale: Locale) -> Vec<
                 loan_id: loan.id,
                 counterparty: loan.counterparty_name.clone(),
                 subtitle,
-                amount_text: format_rwf(remaining),
+                amount_text: format_display_money(
+                    remaining,
+                    &state.display_currency,
+                    state.currency_rate_from_rwf,
+                ),
                 direction_label,
                 progress_pct,
                 is_repaid,
@@ -632,7 +698,11 @@ fn build_commit_handovers(period_txs: &[&Transaction], state: &AppState) -> Vec<
                 route_title,
                 notes,
                 wallet_time_subtitle,
-                amount_text: format_rwf(tx.amount),
+                amount_text: format_display_money(
+                    tx.amount,
+                    &state.display_currency,
+                    state.currency_rate_from_rwf,
+                ),
                 can_delete: tx.authorized_by == state.user_id,
             })
         })
@@ -739,7 +809,14 @@ fn build_recurring_items(
                 TransactionType::Expense => "- ",
                 TransactionType::Handover => "",
             };
-            let amount_text = format!("{prefix}{}", format_rwf(rule.amount));
+            let amount_text = format!(
+                "{prefix}{}",
+                format_display_money(
+                    rule.amount,
+                    &state.display_currency,
+                    state.currency_rate_from_rwf,
+                )
+            );
 
             Some(RecurringItem {
                 rule_id: rule.id,

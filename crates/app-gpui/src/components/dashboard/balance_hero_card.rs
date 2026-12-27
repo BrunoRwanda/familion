@@ -1,9 +1,14 @@
+use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::Duration;
+
 use gpui_kit::{
-    App, ClickEvent, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, px, svg,
+    App, ClickEvent, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, MouseButton,
+    ParentElement, Stateful, StatefulInteractiveElement, Styled, Window, div, px, svg,
 };
 
-use super::surface::{DashboardSurface, render_capsule_bar, render_rwf_inline};
+use super::surface::{DashboardSurface, render_rwf_inline};
 use crate::components::icon::AppIcon;
 use crate::theme::SemanticTheme;
 
@@ -33,7 +38,16 @@ pub struct BalanceHeroData {
     pub savings_is_positive: bool,
 }
 
-type TileClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
+pub type TileClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
+pub type TileHoldHandler = Box<dyn Fn(&mut Window, &mut App) + 'static>;
+
+#[derive(Default)]
+pub struct BalanceHeroHoldActions {
+    pub on_income_hold: Option<TileHoldHandler>,
+    pub on_expense_hold: Option<TileHoldHandler>,
+    pub on_savings_hold: Option<TileHoldHandler>,
+    pub on_handover_hold: Option<TileHoldHandler>,
+}
 
 /// Royal Gold spotlight balance card + Royal Purple spending progress pill & bento stat tiles.
 pub struct BalanceHeroCard;
@@ -106,6 +120,37 @@ impl BalanceHeroCard {
         handover_label: Option<&str>,
         on_handover_click: Option<TileClickHandler>,
     ) -> impl IntoElement + use<> {
+        Self::render_interactive_with_actions(
+            id_prefix,
+            data,
+            period_badge,
+            centered_tiles,
+            is_mobile,
+            theme,
+            on_income_click,
+            on_expense_click,
+            on_savings_click,
+            handover_label,
+            on_handover_click,
+            BalanceHeroHoldActions::default(),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn render_interactive_with_actions(
+        id_prefix: &'static str,
+        data: &BalanceHeroData,
+        period_badge: Option<&str>,
+        centered_tiles: bool,
+        is_mobile: bool,
+        theme: &SemanticTheme,
+        on_income_click: Option<TileClickHandler>,
+        on_expense_click: Option<TileClickHandler>,
+        on_savings_click: Option<TileClickHandler>,
+        handover_label: Option<&str>,
+        on_handover_click: Option<TileClickHandler>,
+        hold_actions: BalanceHeroHoldActions,
+    ) -> impl IntoElement + use<> {
         let surface = DashboardSurface::from_theme(theme);
         let pad = if is_mobile { 16.0 } else { 20.0 };
         let gap = if is_mobile { 10.0 } else { 12.0 };
@@ -138,6 +183,7 @@ impl BalanceHeroCard {
                 theme,
                 &surface,
                 on_income_click,
+                hold_actions.on_income_hold,
             ))
             .child(render_harmonized_stat_tile(
                 Some(ElementId::Name(format!("{id_prefix}-expense-tile").into())),
@@ -153,6 +199,7 @@ impl BalanceHeroCard {
                 theme,
                 &surface,
                 on_expense_click,
+                hold_actions.on_expense_hold,
             ))
             .child(render_harmonized_stat_tile(
                 Some(ElementId::Name(format!("{id_prefix}-savings-tile").into())),
@@ -180,6 +227,7 @@ impl BalanceHeroCard {
                 theme,
                 &surface,
                 on_savings_click,
+                hold_actions.on_savings_hold,
             ));
 
         if let Some(handler) = on_handover_click {
@@ -192,6 +240,7 @@ impl BalanceHeroCard {
                 theme,
                 &surface,
                 handler,
+                hold_actions.on_handover_hold,
             ));
         }
 
@@ -282,7 +331,7 @@ fn render_harmonized_stat_tile(
     label: &str,
     value: &str,
     currency_code: &str,
-    bar_ratio: f32,
+    _bar_ratio: f32,
     badge_icon: AppIcon,
     accent_fg: Hsla,
     badge_bg: Hsla,
@@ -291,6 +340,7 @@ fn render_harmonized_stat_tile(
     theme: &SemanticTheme,
     surface: &DashboardSurface,
     on_click: Option<TileClickHandler>,
+    on_hold: Option<TileHoldHandler>,
 ) -> impl IntoElement + use<> {
     let header_row = div()
         .w_full()
@@ -356,27 +406,25 @@ fn render_harmonized_stat_tile(
         .justify_between()
         .gap(px(8.0))
         .child(header_row)
-        .child(value_el)
-        .child(render_capsule_bar(
-            bar_ratio,
-            5.0,
-            surface.track_bg,
-            accent_fg,
-        ));
+        .child(value_el);
 
     if let (Some(tid), Some(handler)) = (tile_id, on_click) {
         let hover_bg = surface.tonal_hover_bg;
         let hover_border = accent_fg.opacity(0.45);
-        tile.id(tid)
-            .cursor_pointer()
-            .hover(move |s| s.bg(hover_bg).border_color(hover_border))
-            .on_click(move |ev, win, cx| handler(ev, win, cx))
-            .into_any_element()
+        attach_tile_interactions(
+            tile.id(tid)
+                .cursor_pointer()
+                .hover(move |s| s.bg(hover_bg).border_color(hover_border)),
+            handler,
+            on_hold,
+        )
+        .into_any_element()
     } else {
         tile.into_any_element()
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn render_handover_action_tile(
     tile_id: ElementId,
     label: &str,
@@ -385,10 +433,11 @@ fn render_handover_action_tile(
     theme: &SemanticTheme,
     surface: &DashboardSurface,
     on_click: TileClickHandler,
+    on_hold: Option<TileHoldHandler>,
 ) -> impl IntoElement + use<> {
     let hover_bg = surface.gold_footer_bg;
 
-    div()
+    let tile = div()
         .id(tile_id)
         .min_w_0()
         .p(px(if is_mobile { 10.0 } else { 12.0 }))
@@ -396,7 +445,6 @@ fn render_handover_action_tile(
         .bg(surface.gold_card_bg)
         .cursor_pointer()
         .hover(move |s| s.bg(hover_bg))
-        .on_click(move |ev, win, cx| on_click(ev, win, cx))
         .flex()
         .flex_col()
         .justify_between()
@@ -456,5 +504,65 @@ fn render_handover_action_tile(
                         .size(px(12.0))
                         .text_color(surface.on_gold_ink),
                 ),
-        )
+        );
+
+    attach_tile_interactions(tile, on_click, on_hold)
+}
+
+fn attach_tile_interactions(
+    el: Stateful<gpui_kit::Div>,
+    on_click: TileClickHandler,
+    on_hold: Option<TileHoldHandler>,
+) -> Stateful<gpui_kit::Div> {
+    let Some(hold_fn) = on_hold else {
+        return el.on_click(move |ev, win, cx| on_click(ev, win, cx));
+    };
+
+    let hold_fn = Rc::new(hold_fn);
+    let hold_seq = Arc::new(AtomicU64::new(0));
+    let long_pressed = Arc::new(AtomicBool::new(false));
+
+    let hold_right = Rc::clone(&hold_fn);
+    let hold_timer_fn = Rc::clone(&hold_fn);
+    let seq_down = Arc::clone(&hold_seq);
+    let seq_up = Arc::clone(&hold_seq);
+    let seq_out = Arc::clone(&hold_seq);
+    let pressed_down = Arc::clone(&long_pressed);
+    let pressed_click = Arc::clone(&long_pressed);
+
+    el.on_mouse_down(MouseButton::Right, move |_, window, cx| {
+        hold_right(window, cx);
+    })
+    .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+        pressed_down.store(false, Ordering::SeqCst);
+        let seq = seq_down.fetch_add(1, Ordering::SeqCst) + 1;
+        let seq_check = Arc::clone(&seq_down);
+        let pressed_flag = Arc::clone(&pressed_down);
+        let hold_cb = Rc::clone(&hold_timer_fn);
+        window
+            .spawn(cx, async move |cx| {
+                cx.background_executor()
+                    .timer(Duration::from_millis(450))
+                    .await;
+                if seq_check.load(Ordering::SeqCst) == seq {
+                    pressed_flag.store(true, Ordering::SeqCst);
+                    let _ = cx.update(|window, cx| {
+                        hold_cb(window, cx);
+                    });
+                }
+            })
+            .detach();
+    })
+    .on_mouse_up(MouseButton::Left, move |_, _, _| {
+        seq_up.fetch_add(1, Ordering::SeqCst);
+    })
+    .on_mouse_down_out(move |_, _, _| {
+        seq_out.fetch_add(1, Ordering::SeqCst);
+    })
+    .on_click(move |ev, win, cx| {
+        if pressed_click.swap(false, Ordering::SeqCst) {
+            return;
+        }
+        on_click(ev, win, cx);
+    })
 }

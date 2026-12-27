@@ -74,6 +74,34 @@ impl RootView {
         self.select_screen(Screen::Transactions, cx);
     }
 
+    pub fn open_money_cashflow_filtered_tab(
+        &mut self,
+        filter: MoneyCashflowFilter,
+        cx: &mut Context<Self>,
+    ) {
+        self.state.money_tab = MoneyTab::CashFlow;
+        self.state.cashflow_sub_tab = CashFlowSubTab::CashFlow;
+        self.state.money_cashflow_filter = filter;
+        self.state.money_filter_menu_open = false;
+        self.state.selected_recurring_rule_id = None;
+        self.select_screen(Screen::Transactions, cx);
+    }
+
+    pub fn open_money_savings_tab(&mut self, cx: &mut Context<Self>) {
+        self.state.money_tab = MoneyTab::Savings;
+        self.state.money_filter_menu_open = false;
+        self.state.selected_recurring_rule_id = None;
+        self.select_screen(Screen::Transactions, cx);
+    }
+
+    pub fn open_money_handovers_tab(&mut self, cx: &mut Context<Self>) {
+        self.state.money_tab = MoneyTab::Commit;
+        self.state.commit_sub_tab = CommitSubTab::Handovers;
+        self.state.money_filter_menu_open = false;
+        self.state.selected_recurring_rule_id = None;
+        self.select_screen(Screen::Transactions, cx);
+    }
+
     pub fn set_money_loan_filter(&mut self, filter: MoneyLoanFilter, cx: &mut Context<Self>) {
         self.state.money_loan_filter = filter;
         self.state.money_filter_menu_open = false;

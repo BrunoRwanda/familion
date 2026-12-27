@@ -14,10 +14,10 @@ use crate::RootView;
 use crate::common::{
     Button, ButtonSize, PresetRadius, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 };
+use crate::common::currencies::{format_display_compact, format_display_money};
 use crate::components::dashboard::{CategorySpendingCard, CategorySpendingItem};
 use crate::components::money::{MoneyCategoryForm, MoneyCategoryInputs};
 use crate::components::quick_entry::QuickEntryDialog;
-use crate::screens::dashboard::formatters::{format_compact_rwf_precise, format_rwf};
 use crate::state::AppState;
 use crate::theme::SemanticTheme;
 
@@ -192,7 +192,11 @@ pub fn render_categories_tab(
         .take(5)
         .map(|r| CategorySpendingItem {
             name: r.name.clone(),
-            compact_amount: format_compact_rwf_precise(r.amount),
+            compact_amount: format_display_compact(
+                r.amount,
+                &state.display_currency,
+                state.currency_rate_from_rwf,
+            ),
             share_pct: r.share_pct,
             value_f32: r.amount.to_f32().unwrap_or(0.0).max(0.0),
             color: r.color,
@@ -203,8 +207,12 @@ pub fn render_categories_tab(
         "money-cat-tab-pie",
         &t(locale, "money_page.share_title"),
         &t(locale, "money_page.total_caps"),
-        &format_compact_rwf_precise(share_total),
-        &t(locale, "dashboard.rwf_pct_header"),
+        &format_display_compact(
+            share_total,
+            &state.display_currency,
+            state.currency_rate_from_rwf,
+        ),
+        &format!("{} · %", state.display_currency),
         &t(locale, "money_page.share_empty"),
         &share_items,
         is_mobile,
@@ -258,7 +266,16 @@ pub fn render_categories_tab(
             .flex()
             .flex_col()
             .children(rows.into_iter().enumerate().map(|(idx, row)| {
-                render_mobile_category_row(idx, idx + 1 == total_len, row, locale, theme, cx)
+                render_mobile_category_row(
+                    idx,
+                    idx + 1 == total_len,
+                    row,
+                    &state.display_currency,
+                    state.currency_rate_from_rwf,
+                    locale,
+                    theme,
+                    cx,
+                )
             }))
             .into_any_element()
     } else {
@@ -349,6 +366,8 @@ fn render_mobile_category_row(
     idx: usize,
     is_last: bool,
     row: CategoryBreakdownRow,
+    display_currency: &str,
+    rate_from_rwf: Decimal,
     locale: Locale,
     theme: &SemanticTheme,
     cx: &Context<RootView>,
@@ -444,7 +463,11 @@ fn render_mobile_category_row(
                 } else {
                     theme.expense_color
                 })
-                .child(format_rwf(row.amount)),
+                .child(format_display_money(
+                    row.amount,
+                    display_currency,
+                    rate_from_rwf,
+                )),
         );
 
     if is_active {
@@ -635,7 +658,11 @@ fn render_category_breakdown_row(
                         } else {
                             theme.expense_color
                         })
-                        .child(format_rwf(row.amount)),
+                        .child(format_display_money(
+                            row.amount,
+                            &state.display_currency,
+                            state.currency_rate_from_rwf,
+                        )),
                 ),
         )
         .child(

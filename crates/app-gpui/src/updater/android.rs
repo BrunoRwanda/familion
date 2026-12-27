@@ -3,7 +3,7 @@ use std::sync::{Arc, OnceLock};
 
 use jni::JavaVM;
 use jni::objects::{JObject, JString, JValue};
-use tracing::info;
+use tracing::{info, warn};
 
 use super::checker::stream_download_to_file;
 
@@ -35,7 +35,107 @@ pub fn open_external_url(url: &str) -> Result<(), String> {
     if let Some(bridge) = ANDROID_UPDATE_BRIDGE.get() {
         return bridge.open_external_url(url);
     }
-    Err("Android update bridge is unavailable".to_string())
+
+    let ctx = ndk_context::android_context();
+    let vm_ptr = ctx.vm();
+    let activity_ptr = ctx.context();
+    if vm_ptr.is_null() || activity_ptr.is_null() {
+        return Err("Android context is unavailable".to_string());
+    }
+
+    let vm = unsafe { JavaVM::from_raw(vm_ptr.cast()) }
+        .map_err(|e| format!("Failed to attach JavaVM: {e}"))?;
+    let mut env = vm
+        .attach_current_thread()
+        .map_err(|e| format!("Failed to attach JNI thread: {e}"))?;
+    let activity = unsafe { JObject::from_raw(activity_ptr.cast()) };
+
+    start_view_uri_intent(&mut env, &activity, "android.intent.action.VIEW", url)
+}
+
+fn start_view_uri_intent(
+    env: &mut jni::JNIEnv<'_>,
+    activity: &JObject<'_>,
+    action: &str,
+    uri_str: &str,
+) -> Result<(), String> {
+    let uri_jstr = env
+        .new_string(uri_str)
+        .map_err(|e| format!("JNI uri string failed: {e}"))?;
+    let uri = env
+        .call_static_method(
+            "android/net/Uri",
+            "parse",
+            "(Ljava/lang/String;)Landroid/net/Uri;",
+            &[JValue::Object(&uri_jstr)],
+        )
+        .map_err(|e| format!("Uri.parse failed: {e}"))?
+        .l()
+        .map_err(|e| format!("Uri.parse return invalid: {e}"))?;
+
+    let action_jstr = env
+        .new_string(action)
+        .map_err(|e| format!("JNI action string failed: {e}"))?;
+    let intent = env
+        .new_object(
+            "android/content/Intent",
+            "(Ljava/lang/String;Landroid/net/Uri;)V",
+            &[JValue::Object(&action_jstr), JValue::Object(&uri)],
+        )
+        .map_err(|e| format!("Failed to construct Intent: {e}"))?;
+
+    env.call_method(
+        &intent,
+        "addFlags",
+        "(I)Landroid/content/Intent;",
+        &[JValue::Int(FLAG_ACTIVITY_NEW_TASK)],
+    )
+    .map_err(|e| format!("Intent.addFlags failed: {e}"))?;
+
+    env.call_method(
+        activity,
+        "startActivity",
+        "(Landroid/content/Intent;)V",
+        &[JValue::Object(&intent)],
+    )
+    .map_err(|e| format!("Context.startActivity failed: {e}"))?;
+
+    Ok(())
+}
+
+fn check_can_request_package_installs(
+    env: &mut jni::JNIEnv<'_>,
+    activity: &JObject<'_>,
+) -> bool {
+    let sdk_int = env
+        .get_static_field("android/os/Build$VERSION", "SDK_INT", "I")
+        .and_then(|v| v.i())
+        .unwrap_or(0);
+    if sdk_int < 26 {
+        return true;
+    }
+    let Ok(pm) = env
+        .call_method(
+            activity,
+            "getPackageManager",
+            "()Landroid/content/pm/PackageManager;",
+            &[],
+        )
+        .and_then(|v| v.l())
+    else {
+        let _ = env.exception_clear();
+        return true;
+    };
+    match env
+        .call_method(&pm, "canRequestPackageInstalls", "()Z", &[])
+        .and_then(|v| v.z())
+    {
+        Ok(allowed) => allowed,
+        Err(_) => {
+            let _ = env.exception_clear();
+            true
+        }
+    }
 }
 
 fn resolve_android_update_dir() -> Result<PathBuf, String> {
@@ -101,6 +201,28 @@ fn launch_android_package_installer(apk_path: &Path) -> Result<AndroidInstallOut
         .map_err(|e| format!("Failed to attach JNI thread: {e}"))?;
     let activity = unsafe { JObject::from_raw(activity_ptr.cast()) };
 
+    if !check_can_request_package_installs(&mut env, &activity) {
+        let pkg_uri = format!("package:{}", env!("CARGO_PKG_NAME").replace("umuryango_app", "rw.umuryango.app"));
+        let package_uri = if let Ok(pkg_obj) = env
+            .call_method(&activity, "getPackageName", "()Ljava/lang/String;", &[])
+            .and_then(|v| v.l())
+            && let Ok(pkg_str) = env.get_string(&JString::from(pkg_obj))
+        {
+            format!("package:{}", String::from(pkg_str))
+        } else {
+            let _ = env.exception_clear();
+            pkg_uri
+        };
+        let _ = start_view_uri_intent(
+            &mut env,
+            &activity,
+            "android.settings.MANAGE_UNKNOWN_APP_SOURCES",
+            &package_uri,
+        );
+        info!("Android install-unknown-apps permission required; opened app settings");
+        return Ok(AndroidInstallOutcome::PermissionRequired);
+    }
+
     let apk_path_str = env
         .new_string(apk_path.to_string_lossy().as_ref())
         .map_err(|e| format!("JNI new_string failed: {e}"))?;
@@ -115,20 +237,25 @@ fn launch_android_package_installer(apk_path: &Path) -> Result<AndroidInstallOut
     let authority_str = env
         .new_string(FILE_PROVIDER_AUTHORITY)
         .map_err(|e| format!("JNI authority string failed: {e}"))?;
-    let content_uri = env
-        .call_static_method(
-            "androidx/core/content/FileProvider",
-            "getUriForFile",
-            "(Landroid/content/Context;Ljava/lang/String;Ljava/io/File;)Landroid/net/Uri;",
-            &[
-                JValue::Object(&activity),
-                JValue::Object(&authority_str),
-                JValue::Object(&apk_file),
-            ],
-        )
-        .map_err(|e| format!("FileProvider.getUriForFile failed: {e}"))?
-        .l()
-        .map_err(|e| format!("Invalid FileProvider URI: {e}"))?;
+    let content_uri = match env.call_static_method(
+        "androidx/core/content/FileProvider",
+        "getUriForFile",
+        "(Landroid/content/Context;Ljava/lang/String;Ljava/io/File;)Landroid/net/Uri;",
+        &[
+            JValue::Object(&activity),
+            JValue::Object(&authority_str),
+            JValue::Object(&apk_file),
+        ],
+    ) {
+        Ok(val) => val
+            .l()
+            .map_err(|e| format!("Invalid FileProvider URI: {e}"))?,
+        Err(err) => {
+            let _ = env.exception_clear();
+            warn!(error = %err, "FileProvider unavailable; falling back to external APK URL");
+            return Ok(AndroidInstallOutcome::ManualRequired);
+        }
+    };
 
     let action_view = env
         .new_string("android.intent.action.VIEW")

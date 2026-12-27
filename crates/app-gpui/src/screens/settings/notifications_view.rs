@@ -6,8 +6,9 @@ use umuryango_i18n::t;
 
 use crate::RootView;
 use crate::common::{
-    Button, ButtonSize, Card, CardContent, CardHeader, CardSize, CardTitle, Switch,
+    Button, ButtonSize, ButtonVariant, Card, CardContent, CardHeader, CardSize, CardTitle, Switch,
 };
+use crate::components::icon::AppIcon;
 use crate::components::settings::SmsCaptureSection;
 use crate::screens::settings::SettingsScreenInputs;
 use crate::sms_capture::SmsCaptureState;
@@ -89,11 +90,34 @@ pub(super) fn render(
                 .border_color(theme.border_subtle)
                 .theme(theme)
                 .child(
-                    CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                        CardTitle::new(t(loc, "notifications_settings.title"))
-                            .text_base()
-                            .theme(theme),
-                    ),
+                    CardHeader::new()
+                        .size(CardSize::Sm)
+                        .theme(theme)
+                        .child(
+                            div()
+                                .w_full()
+                                .flex()
+                                .flex_row()
+                                .items_center()
+                                .justify_between()
+                                .gap(px(12.0))
+                                .child(
+                                    CardTitle::new(t(loc, "notifications_settings.title"))
+                                        .text_base()
+                                        .theme(theme),
+                                )
+                                .child(
+                                    Button::new("settings-notif-test")
+                                        .variant(ButtonVariant::Outline)
+                                        .size(ButtonSize::Xs)
+                                        .icon_start(AppIcon::Bell)
+                                        .label(t(loc, "notifications_settings.send_test_btn"))
+                                        .theme(theme)
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.send_test_notification(cx);
+                                        })),
+                                ),
+                        ),
                 )
                 .child(
                     CardContent::new()

@@ -55,7 +55,7 @@ impl SettingsScreen {
         };
 
         let content: AnyElement = match state.settings_subpage {
-            SettingsSubpage::Main => list_view::render(state, theme, cx).into_any_element(),
+            SettingsSubpage::Main => list_view::render(state, inputs, theme, cx).into_any_element(),
             SettingsSubpage::Profile => {
                 profile_view::render(state, inputs, theme, mobile, cx).into_any_element()
             }
@@ -64,7 +64,9 @@ impl SettingsScreen {
                     .into_any_element()
             }
             SettingsSubpage::Language => language_view::render(state, theme, cx).into_any_element(),
-            SettingsSubpage::Currency => currency_view::render(state, theme, cx).into_any_element(),
+            SettingsSubpage::Currency => {
+                currency_view::render(state, inputs, theme, cx).into_any_element()
+            }
             SettingsSubpage::Appearance => {
                 appearance_view::render(state, theme, cx).into_any_element()
             }

@@ -1003,6 +1003,8 @@
     "none_family": "Nta wuhari (Konti bwite gusa)",
     "api_server_label": "Seriveri ya API",
     "section_account": "Konti",
+    "search_placeholder": "Shakisha igenamiterere...",
+    "currency_search_placeholder": "Shakisha ifaranga (urugero: RWF, USD, Euro)...",
     "section_security_app": "Umutekano na Porogaramu",
     "profile_title": "Umwirondoro",
     "family_title": "Igenamiterere ry'Umuryango",
@@ -1409,7 +1411,10 @@
     "hide_balances_on_lock_screen_desc": "Hisha umubare nyakuri w'amafaranga mu nteguza ziza kuri telefoni igihe ifunze",
     "permission_granted_toast": "Integuza za telefoni zafunguwe.",
     "permission_denied_toast": "Uruhushya rw'integuza rurafunze muri igenamiterere rya Android.",
-    "permission_required_banner": "Emerera integuza muri Android settings kugira ngo ubone amakuru y'umuryango igihe porogaramu ifunze."
+    "permission_required_banner": "Emerera integuza muri Android settings kugira ngo ubone amakuru y'umuryango igihe porogaramu ifunze.",
+    "send_test_btn": "Gerageza Integuza",
+    "test_sent_toast": "Integuza y'igerageza yoherejwe! Reba ku nzogera y'integuza.",
+    "test_disabled_toast": "Banza ufungure integuza za telefoni mbere yo kugerageza."
   },
   "sms_capture": {
     "section_title": "SMS za MoMo n'amabanki",

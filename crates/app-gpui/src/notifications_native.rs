@@ -26,6 +26,115 @@ use crate::state::{CommitSubTab, MoneyTab, Screen};
 const MAX_SCHEDULED_REMINDERS: usize = 64;
 const CHANNEL_PLANS_REMINDERS: &str = "plans_reminders";
 
+/// Show an immediate OS desktop notification on Windows, macOS, and Linux.
+///
+/// Uses `avatar_url` when available (downloaded & cached locally for Windows
+/// WinRT toast notifications), falling back to the embedded Familion app logo.
+/// Runs on a background thread so WinRT / D-Bus / HTTP I/O never blocks the UI.
+/// No-op on Android, WASM, and non-`native` builds.
+pub fn show_desktop_notification(
+    title: &str,
+    body: &str,
+    avatar_url: Option<&str>,
+    sound_enabled: bool,
+) {
+    #[cfg(all(
+        feature = "native",
+        not(target_arch = "wasm32"),
+        not(target_os = "android")
+    ))]
+    {
+        let title = title.to_string();
+        let body = body.to_string();
+        let avatar_url = avatar_url
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
+        std::thread::spawn(move || {
+            let mut notif = notify_rust::Notification::new();
+            notif.summary(&title).body(&body).appname("Familion");
+            if let Some(icon_path) = resolve_desktop_icon_path(avatar_url.as_deref()) {
+                notif.icon(&icon_path.to_string_lossy());
+            }
+            #[cfg(not(target_os = "windows"))]
+            if sound_enabled {
+                notif.sound_name("message-new-instant");
+            }
+            #[cfg(target_os = "windows")]
+            let _ = sound_enabled;
+            if let Err(err) = notif.show() {
+                tracing::warn!(error = %err, "Failed to show desktop notification");
+            }
+        });
+    }
+    #[cfg(not(all(
+        feature = "native",
+        not(target_arch = "wasm32"),
+        not(target_os = "android")
+    )))]
+    {
+        let _ = (title, body, avatar_url, sound_enabled);
+    }
+}
+
+#[cfg(all(
+    feature = "native",
+    not(target_arch = "wasm32"),
+    not(target_os = "android")
+))]
+fn ensure_desktop_logo_path() -> Option<std::path::PathBuf> {
+    static LOGO_PATH: OnceLock<Option<std::path::PathBuf>> = OnceLock::new();
+    LOGO_PATH
+        .get_or_init(|| {
+            const LOGO_BYTES: &[u8] = include_bytes!("../assets/icons/icon-256.png");
+            let path = std::env::temp_dir().join("familion-notif-logo.png");
+            if !path.exists() && std::fs::write(&path, LOGO_BYTES).is_err() {
+                return None;
+            }
+            Some(path)
+        })
+        .clone()
+}
+
+#[cfg(all(
+    feature = "native",
+    not(target_arch = "wasm32"),
+    not(target_os = "android")
+))]
+fn resolve_desktop_icon_path(avatar_url: Option<&str>) -> Option<std::path::PathBuf> {
+    if let Some(raw) = avatar_url {
+        if raw.starts_with("http://") || raw.starts_with("https://") {
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            std::hash::Hash::hash(raw, &mut hasher);
+            let hash = std::hash::Hasher::finish(&hasher);
+            let cache_path = std::env::temp_dir().join(format!("familion-notif-avatar-{hash:016x}.png"));
+            if cache_path.exists() {
+                return Some(cache_path);
+            }
+            if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                && let Ok(client) = reqwest::Client::builder()
+                    .timeout(std::time::Duration::from_secs(3))
+                    .build()
+                && let Ok(resp) = rt.block_on(client.get(raw).send())
+                && resp.status().is_success()
+                && let Ok(bytes) = rt.block_on(resp.bytes())
+                && !bytes.is_empty()
+                && std::fs::write(&cache_path, &bytes).is_ok()
+            {
+                return Some(cache_path);
+            }
+        } else {
+            let local = std::path::PathBuf::from(raw);
+            if local.exists() {
+                return Some(local);
+            }
+        }
+    }
+    ensure_desktop_logo_path()
+}
+
 #[cfg_attr(not(all(target_os = "android", feature = "native")), allow(dead_code))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AndroidNotificationSignal {
