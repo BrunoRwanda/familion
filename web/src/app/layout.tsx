@@ -1,17 +1,33 @@
 import type { Metadata } from "next";
-import { Archivo } from "next/font/google";
+import { Anton, Archivo, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "@/components/ui/toast";
 import "./globals.css";
+
+const anton = Anton({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-anton",
+  display: "swap",
+});
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
 
 const archivo = Archivo({
   subsets: ["latin"],
   weight: ["400", "600", "700", "900"],
   variable: "--font-archivo",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Familion",
-  description: "Offline-first bilingual family financial accountability platform.",
+  title: "Familion — Shared Family Vaults, Private Personal Budgets",
+  description:
+    "Multi-tenant family and personal financial accountability. Pool shared household goals, log informal loans and cash handovers with clear audit trails, and keep personal budgets private.",
   icons: {
     icon: "/branding/icon.png",
   },
@@ -19,8 +35,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${archivo.variable} dark`} suppressHydrationWarning>
-      <body className="min-h-screen bg-background text-foreground antialiased">
+    <html
+      lang="en"
+      className={`${anton.variable} ${jakarta.variable} ${archivo.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-screen bg-editorial-canvas text-editorial-ink antialiased">
         <Toaster>{children}</Toaster>
       </body>
     </html>

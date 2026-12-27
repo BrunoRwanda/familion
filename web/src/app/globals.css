@@ -24,7 +24,7 @@
   }
 }
 
-/* Familion 10-Color Royal Purple & Gold Design System (shadcn v4 tokens) */
+/* Familion 10-Color Royal Purple & Gold Design System + Editorial Marketing Surface Tokens */
 :root {
   --background: #f5f3f4;
   --foreground: #0b090a;
@@ -66,6 +66,18 @@
   --sidebar-accent-foreground: #0b090a;
   --sidebar-border: #d3d3d3;
   --sidebar-ring: #634f96;
+
+  /* Editorial Neo-Brutalist Royal Purple & Sunflower Gold Marketing Tokens */
+  --editorial-canvas: #f4f2f8;
+  --editorial-ink: #09090b;
+  --editorial-plum: #3d2f60;
+  --editorial-aubergine: #2a2044;
+  --editorial-violet: #5e4b8b;
+  --editorial-gold: #ffc700;
+  --editorial-mustard: #d1a00a;
+  --editorial-emerald: #10b981;
+  --editorial-coral: #ef4444;
+  --editorial-paper: #ffffff;
 }
 
 .dark {
@@ -150,13 +162,29 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Semantic Editorial Marketing Palette */
+  --color-editorial-canvas: var(--editorial-canvas);
+  --color-editorial-ink: var(--editorial-ink);
+  --color-editorial-plum: var(--editorial-plum);
+  --color-editorial-aubergine: var(--editorial-aubergine);
+  --color-editorial-violet: var(--editorial-violet);
+  --color-editorial-gold: var(--editorial-gold);
+  --color-editorial-mustard: var(--editorial-mustard);
+  --color-editorial-emerald: var(--editorial-emerald);
+  --color-editorial-coral: var(--editorial-coral);
+  --color-editorial-paper: var(--editorial-paper);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--font-archivo), system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-jakarta), var(--font-archivo), system-ui, -apple-system, sans-serif;
   --font-heading: var(--font-archivo), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-anton), var(--font-archivo), Impact, sans-serif;
   --animate-caret-blink: caret-blink 1.15s ease-out infinite;
+  --animate-float-slow: float-slow 5.5s ease-in-out infinite;
+  --animate-float-delayed: float-slow 6.5s ease-in-out 1.4s infinite;
 
   @keyframes caret-blink {
     0%,
@@ -167,6 +195,16 @@
     20%,
     50% {
       opacity: 0;
+    }
+  }
+
+  @keyframes float-slow {
+    0%,
+    100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-7px);
     }
   }
 }
@@ -183,15 +221,15 @@
   }
 
   body {
-    background-color: var(--background);
-    color: var(--foreground);
-    font-family: var(--font-archivo), system-ui, -apple-system, sans-serif;
+    background-color: var(--editorial-canvas);
+    color: var(--editorial-ink);
+    font-family: var(--font-jakarta), var(--font-archivo), system-ui, -apple-system, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   ::selection {
-    background-color: color-mix(in oklab, var(--primary) 38%, transparent);
-    color: var(--foreground);
+    background-color: var(--editorial-gold);
+    color: var(--editorial-ink);
   }
 
   :is(
@@ -204,4 +242,29 @@
   )[data-unchecked] {
     visibility: hidden;
   }
+}
+
+.font-display-condensed {
+  font-family: var(--font-anton), var(--font-archivo), Impact, sans-serif;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+.editorial-card-shadow {
+  box-shadow: 0 8px 0 0 var(--editorial-ink), 0 22px 44px -14px color-mix(in oklab, var(--editorial-aubergine) 42%, transparent);
+}
+
+.editorial-pill-shadow {
+  box-shadow: 0 3px 0 0 var(--editorial-ink);
+}
+
+.editorial-pill-shadow:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 5px 0 0 var(--editorial-ink);
+}
+
+.editorial-pill-shadow:active {
+  transform: translateY(1px);
+  box-shadow: 0 1.5px 0 0 var(--editorial-ink);
 }
