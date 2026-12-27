@@ -2,8 +2,30 @@
 // Used by dev-all.js, dev-backend.js and dev-native.js so watch paths,
 // cargo commands and process-tree handling live in exactly one place.
 import { spawn } from "node:child_process";
-import { existsSync, statSync, watch as fsWatch } from "node:fs";
+import { existsSync, readFileSync, statSync, watch as fsWatch } from "node:fs";
 import path from "node:path";
+
+function loadLocalEnvOverrides() {
+  const localEnvPath = path.resolve(process.cwd(), ".local.env");
+  if (!existsSync(localEnvPath)) return {};
+  const out = {};
+  for (const rawLine of readFileSync(localEnvPath, "utf8").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eq = line.indexOf("=");
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    let val = line.slice(eq + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    out[key] = val;
+  }
+  return out;
+}
 
 // Paths are relative to the repo root. Shared crates appear in both lists,
 // so a change there restarts both services.
@@ -83,9 +105,12 @@ export function isIgnoredPath(filename) {
 
 export function spawnTree(cmd, options = {}) {
   const [command, ...args] = cmd;
+  const localEnv = loadLocalEnvOverrides();
+  const mergedEnv = { ...process.env, ...localEnv, ...(options.env ?? {}) };
   return spawn(command, args, {
     stdio: "inherit",
     ...options,
+    env: mergedEnv,
     // Own process group on POSIX, so the whole tree (cargo -> binary) can be killed.
     detached: process.platform !== "win32",
   });

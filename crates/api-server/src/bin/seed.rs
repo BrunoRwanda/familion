@@ -11,6 +11,7 @@ use umuryango_api_server::seed::{
 #[tokio::main]
 async fn main() -> ExitCode {
     dotenvy::dotenv_override().ok();
+    dotenvy::from_filename_override(".local.env").ok();
 
     let reset = env::args().any(|arg| arg == "--reset");
 

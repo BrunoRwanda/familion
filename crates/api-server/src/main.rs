@@ -12,6 +12,7 @@ use umuryango_api_server::{
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     dotenvy::dotenv_override().ok();
+    dotenvy::from_filename_override(".local.env").ok();
     tracing_subscriber::fmt::init();
 
     let host = env::var("HOST").unwrap_or_else(|_| "0.0.0.0".to_string());

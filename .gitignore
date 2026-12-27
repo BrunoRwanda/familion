@@ -26,6 +26,7 @@ next-env.d.ts
 # Environment & Local Secrets
 .env
 .env.*
+.local.env
 !.env.example
 
 # Android build outputs, keystores & Release artifacts
