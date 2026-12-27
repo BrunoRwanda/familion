@@ -171,6 +171,9 @@ impl RootView {
             state.restore_navigation_from_db(&locked);
             token
         });
+        #[cfg(target_arch = "wasm32")]
+        let restored_web_token =
+            crate::actions_auth_web::restore_web_session_into_state(&mut state);
         let api = ApiBridge::new(state.locale);
         state.api_base_url = api.base_url();
         state.theme.apply_to_kit(cx);
@@ -318,6 +321,12 @@ impl RootView {
         }
 
         let _ = view.sync_system_appearance(window, cx);
+        #[cfg(target_arch = "wasm32")]
+        {
+            if let Some(token) = restored_web_token {
+                view.verify_web_restored_session(token, cx);
+            }
+        }
         #[cfg(not(target_arch = "wasm32"))]
         {
             crate::safe_area::platform::set_system_bars_contrast(

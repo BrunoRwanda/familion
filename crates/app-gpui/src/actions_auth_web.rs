@@ -3,7 +3,7 @@
 #![cfg(target_arch = "wasm32")]
 
 use gpui_kit::Context;
-use umuryango_core_domain::models::FamilyRole;
+use umuryango_core_domain::models::{FamilyRole, FamilyWithRole, PendingFamilyInvite, User};
 use umuryango_core_domain::platform::{PlatformStorage, PlatformUrlOpener};
 use umuryango_core_domain::scope::LedgerScope;
 use umuryango_i18n::Locale;
@@ -11,11 +11,90 @@ use uuid::Uuid;
 
 use crate::RootView;
 use crate::actions_auth::resolve_post_auth_gender;
-use crate::state::{AuthFocusField, AuthViewMode, OnboardingStep, Screen};
+use crate::state::{AppState, AuthFocusField, AuthViewMode, OnboardingStep, Screen};
 use crate::web_platform::{
     WebAuthResponse, WebCheckPhoneResponse, WebGooglePollResponse, WebGoogleStartResponse,
     WebOpenUrl, WebStorage, web_fetch_json, web_sleep_ms,
 };
+
+const WEB_SESSION_KEY: &str = "familion_session";
+const WEB_TOKEN_KEY: &str = "familion_token";
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct WebSavedSession {
+    token: String,
+    user_id: Uuid,
+    user_name: String,
+    user_phone: String,
+    user_gender: String,
+    #[serde(default)]
+    user_avatar_url: Option<String>,
+    #[serde(default)]
+    user_email: Option<String>,
+    locale: Locale,
+    active_scope: LedgerScope,
+    #[serde(default)]
+    active_family_id: Option<Uuid>,
+    #[serde(default)]
+    active_family_name: Option<String>,
+    #[serde(default)]
+    active_family_invite_code: Option<String>,
+    active_role: FamilyRole,
+    #[serde(default)]
+    families: Vec<FamilyWithRole>,
+    #[serde(default)]
+    pending_invites: Vec<PendingFamilyInvite>,
+    current_screen: Screen,
+}
+
+pub(crate) fn clear_web_session() {
+    let mut storage = WebStorage::new();
+    let _ = storage.remove(WEB_SESSION_KEY);
+    let _ = storage.remove(WEB_TOKEN_KEY);
+}
+
+pub(crate) fn restore_web_session_into_state(state: &mut AppState) -> Option<String> {
+    let storage = WebStorage::new();
+    if let Some(raw) = storage.get(WEB_SESSION_KEY)
+        && let Ok(saved) = serde_json::from_str::<WebSavedSession>(&raw)
+        && !saved.token.trim().is_empty()
+    {
+        state.auth_token = Some(saved.token.clone());
+        state.is_authenticated = true;
+        state.user_id = saved.user_id;
+        state.user_name = saved.user_name;
+        state.user_phone = saved.user_phone;
+        state.user_gender = saved.user_gender;
+        state.user_avatar_url = saved.user_avatar_url;
+        state.user_email = saved.user_email;
+        state.locale = saved.locale;
+        state.active_scope = saved.active_scope;
+        state.active_family_id = saved.active_family_id;
+        state.active_family_name = saved.active_family_name;
+        state.active_family_invite_code = saved.active_family_invite_code;
+        state.active_role = saved.active_role;
+        state.families = saved.families;
+        state.pending_invites = saved.pending_invites;
+        state.current_screen = match saved.current_screen {
+            Screen::Auth => Screen::Dashboard,
+            other => other,
+        };
+        state.settings_inputs_dirty = true;
+        return Some(saved.token);
+    }
+
+    if let Some(token) = storage.get(WEB_TOKEN_KEY)
+        && !token.trim().is_empty()
+    {
+        state.auth_token = Some(token.clone());
+        state.is_authenticated = true;
+        state.current_screen = Screen::Dashboard;
+        state.settings_inputs_dirty = true;
+        return Some(token);
+    }
+
+    None
+}
 
 impl RootView {
     pub(crate) fn handle_web_phone_welcome(
@@ -391,8 +470,7 @@ impl RootView {
             };
         }
 
-        let mut storage = WebStorage::new();
-        let _ = storage.set("familion_token", &auth.token);
+        self.save_web_session();
         crate::web_platform::request_web_notification_permission();
 
         let toast_key = if is_new_account {
@@ -403,5 +481,116 @@ impl RootView {
         self.state
             .set_toast(umuryango_i18n::t(self.state.locale, toast_key), false);
         cx.notify();
+    }
+
+    pub(crate) fn save_web_session(&self) {
+        let Some(token) = self.state.auth_token.clone() else {
+            return;
+        };
+        let saved = WebSavedSession {
+            token,
+            user_id: self.state.user_id,
+            user_name: self.state.user_name.clone(),
+            user_phone: self.state.user_phone.clone(),
+            user_gender: self.state.user_gender.clone(),
+            user_avatar_url: self.state.user_avatar_url.clone(),
+            user_email: self.state.user_email.clone(),
+            locale: self.state.locale,
+            active_scope: self.state.active_scope,
+            active_family_id: self.state.active_family_id,
+            active_family_name: self.state.active_family_name.clone(),
+            active_family_invite_code: self.state.active_family_invite_code.clone(),
+            active_role: self.state.active_role,
+            families: self.state.families.clone(),
+            pending_invites: self.state.pending_invites.clone(),
+            current_screen: self.state.current_screen,
+        };
+        if let Ok(json) = serde_json::to_string(&saved) {
+            let mut storage = WebStorage::new();
+            let _ = storage.set(WEB_SESSION_KEY, &json);
+            let _ = storage.set(WEB_TOKEN_KEY, &saved.token);
+        }
+    }
+
+    pub(crate) fn verify_web_restored_session(&mut self, token: String, cx: &mut Context<Self>) {
+        let locale = self.state.locale;
+        let (api_base, _) = crate::api_bridge::resolve_api_urls();
+
+        cx.spawn(async move |this, cx| {
+            let me_url = format!("{api_base}/api/v1/auth/me");
+            let me_res =
+                web_fetch_json::<User>("GET", &me_url, None, Some(&token), locale).await;
+
+            match me_res {
+                Ok(user) => {
+                    let fam_url = format!("{api_base}/api/v1/families");
+                    let families = web_fetch_json::<Vec<FamilyWithRole>>(
+                        "GET",
+                        &fam_url,
+                        None,
+                        Some(&token),
+                        locale,
+                    )
+                    .await
+                    .ok();
+
+                    let _ = this.update(cx, |this, cx| {
+                        this.state.user_id = user.id;
+                        this.state.user_name = user.full_name;
+                        this.state.user_phone = user.phone_number.unwrap_or_default();
+                        this.state.user_gender = resolve_post_auth_gender(
+                            Some(user.gender.as_str()),
+                            &this.state.user_gender,
+                            false,
+                        );
+                        this.state.user_avatar_url = user
+                            .avatar_url
+                            .map(|s| s.trim().to_string())
+                            .filter(|s| !s.is_empty());
+                        this.state.user_email = user
+                            .email
+                            .map(|s| s.trim().to_string())
+                            .filter(|s| !s.is_empty());
+                        this.state.user_birth_date = user.birth_date;
+                        this.state.locale = user.preferred_locale;
+                        this.state.is_authenticated = true;
+                        this.state.auth_token = Some(token);
+                        if let Some(fams) = families {
+                            this.state.families = fams;
+                            if this.state.active_family_id.is_none()
+                                && let Some(first) = this.state.families.first().cloned()
+                            {
+                                this.state.active_scope = LedgerScope::Family {
+                                    family_id: first.id,
+                                };
+                                this.state.active_family_id = Some(first.id);
+                                this.state.active_family_name = Some(first.name);
+                                this.state.active_family_invite_code = first.invite_code;
+                                this.state.active_role = first.role;
+                            }
+                        }
+                        if this.state.current_screen == Screen::Auth {
+                            this.state.current_screen = Screen::Dashboard;
+                        }
+                        this.state.settings_inputs_dirty = true;
+                        this.save_web_session();
+                        cx.notify();
+                    });
+                }
+                Err((401, _)) => {
+                    let _ = this.update(cx, |this, cx| {
+                        clear_web_session();
+                        this.state.reset_session();
+                        this.state
+                            .set_toast(umuryango_i18n::t(locale, "auth.session_expired"), true);
+                        cx.notify();
+                    });
+                }
+                Err(_) => {
+                    // Keep optimistic cached web session if backend is temporarily unreachable
+                }
+            }
+        })
+        .detach();
     }
 }

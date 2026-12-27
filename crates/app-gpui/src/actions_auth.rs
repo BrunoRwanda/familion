@@ -12,7 +12,8 @@ use uuid::Uuid;
 
 use crate::RootView;
 use crate::actions_auth_oauth::{
-    normalize_registration_gender, normalize_rw_phone_input, validate_birth_date,
+    normalize_auth_phone_with_country, normalize_registration_gender, normalize_rw_phone_input,
+    validate_birth_date,
 };
 #[cfg(not(target_arch = "wasm32"))]
 use crate::api_bridge::ApiBridge;
@@ -199,6 +200,11 @@ impl RootView {
             .detach();
         }
 
+        #[cfg(target_arch = "wasm32")]
+        {
+            crate::actions_auth_web::clear_web_session();
+        }
+
         self.auth_inputs.clear_all(window, cx);
         self.onboarding_inputs.clear_all(window, cx);
         self.quick_entry_inputs.reset(window, cx);
@@ -344,7 +350,10 @@ impl RootView {
             return;
         }
         let locale = self.state.locale;
-        let phone = match normalize_rw_phone_input(&self.state.auth_phone) {
+        let phone = match normalize_auth_phone_with_country(
+            &self.state.auth_phone_country_code,
+            &self.state.auth_phone,
+        ) {
             Ok(p) => p,
             Err(key) => {
                 self.state.set_toast(umuryango_i18n::t(locale, key), true);
@@ -420,7 +429,10 @@ impl RootView {
             cx.notify();
             return;
         }
-        let phone = match normalize_rw_phone_input(&self.state.auth_phone) {
+        let phone = match normalize_auth_phone_with_country(
+            &self.state.auth_phone_country_code,
+            &self.state.auth_phone,
+        ) {
             Ok(p) => p,
             Err(key) => {
                 self.state.set_toast(umuryango_i18n::t(locale, key), true);
