@@ -14,7 +14,6 @@ pub use gpui_kit::component::scroll::{
 use gpui_kit::{
     AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement, ParentElement,
     RenderOnce, ScrollHandle, StatefulInteractiveElement, StyleRefinement, Styled, Window, div, px,
-    transparent_black,
 };
 
 use crate::common::utils::{PresetTokens, StyleComposeExt, focus_ring_shadow};
@@ -96,9 +95,14 @@ fn build_kit_scrollbar(
     tokens: &PresetTokens,
 ) -> KitScrollbar {
     let thumb_radius = tokens.radius_sm;
-    let border = tokens.border;
-    let hover_color = tokens.muted_foreground;
-    let active_color = tokens.ring;
+    let track_bg = tokens.border.opacity(if tokens.is_dark { 0.25 } else { 0.20 });
+    let idle_color = tokens
+        .muted_foreground
+        .opacity(if tokens.is_dark { 0.45 } else { 0.38 });
+    let hover_color = tokens
+        .muted_foreground
+        .opacity(if tokens.is_dark { 0.75 } else { 0.65 });
+    let active_color = tokens.primary_hover;
 
     let sb = match axis {
         ScrollbarAxis::Horizontal => KitScrollbar::horizontal(handle),
@@ -107,12 +111,12 @@ fn build_kit_scrollbar(
 
     sb.viewport_from_layout().mode(mode).styles(move |styles| {
         styles
-            .track(|s| s.bg(transparent_black()).width(px(10.0)))
+            .track(move |s| s.bg(track_bg).width(px(10.0)))
             .thumb(move |s| {
                 s.radius(thumb_radius)
                     .inset(px(1.0))
                     .width(px(8.0))
-                    .bg(border)
+                    .bg(idle_color)
             })
             .thumb_hover(move |s| {
                 s.radius(thumb_radius)

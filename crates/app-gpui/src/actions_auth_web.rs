@@ -693,6 +693,15 @@ impl RootView {
         .detach();
     }
 
+    pub(crate) fn handle_session_expired(&mut self, cx: &mut Context<Self>) {
+        let locale = self.state.locale;
+        clear_web_session();
+        self.state.reset_session();
+        self.state
+            .set_toast(umuryango_i18n::t(locale, "auth.session_expired"), true);
+        cx.notify();
+    }
+
     pub(crate) fn refresh_web_active_scope(&mut self, cx: &mut Context<Self>) {
         if !self.state.is_authenticated {
             return;

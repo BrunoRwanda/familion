@@ -17,6 +17,7 @@ use crate::common::currencies::format_display_money;
 use crate::common::{
     Avatar, AvatarSize, Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Empty,
     EmptyDescription, EmptyHeader, EmptyMedia, PresetRadius, ProgressIndicator, ProgressTrack,
+    ScrollArea, ScrollbarMode,
 };
 use crate::components::dashboard::DashboardSurface;
 use crate::components::icon::AppIcon;
@@ -105,18 +106,30 @@ impl LoanDetailView {
                 cx,
             ));
 
-        div()
-            .id(id)
+        let pad_bottom = px(24.0) + state.safe_area.total_bottom_px();
+        let pad_left = px(pad) + state.safe_area.left_px();
+        let pad_right = px(pad) + state.safe_area.right_px();
+
+        ScrollArea::new(id)
+            .vertical()
+            .scrollbar_mode(ScrollbarMode::Always)
+            .theme(theme)
             .flex_1()
+            .w_full()
             .h_full()
-            .pt(px(pad))
-            .pb(px(24.0) + state.safe_area.total_bottom_px())
-            .pl(px(pad) + state.safe_area.left_px())
-            .pr(px(pad) + state.safe_area.right_px())
-            .overflow_y_scroll()
-            .restrict_scroll_to_axis()
+            .min_w_0()
+            .min_h_0()
+            .rounded_none()
             .bg(theme.bg_canvas)
             .font_family(theme.font_family)
+            .viewport_style(move |s| {
+                *s = std::mem::take(s)
+                    .rounded_none()
+                    .pt(px(pad))
+                    .pb(pad_bottom)
+                    .pl(pad_left)
+                    .pr(pad_right);
+            })
             .child(content)
             .into_any_element()
     }

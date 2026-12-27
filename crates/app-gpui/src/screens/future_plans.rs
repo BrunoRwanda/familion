@@ -6,7 +6,7 @@ use umuryango_i18n::{Locale, Translator, terms};
 use crate::RootView;
 use crate::common::{
     Badge, Button, ButtonSize, Card, CardAction, CardDescription, CardFooter, CardHeader, CardSize,
-    CardTitle, Empty, EmptyDescription, EmptyHeader, EmptyMedia,
+    CardTitle, Empty, EmptyDescription, EmptyHeader, EmptyMedia, ScrollArea, ScrollbarMode,
 };
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::state::{ActiveModal, AppState};
@@ -23,17 +23,30 @@ impl FuturePlansScreen {
     ) -> impl IntoElement {
         let title = Translator::t(state.locale, terms::FUTURE_PLANS, None);
 
-        div()
-            .id(id)
+        let pad_bottom = px(24.0) + state.safe_area.total_bottom_px();
+        let pad_left = px(24.0) + state.safe_area.left_px();
+        let pad_right = px(24.0) + state.safe_area.right_px();
+
+        ScrollArea::new(id)
+            .vertical()
+            .scrollbar_mode(ScrollbarMode::Always)
+            .theme(theme)
             .flex_1()
+            .w_full()
             .h_full()
-            .pt(px(24.0))
-            .pb(px(24.0) + state.safe_area.total_bottom_px())
-            .pl(px(24.0) + state.safe_area.left_px())
-            .pr(px(24.0) + state.safe_area.right_px())
-            .overflow_y_scroll()
+            .min_w_0()
+            .min_h_0()
+            .rounded_none()
             .bg(theme.bg_canvas)
             .font_family(theme.font_family)
+            .viewport_style(move |s| {
+                *s = std::mem::take(s)
+                    .rounded_none()
+                    .pt(px(24.0))
+                    .pb(pad_bottom)
+                    .pl(pad_left)
+                    .pr(pad_right);
+            })
             // Header
             .child(
                 div()
