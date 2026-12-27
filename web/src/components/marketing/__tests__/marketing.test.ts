@@ -25,7 +25,7 @@ function walkFiles(dir: string): string[] {
   return results;
 }
 
-describe("Familion Single-Page Marketing Site", () => {
+describe("Familion Editorial Single-Page Marketing Site", () => {
   it("defines the Royal Purple & Sunflower Gold editorial tokens in globals.css", () => {
     const css = readFileSync(GLOBALS_CSS_PATH, "utf8").toLowerCase();
     const editorialTokens = [
@@ -42,23 +42,22 @@ describe("Familion Single-Page Marketing Site", () => {
     for (const hex of editorialTokens) {
       expect(css).toContain(hex);
     }
+    expect(css).not.toContain("editorial-card-shadow");
+    expect(css).not.toContain("editorial-pill-shadow");
   });
 
-  it("loads complete bilingual (en & rw) marketing copy with exact section headlines", () => {
+  it("loads complete bilingual (en & rw) marketing copy with exact 5-section structure", () => {
     const en = getMarketingCopy("en");
     const rw = getMarketingCopy("rw");
 
     expect(en.hero.headline_top).toBe("QUIT");
     expect(en.hero.headline_bottom).toBe("GUESSIN'.");
-    expect(en.carousel.step0_word).toBe("POOL IT.");
-    expect(en.carousel.step1_word).toBe("TRACK IT.");
-    expect(en.carousel.step2_word).toBe("SETTLE IT.");
-    expect(en.manifesto.headline_line1).toBe("SHARED WEALTH.");
-    expect(en.manifesto.headline_line2).toBe("ZERO FAMILY DRAMA.");
-    expect(en.onboarding.headline_line1).toBe("GET STARTED");
-    expect(en.onboarding.headline_line2).toBe("IN MINUTES");
-    expect(en.trust.headline_line1).toBe("BUILT FOR TRUST,");
-    expect(en.trust.headline_line2).toBe("DESIGNED TO KEEP PRIVACY");
+    expect(en.hero.uses_list).toHaveLength(5);
+    expect(en.showcase.tab0_label).toBe("POOL IT.");
+    expect(en.showcase.tab1_label).toBe("TRACK IT.");
+    expect(en.showcase.tab2_label).toBe("SETTLE IT.");
+    expect(en.setup_trust.setup_heading).toBe("START IN MINUTES");
+    expect(en.setup_trust.trust_heading).toBe("BUILT FOR TRUST");
     expect(en.closing.giant_word).toBe("OWN IT.");
 
     expect(Object.keys(en)).toEqual(Object.keys(rw));
@@ -67,11 +66,11 @@ describe("Familion Single-Page Marketing Site", () => {
     }
   });
 
-  it("enforces zero hardcoded hex colors, zero emojis, and <1,000 lines across marketing modules", () => {
+  it("enforces zero hardcoded hex colors, zero emojis, zero clipart, and <1,000 lines", () => {
     const files = walkFiles(MARKETING_DIR).filter(
       (f) => !f.includes("__tests__")
     );
-    expect(files.length).toBeGreaterThanOrEqual(8);
+    expect(files.length).toBe(8);
 
     const hexPattern = /#[0-9a-fA-F]{3,8}\b/;
     const emojiPattern = /\p{Extended_Pictographic}/u;
@@ -82,6 +81,8 @@ describe("Familion Single-Page Marketing Site", () => {
       expect(lineCount).toBeLessThan(1000);
       expect(hexPattern.test(content)).toBe(false);
       expect(emojiPattern.test(content)).toBe(false);
+      expect(content).not.toContain("editorial-card-shadow");
+      expect(content).not.toContain("editorial-pill-shadow");
     }
   });
 
@@ -89,12 +90,12 @@ describe("Familion Single-Page Marketing Site", () => {
     expect(formatDigitsOnlyPhone("788-123-456abc")).toBe("788 123 456");
     expect(formatDigitsOnlyPhone("78812")).toBe("788 12");
 
-    const code = deriveInviteCode("+250788123456Mugisha Family Vault");
+    const code = deriveInviteCode("+250788123456");
     expect(code).toHaveLength(4);
     expect(/^[A-Z2-9]{4}$/.test(code)).toBe(true);
 
     expect(
-      interpolate("Launch Step {step} Now", { step: "02" })
-    ).toBe("Launch Step 02 Now");
+      interpolate("Your vault for {phone} is staged.", { phone: "+250 788 123 456" })
+    ).toBe("Your vault for +250 788 123 456 is staged.");
   });
 });

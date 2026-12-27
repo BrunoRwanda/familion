@@ -1,15 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  ArrowRight,
-  Check,
-  Copy,
-  Lock,
-  Phone,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+import { ArrowRight, Check, Copy, Phone } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -27,9 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { interpolate, type MarketingCopy } from "@/lib/i18n";
-import { LionCrestMark } from "./brand-logo";
-
-export type QuickStartIntent = "family" | "personal";
+import { FamilionLionLogo } from "./brand-logo";
 
 const COUNTRY_CODES = [
   { code: "+250", label: "RW (+250)" },
@@ -68,7 +58,7 @@ export function deriveInviteCode(seed: string): string {
   return code;
 }
 
-function GoogleVectorMark() {
+function GoogleMark() {
   return (
     <svg
       width="18"
@@ -101,31 +91,25 @@ function GoogleVectorMark() {
 interface QuickStartModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  intent: QuickStartIntent;
-  presetVaultName?: string;
   copy: MarketingCopy["modal"];
 }
 
 export function QuickStartModal({
   open,
   onOpenChange,
-  intent,
-  presetVaultName = "",
   copy,
 }: QuickStartModalProps) {
   const [countryCode, setCountryCode] = React.useState<string>("+250");
   const [phoneInput, setPhoneInput] = React.useState<string>("");
-  const [vaultName, setVaultName] = React.useState<string>(presetVaultName);
   const [error, setError] = React.useState<string | null>(null);
-  const [stage, setStage] = React.useState<"form" | "ready-phone" | "ready-google">(
-    "form"
-  );
+  const [stage, setStage] = React.useState<
+    "form" | "ready-phone" | "ready-google"
+  >("form");
   const [copiedCode, setCopiedCode] = React.useState(false);
 
   const rawDigits = phoneInput.replace(/\D/g, "");
-  const effectiveVault = vaultName.trim() || copy.default_vault_name;
   const fullPhone = `${countryCode} ${phoneInput.trim()}`;
-  const inviteCode = deriveInviteCode(`${countryCode}${rawDigits}${effectiveVault}`);
+  const inviteCode = deriveInviteCode(`${countryCode}${rawDigits}`);
 
   const handlePhoneSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -138,10 +122,7 @@ export function QuickStartModal({
     toast({
       type: "success",
       title: copy.toast_ready_title,
-      description: interpolate(copy.ready_subtitle, {
-        vault: effectiveVault,
-        phone: fullPhone,
-      }),
+      description: interpolate(copy.ready_subtitle, { phone: fullPhone }),
     });
   };
 
@@ -151,9 +132,7 @@ export function QuickStartModal({
     toast({
       type: "success",
       title: copy.toast_ready_title,
-      description: interpolate(copy.ready_google_subtitle, {
-        vault: effectiveVault,
-      }),
+      description: copy.ready_google_subtitle,
     });
   };
 
@@ -170,35 +149,18 @@ export function QuickStartModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md rounded-3xl border-[3px] border-editorial-ink bg-editorial-canvas p-6 text-editorial-ink shadow-[0_10px_0_0_var(--editorial-ink)] sm:p-7">
+      <DialogContent className="editorial-hairline-light max-w-md rounded-3xl bg-editorial-canvas p-6 text-editorial-ink shadow-2xl sm:p-7">
         <DialogHeader className="gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-9 items-center justify-center rounded-xl border-2 border-editorial-ink bg-editorial-plum">
-              <LionCrestMark size={26} />
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-editorial-ink bg-editorial-gold px-3 py-0.5 text-xs font-extrabold tracking-tight text-editorial-ink">
-              {intent === "family" ? (
-                <Users className="size-3.5" />
-              ) : (
-                <Lock className="size-3.5" />
-              )}
-              {intent === "family" ? copy.badge_family : copy.badge_personal}
-            </span>
-          </div>
+          <FamilionLionLogo tone="light" size={32} />
           <DialogTitle className="font-display-condensed pt-1 text-2xl tracking-tight text-editorial-ink sm:text-3xl">
             {stage === "form" ? copy.title : copy.ready_title}
           </DialogTitle>
-          <DialogDescription className="text-sm leading-relaxed text-editorial-ink/75">
+          <DialogDescription className="text-sm leading-relaxed text-editorial-ink/70">
             {stage === "form"
               ? copy.subtitle
               : stage === "ready-phone"
-                ? interpolate(copy.ready_subtitle, {
-                    vault: effectiveVault,
-                    phone: fullPhone,
-                  })
-                : interpolate(copy.ready_google_subtitle, {
-                    vault: effectiveVault,
-                  })}
+                ? interpolate(copy.ready_subtitle, { phone: fullPhone })
+                : copy.ready_google_subtitle}
           </DialogDescription>
         </DialogHeader>
 
@@ -207,7 +169,7 @@ export function QuickStartModal({
             <div className="space-y-1.5">
               <label
                 htmlFor="familion-phone-input"
-                className="block text-xs font-bold tracking-wide text-editorial-ink uppercase"
+                className="block text-xs font-bold tracking-wide text-editorial-ink/75 uppercase"
               >
                 {copy.phone_label}
               </label>
@@ -220,11 +182,11 @@ export function QuickStartModal({
                 >
                   <SelectTrigger
                     aria-label={copy.country_label}
-                    className="h-11 w-32 shrink-0 rounded-xl border-2 border-editorial-ink bg-editorial-paper px-3 font-semibold text-editorial-ink tabular-nums"
+                    className="editorial-hairline-light h-11 w-32 shrink-0 rounded-xl bg-editorial-paper px-3 font-semibold text-editorial-ink tabular-nums"
                   >
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl border-2 border-editorial-ink bg-editorial-paper text-editorial-ink">
+                  <SelectContent className="editorial-hairline-light rounded-xl bg-editorial-paper text-editorial-ink">
                     {COUNTRY_CODES.map((c) => (
                       <SelectItem
                         key={c.code}
@@ -238,7 +200,7 @@ export function QuickStartModal({
                 </Select>
 
                 <div className="relative flex-1">
-                  <Phone className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-editorial-ink/50" />
+                  <Phone className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-editorial-ink/45" />
                   <Input
                     id="familion-phone-input"
                     type="tel"
@@ -251,7 +213,7 @@ export function QuickStartModal({
                       if (error) setError(null);
                     }}
                     aria-invalid={Boolean(error)}
-                    className="h-11 rounded-xl border-2 border-editorial-ink bg-editorial-paper pl-9 text-sm font-semibold text-editorial-ink tabular-nums placeholder:text-editorial-ink/40"
+                    className="editorial-hairline-light h-11 rounded-xl bg-editorial-paper pl-9 text-sm font-semibold text-editorial-ink tabular-nums placeholder:text-editorial-ink/35"
                   />
                 </div>
               </div>
@@ -265,73 +227,45 @@ export function QuickStartModal({
               ) : null}
             </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="familion-vault-input"
-                className="block text-xs font-bold tracking-wide text-editorial-ink uppercase"
-              >
-                {copy.vault_name_label}
-              </label>
-              <Input
-                id="familion-vault-input"
-                type="text"
-                placeholder={copy.vault_name_placeholder}
-                value={vaultName}
-                onChange={(e) => setVaultName(e.target.value)}
-                className="h-11 rounded-xl border-2 border-editorial-ink bg-editorial-paper px-3.5 text-sm font-medium text-editorial-ink placeholder:text-editorial-ink/40"
-              />
-            </div>
-
             <button
               type="submit"
-              className="editorial-pill-shadow inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-editorial-ink bg-editorial-gold px-6 text-sm font-extrabold tracking-tight text-editorial-ink transition-all"
+              className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-editorial-gold px-6 text-sm font-bold text-editorial-ink transition-opacity hover:opacity-90"
             >
               {copy.continue_btn}
               <ArrowRight className="size-4" />
             </button>
 
             <div className="relative flex items-center py-0.5">
-              <div className="h-0.5 flex-1 bg-editorial-ink/12" />
-              <span className="px-3 text-[11px] font-extrabold tracking-widest text-editorial-ink/55 uppercase">
+              <div className="h-px flex-1 bg-editorial-plum/12" />
+              <span className="px-3 text-[11px] font-bold tracking-widest text-editorial-ink/45 uppercase">
                 {copy.or_divider}
               </span>
-              <div className="h-0.5 flex-1 bg-editorial-ink/12" />
+              <div className="h-px flex-1 bg-editorial-plum/12" />
             </div>
 
             <button
               type="button"
               onClick={handleGoogleStart}
-              className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border-2 border-editorial-ink bg-editorial-paper px-5 text-sm font-bold text-editorial-ink transition-colors hover:bg-editorial-plum hover:text-editorial-paper"
+              className="editorial-hairline-light inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-editorial-paper px-5 text-sm font-semibold text-editorial-ink transition-colors hover:bg-editorial-plum/6"
             >
-              <GoogleVectorMark />
+              <GoogleMark />
               {copy.google_btn}
             </button>
-
-            <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-xs font-medium text-editorial-ink/65">
-              <ShieldCheck className="size-3.5 shrink-0 text-editorial-plum" />
-              {copy.privacy_note}
-            </p>
           </form>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-2xl border-2 border-editorial-ink bg-editorial-aubergine p-4 text-editorial-paper">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-editorial-paper/75">
-                  {copy.invite_code_label}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-editorial-emerald/20 px-2.5 py-0.5 text-[11px] font-bold text-editorial-emerald">
-                  <Check className="size-3" />
-                  {effectiveVault}
-                </span>
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-3">
+            <div className="rounded-2xl bg-editorial-aubergine p-5 text-editorial-paper">
+              <span className="text-xs font-medium text-editorial-paper/65">
+                {copy.invite_code_label}
+              </span>
+              <div className="mt-2 flex items-center justify-between gap-3">
                 <span className="font-display-condensed text-4xl tracking-widest text-editorial-gold tabular-nums">
                   {inviteCode}
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyInviteCode}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-2 border-editorial-ink bg-editorial-gold px-3.5 py-1.5 text-xs font-extrabold text-editorial-ink transition-transform hover:-translate-y-0.5"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-editorial-gold px-3.5 py-1.5 text-xs font-bold text-editorial-ink transition-opacity hover:opacity-90"
                 >
                   {copiedCode ? (
                     <Check className="size-3.5" />
@@ -343,18 +277,18 @@ export function QuickStartModal({
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setStage("form")}
-                className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-full border-2 border-editorial-ink bg-editorial-paper px-4 text-xs font-bold text-editorial-ink transition-colors hover:bg-editorial-ink/5"
+                className="editorial-hairline-light inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-full bg-editorial-paper px-4 text-xs font-bold text-editorial-ink"
               >
                 {copy.edit_details_btn}
               </button>
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="editorial-pill-shadow inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-full border-2 border-editorial-ink bg-editorial-gold px-5 text-xs font-extrabold text-editorial-ink transition-all"
+                className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-full bg-editorial-gold px-5 text-xs font-bold text-editorial-ink"
               >
                 {copy.done_btn}
               </button>

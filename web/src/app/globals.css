@@ -67,7 +67,7 @@
   --sidebar-border: #d3d3d3;
   --sidebar-ring: #634f96;
 
-  /* Editorial Neo-Brutalist Royal Purple & Sunflower Gold Marketing Tokens */
+  /* Editorial Royal Purple & Sunflower Gold Marketing Palette */
   --editorial-canvas: #f4f2f8;
   --editorial-ink: #09090b;
   --editorial-plum: #3d2f60;
@@ -78,6 +78,8 @@
   --editorial-emerald: #10b981;
   --editorial-coral: #ef4444;
   --editorial-paper: #ffffff;
+  --editorial-hairline-light: rgba(61, 47, 96, 0.12);
+  --editorial-hairline-dark: rgba(255, 255, 255, 0.1);
 }
 
 .dark {
@@ -183,8 +185,6 @@
   --font-heading: var(--font-archivo), system-ui, -apple-system, sans-serif;
   --font-display: var(--font-anton), var(--font-archivo), Impact, sans-serif;
   --animate-caret-blink: caret-blink 1.15s ease-out infinite;
-  --animate-float-slow: float-slow 5.5s ease-in-out infinite;
-  --animate-float-delayed: float-slow 6.5s ease-in-out 1.4s infinite;
 
   @keyframes caret-blink {
     0%,
@@ -195,16 +195,6 @@
     20%,
     50% {
       opacity: 0;
-    }
-  }
-
-  @keyframes float-slow {
-    0%,
-    100% {
-      transform: translateY(0px);
-    }
-    50% {
-      transform: translateY(-7px);
     }
   }
 }
@@ -251,20 +241,10 @@
   text-transform: uppercase;
 }
 
-.editorial-card-shadow {
-  box-shadow: 0 8px 0 0 var(--editorial-ink), 0 22px 44px -14px color-mix(in oklab, var(--editorial-aubergine) 42%, transparent);
+.editorial-hairline-light {
+  border: 1px solid var(--editorial-hairline-light);
 }
 
-.editorial-pill-shadow {
-  box-shadow: 0 3px 0 0 var(--editorial-ink);
-}
-
-.editorial-pill-shadow:hover {
-  transform: translateY(-1.5px);
-  box-shadow: 0 5px 0 0 var(--editorial-ink);
-}
-
-.editorial-pill-shadow:active {
-  transform: translateY(1px);
-  box-shadow: 0 1.5px 0 0 var(--editorial-ink);
+.editorial-hairline-dark {
+  border: 1px solid var(--editorial-hairline-dark);
 }
