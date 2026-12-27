@@ -134,7 +134,10 @@ fn build_kit_scrollbar(
 }
 
 impl RenderOnce for ScrollBar {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if crate::hooks::use_mobile::is_mobile(window) {
+            return div();
+        }
         let theme = resolve_theme(self.theme.as_ref(), cx);
         let tokens = PresetTokens::from_theme(&theme);
 
@@ -327,37 +330,39 @@ impl RenderOnce for ScrollArea {
             .refine_style(&self.style)
             .child(viewport);
 
-        match self.orientation {
-            ScrollBarOrientation::Vertical => {
-                root = root.child(build_kit_scrollbar(
-                    &handle,
-                    ScrollbarAxis::Vertical,
-                    self.scrollbar_mode,
-                    &tokens,
-                ));
-            }
-            ScrollBarOrientation::Horizontal => {
-                root = root.child(build_kit_scrollbar(
-                    &handle,
-                    ScrollbarAxis::Horizontal,
-                    self.scrollbar_mode,
-                    &tokens,
-                ));
-            }
-            ScrollBarOrientation::Both => {
-                root = root
-                    .child(build_kit_scrollbar(
+        if !crate::hooks::use_mobile::is_mobile(window) {
+            match self.orientation {
+                ScrollBarOrientation::Vertical => {
+                    root = root.child(build_kit_scrollbar(
                         &handle,
                         ScrollbarAxis::Vertical,
                         self.scrollbar_mode,
                         &tokens,
-                    ))
-                    .child(build_kit_scrollbar(
+                    ));
+                }
+                ScrollBarOrientation::Horizontal => {
+                    root = root.child(build_kit_scrollbar(
                         &handle,
                         ScrollbarAxis::Horizontal,
                         self.scrollbar_mode,
                         &tokens,
                     ));
+                }
+                ScrollBarOrientation::Both => {
+                    root = root
+                        .child(build_kit_scrollbar(
+                            &handle,
+                            ScrollbarAxis::Vertical,
+                            self.scrollbar_mode,
+                            &tokens,
+                        ))
+                        .child(build_kit_scrollbar(
+                            &handle,
+                            ScrollbarAxis::Horizontal,
+                            self.scrollbar_mode,
+                            &tokens,
+                        ));
+                }
             }
         }
 
