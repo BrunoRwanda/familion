@@ -13,13 +13,13 @@ impl AuthBackdrop {
     pub fn render(_window: &Window, theme: &SemanticTheme) -> impl IntoElement {
         let is_dark = theme.mode == ThemeMode::Dark;
 
-        // Deep dark-aubergine/plum canvas in Dark Mode (#130F1E -> #181226)
+        // Deep dark-aubergine/plum canvas in Dark Mode (#120D1E -> #161024)
         // Soft Lavender Mist in Light Mode (#F4F2F8 -> #ECE8F4)
         let base_surface = if is_dark {
             linear_gradient(
                 180.0,
-                linear_color_stop(hex_to_hsla("#181226"), 0.0),
-                linear_color_stop(hex_to_hsla("#130F1E"), 1.0),
+                linear_color_stop(hex_to_hsla("#161024"), 0.0),
+                linear_color_stop(hex_to_hsla("#120D1E"), 1.0),
             )
             .color_space(ColorSpace::Oklab)
         } else {

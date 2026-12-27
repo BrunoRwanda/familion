@@ -366,7 +366,7 @@ fn nav_row(
                 .text_xs()
                 .font_weight(FontWeight::BOLD)
                 .text_color(if theme.mode.is_dark() {
-                    gpui_kit::rgb(0x130E20).into()
+                    gpui_kit::rgb(0x120D1E).into()
                 } else {
                     gpui_kit::white()
                 })

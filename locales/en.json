@@ -222,7 +222,16 @@
     "command_navigation": "Navigation",
     "command_actions": "Quick Actions",
     "command_empty": "No matching results found.",
-    "more": "More"
+    "more": "More",
+    "app_menu": "Application menu",
+    "go_back": "Back",
+    "go_forward": "Forward",
+    "search_shortcut": "Search (Ctrl+K)",
+    "switch_workspace": "Switch family or personal workspace",
+    "page_actions": "Page actions",
+    "handover_tooltip": "Record custody handover",
+    "about_app": "About Familion",
+    "mark_all_read": "Mark all read"
   },
   "dashboard": {
     "title": "Dashboard",

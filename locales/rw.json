@@ -222,7 +222,16 @@
     "command_navigation": "Imbonerahamwe",
     "command_actions": "Ibikorwa by'Ako Kanya",
     "command_empty": "Nta gisubizo kibonetse.",
-    "more": "Ibindi"
+    "more": "Ibindi",
+    "app_menu": "Ibikubiye muri porogaramu",
+    "go_back": "Subira inyuma",
+    "go_forward": "Imbere",
+    "search_shortcut": "Shakisha (Ctrl+K)",
+    "switch_workspace": "Hindura umuryango cyangwa konti bwite",
+    "page_actions": "Ibikorwa by'uru rupapuro",
+    "handover_tooltip": "Andika ihererekanya ry'amafaranga",
+    "about_app": "Ibyerekeye Familion",
+    "mark_all_read": "Garagaza byose ko byasomwe"
   },
   "dashboard": {
     "title": "Incamake",

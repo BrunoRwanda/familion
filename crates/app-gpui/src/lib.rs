@@ -386,6 +386,30 @@ impl RootView {
         cx.notify();
     }
 
+    pub fn navigate_back(&mut self, cx: &mut Context<Self>) {
+        if !self.state.can_go_back() {
+            return;
+        }
+        self.state.nav_history_idx -= 1;
+        if let Some(&target) = self.state.nav_history.get(self.state.nav_history_idx) {
+            self.state.nav_history_traversing = true;
+            self.select_screen(target, cx);
+            self.state.nav_history_traversing = false;
+        }
+    }
+
+    pub fn navigate_forward(&mut self, cx: &mut Context<Self>) {
+        if !self.state.can_go_forward() {
+            return;
+        }
+        self.state.nav_history_idx += 1;
+        if let Some(&target) = self.state.nav_history.get(self.state.nav_history_idx) {
+            self.state.nav_history_traversing = true;
+            self.select_screen(target, cx);
+            self.state.nav_history_traversing = false;
+        }
+    }
+
     pub fn open_terms_screen(&mut self, cx: &mut Context<Self>) {
         self.state.open_terms_screen();
         self.select_screen(Screen::Terms, cx);
@@ -810,7 +834,8 @@ impl Render for RootView {
                     .children(self.render_toast(&theme, cx))
                     .into_any_element()
             } else {
-                let hide_navbar = is_mobile && self.state.current_screen == Screen::Settings;
+                let hide_navbar = (show_titlebar && !is_mobile)
+                    || (is_mobile && self.state.current_screen == Screen::Settings);
                 div()
                     .id("protected-app-shell")
                     .flex()
@@ -947,12 +972,24 @@ impl Render for RootView {
             .font_family(theme.font_family)
             .rounded_none()
             .children(show_titlebar.then(|| {
-                components::TitleBar::render(
-                    "app-desktop-titlebar",
-                    &self.state,
-                    &theme,
-                    is_maximized,
-                )
+                if !show_public_shell && !is_mobile {
+                    components::TitleBar::render_unified(
+                        "app-desktop-titlebar",
+                        &self.state,
+                        &theme,
+                        is_maximized,
+                        cx,
+                    )
+                    .into_any_element()
+                } else {
+                    components::TitleBar::render(
+                        "app-desktop-titlebar",
+                        &self.state,
+                        &theme,
+                        is_maximized,
+                    )
+                    .into_any_element()
+                }
             }))
             .child(
                 div()

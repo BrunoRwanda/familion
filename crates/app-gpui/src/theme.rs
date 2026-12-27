@@ -52,7 +52,7 @@ impl Default for ThemeConfig {
             primary_hover: "#7862b0".to_string(),
             primary_pressed: "#4e3d7a".to_string(),
             primary_deep: "#362958".to_string(),
-            dark_canvas: "#130E20".to_string(),
+            dark_canvas: "#120D1E".to_string(),
             dark_surface: "#1D1631".to_string(),
             text_muted: "#B3ACC4".to_string(),
             light_border: "#E5E2EE".to_string(),
@@ -66,9 +66,9 @@ impl From<&UserThemePrefs> for ThemeConfig {
     fn from(p: &UserThemePrefs) -> Self {
         let dark_canvas = if matches!(
             p.dark_canvas.trim().to_ascii_lowercase().as_str(),
-            "" | "#0a0a0a" | "#0b090a" | "#120d20"
+            "" | "#0a0a0a" | "#0b090a" | "#120d20" | "#130e20"
         ) {
-            "#130E20".to_string()
+            "#120D1E".to_string()
         } else {
             p.dark_canvas.clone()
         };

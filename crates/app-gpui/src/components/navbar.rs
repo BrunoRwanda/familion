@@ -420,7 +420,7 @@ fn render_mobile_back_button(
         )
 }
 
-fn build_workspace_menu_content(
+pub(crate) fn build_workspace_menu_content(
     state: &AppState,
     align: PopoverAlign,
     include_search_action: bool,

@@ -74,6 +74,11 @@ pub struct AppState {
     pub money_expanded: bool,
     pub user_menu_open: bool,
     pub families_menu_open: bool,
+    pub app_menu_open: bool,
+    pub page_menu_open: bool,
+    pub nav_history: Vec<Screen>,
+    pub nav_history_idx: usize,
+    pub nav_history_traversing: bool,
     pub show_command_palette: bool,
     pub command_query: String,
     pub dashboard_period: Option<DashboardPeriod>,
@@ -258,6 +263,11 @@ impl Default for AppState {
             money_expanded: true,
             user_menu_open: false,
             families_menu_open: false,
+            app_menu_open: false,
+            page_menu_open: false,
+            nav_history: Vec::new(),
+            nav_history_idx: 0,
+            nav_history_traversing: false,
             show_command_palette: false,
             command_query: String::new(),
             dashboard_period: None,
@@ -585,6 +595,8 @@ impl AppState {
         }
         self.user_menu_open = false;
         self.families_menu_open = false;
+        self.app_menu_open = false;
+        self.page_menu_open = false;
         self.period_menu_open = false;
         self.money_filter_menu_open = false;
         self.report_period_menu_open = false;
@@ -597,7 +609,25 @@ impl AppState {
         self.recurring_detail_return_screen = None;
         self.auth_prefs_open = false;
         self.show_command_palette = false;
+        if !self.nav_history_traversing && !matches!(screen, Screen::Auth | Screen::Onboarding | Screen::Terms) {
+            if self.nav_history.is_empty() {
+                self.nav_history.push(screen);
+                self.nav_history_idx = 0;
+            } else if self.nav_history.get(self.nav_history_idx) != Some(&screen) {
+                self.nav_history.truncate(self.nav_history_idx + 1);
+                self.nav_history.push(screen);
+                self.nav_history_idx = self.nav_history.len() - 1;
+            }
+        }
         self.current_screen = screen;
+    }
+
+    pub fn can_go_back(&self) -> bool {
+        self.nav_history_idx > 0 && !self.nav_history.is_empty()
+    }
+
+    pub fn can_go_forward(&self) -> bool {
+        self.nav_history_idx + 1 < self.nav_history.len()
     }
 
     pub fn open_terms_screen(&mut self) {
