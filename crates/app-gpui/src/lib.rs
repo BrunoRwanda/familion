@@ -1,5 +1,6 @@
 mod actions_auth;
 mod actions_auth_oauth;
+mod actions_auth_web;
 mod actions_family_requests;
 mod actions_ledger;
 mod actions_modals;
@@ -36,6 +37,7 @@ pub mod state;
 pub mod state_persistence;
 pub mod state_types;
 pub mod theme;
+pub mod theme_presets;
 pub mod updater;
 pub mod web;
 #[cfg(target_arch = "wasm32")]

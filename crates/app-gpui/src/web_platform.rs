@@ -163,3 +163,149 @@ impl WebKeepAwake {
         self.sentinel.borrow().is_some()
     }
 }
+
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct WebCheckPhoneResponse {
+    pub exists: bool,
+    pub normalized_phone: String,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct WebGoogleStartResponse {
+    pub auth_url: String,
+    pub state: String,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct WebGoogleProfilePrefill {
+    pub full_name: String,
+    #[serde(default)]
+    pub email: Option<String>,
+    #[serde(default)]
+    pub avatar_url: Option<String>,
+    pub google_signup_token: String,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct WebAuthResponse {
+    pub token: String,
+    #[serde(default)]
+    pub user: Option<umuryango_core_domain::models::User>,
+    #[serde(default)]
+    pub user_id: Option<uuid::Uuid>,
+    #[serde(default)]
+    pub full_name: Option<String>,
+    #[serde(default)]
+    pub locale: Option<umuryango_i18n::Locale>,
+    #[serde(default)]
+    pub families: Vec<umuryango_core_domain::models::FamilyWithRole>,
+    #[serde(default)]
+    pub pending_invites: Vec<umuryango_core_domain::models::PendingFamilyInvite>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct WebGooglePollResponse {
+    pub status: String,
+    #[serde(default)]
+    pub auth: Option<WebAuthResponse>,
+    #[serde(default)]
+    pub is_new_account: bool,
+    #[serde(default)]
+    pub needs_registration: bool,
+    #[serde(default)]
+    pub google_profile: Option<WebGoogleProfilePrefill>,
+    #[serde(default)]
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct WebApiErrorBody {
+    #[serde(default)]
+    message: String,
+    #[serde(default)]
+    error: String,
+}
+
+/// Sleeps for `ms` milliseconds inside the browser event loop.
+pub async fn web_sleep_ms(ms: i32) {
+    let promise = js_sys::Promise::new(&mut |resolve, _reject| {
+        if let Some(window) = web_sys::window() {
+            let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms);
+        } else {
+            let _ = resolve.call0(&JsValue::UNDEFINED);
+        }
+    });
+    let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+}
+
+/// Executes a browser `fetch` request returning parsed JSON or `(http_status, user_message)`.
+pub async fn web_fetch_json<T: serde::de::DeserializeOwned>(
+    method: &str,
+    url: &str,
+    body_json: Option<&str>,
+    auth_token: Option<&str>,
+    locale: umuryango_i18n::Locale,
+) -> Result<T, (u16, String)> {
+    let window = web_sys::window()
+        .ok_or_else(|| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+
+    let opts = web_sys::RequestInit::new();
+    opts.set_method(method);
+    opts.set_mode(web_sys::RequestMode::Cors);
+
+    let headers = web_sys::Headers::new()
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+    let _ = headers.set("Accept", "application/json");
+    let _ = headers.set(
+        "Accept-Language",
+        match locale {
+            umuryango_i18n::Locale::Rw => "rw",
+            umuryango_i18n::Locale::En => "en",
+        },
+    );
+    if let Some(token) = auth_token {
+        let _ = headers.set("Authorization", &format!("Bearer {token}"));
+    }
+    if let Some(body) = body_json {
+        let _ = headers.set("Content-Type", "application/json");
+        opts.set_body(&JsValue::from_str(body));
+    }
+    opts.set_headers(headers.as_ref());
+
+    let request = web_sys::Request::new_with_str_and_init(url, &opts)
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+
+    let resp_value = wasm_bindgen_futures::JsFuture::from(window.fetch_with_request(&request))
+        .await
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+    let resp: web_sys::Response = resp_value
+        .dyn_into()
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+
+    let status = resp.status();
+    let text_promise = resp
+        .text()
+        .map_err(|_| (status, umuryango_i18n::t(locale, "errors.network_offline")))?;
+    let text_val = wasm_bindgen_futures::JsFuture::from(text_promise)
+        .await
+        .map_err(|_| (status, umuryango_i18n::t(locale, "errors.network_offline")))?;
+    let text = text_val.as_string().unwrap_or_default();
+
+    if !resp.ok() {
+        let msg = serde_json::from_str::<WebApiErrorBody>(&text)
+            .ok()
+            .and_then(|b| {
+                if !b.message.trim().is_empty() {
+                    Some(b.message)
+                } else if !b.error.trim().is_empty() {
+                    Some(b.error)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_else(|| umuryango_i18n::t(locale, "errors.network_offline"));
+        return Err((status, msg));
+    }
+
+    serde_json::from_str::<T>(&text).map_err(|e| (status, format!("Invalid server response: {e}")))
+}

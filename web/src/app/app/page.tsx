@@ -135,6 +135,11 @@ export default function GpuiAppPage() {
     window.addEventListener("error", onWindowError);
     window.addEventListener("unhandledrejection", onUnhandledRejection);
 
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
     let active = true;
 
     async function boot() {
@@ -212,6 +217,9 @@ export default function GpuiAppPage() {
           const isDark = document.documentElement.classList.contains("dark");
           await wasmModule.run(isDark);
           appLoaded = true;
+          requestAnimationFrame(() => {
+            window.dispatchEvent(new Event("resize"));
+          });
         })();
       }
 
@@ -243,11 +251,17 @@ export default function GpuiAppPage() {
       console.error = origConsoleError;
       window.removeEventListener("error", onWindowError);
       window.removeEventListener("unhandledrejection", onUnhandledRejection);
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
     };
   }, []);
 
+  if (state.kind === "ready") {
+    return null;
+  }
+
   return (
-    <div className="pointer-events-none relative h-[100dvh] w-screen overflow-hidden select-none">
+    <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden select-none">
       {state.kind === "loading" && (
         <div className="pointer-events-auto absolute inset-0 z-10 flex flex-col items-center justify-center bg-editorial-ink p-6 text-editorial-paper">
           <div className="flex w-full max-w-sm flex-col items-center gap-6">

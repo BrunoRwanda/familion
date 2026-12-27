@@ -17,13 +17,12 @@ use crate::actions_auth_oauth::{
 #[cfg(not(target_arch = "wasm32"))]
 use crate::api_bridge::ApiBridge;
 #[cfg(not(target_arch = "wasm32"))]
-use crate::state::{AuthViewMode, SettingsSubpage};
-use crate::state::{OnboardingStep, Screen};
+use crate::state::SettingsSubpage;
+use crate::state::{AuthViewMode, OnboardingStep, Screen};
 
 #[cfg(not(target_arch = "wasm32"))]
 use umuryango_api_client::{AuthResponse, CreateFamilyRequest, LoginRequest, RegisterRequest};
 
-#[cfg(any(not(target_arch = "wasm32"), test))]
 pub(crate) fn resolve_post_auth_gender(
     server_gender: Option<&str>,
     selected_auth_gender: &str,

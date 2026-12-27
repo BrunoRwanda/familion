@@ -360,10 +360,7 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = normalized_phone;
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
+            self.handle_web_phone_welcome(normalized_phone, locale, cx);
         }
     }
 
@@ -627,9 +624,7 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
+            self.handle_web_google_auth(locale, cx);
         }
     }
 

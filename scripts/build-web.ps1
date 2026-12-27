@@ -9,6 +9,18 @@ $MaxTotalBytes = 32 * 1024 * 1024 # 32 MB budget
 Write-Host "==> Building umuryango-app for wasm32-unknown-unknown (profile: web)..."
 Push-Location $RootDir
 try {
+    # Load FAMILION_API_URL from .env if not already set in environment
+    $DotEnv = Join-Path $RootDir ".env"
+    if (-not $env:FAMILION_API_URL -and (Test-Path $DotEnv)) {
+        Get-Content $DotEnv | ForEach-Object {
+            if ($_ -match '^\s*FAMILION_API_URL\s*=\s*(.+)$') {
+                $env:FAMILION_API_URL = $Matches[1].Trim().Trim('"').Trim("'")
+            }
+        }
+    }
+    if ($env:FAMILION_API_URL) {
+        Write-Host "    Using FAMILION_API_URL=$($env:FAMILION_API_URL)"
+    }
     # gpui-pre-web pulls wasm_thread which uses #![feature(stdarch_wasm_atomic_wait)]
     $env:RUSTC_BOOTSTRAP = "1"
     cargo rustc --package umuryango-app --no-default-features --lib `
