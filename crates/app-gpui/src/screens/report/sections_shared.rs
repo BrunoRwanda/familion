@@ -758,8 +758,16 @@ pub fn render_mothers_report_dialog(
         now,
     );
     let whatsapp_text = LocalizedExporter::format_mothers_report(&legacy, loc);
-    let copy_text = whatsapp_text.clone();
+    let copy_text = match &state.last_report_share_url {
+        Some(url) => format!(
+            "{whatsapp_text}\n\n{}\n{url}",
+            t(loc, "report.zero_login_secure_link")
+        ),
+        None => whatsapp_text.clone(),
+    };
     let copy_ok = t(loc, "report.share_copied");
+    let link_copied_ok = t(loc, "report.link_copied");
+    let generated_url = state.last_report_share_url.clone();
     let view_for_close = cx.entity().clone();
 
     DialogPortal::new().priority(16).child(
@@ -778,6 +786,7 @@ pub fn render_mothers_report_dialog(
                     .theme(theme)
                     .child(
                         DialogHeader::new()
+                            .pr(px(36.0))
                             .child(
                                 DialogTitle::new(t(loc, "report.mothers_report_title"))
                                     .theme(theme),
@@ -788,13 +797,68 @@ pub fn render_mothers_report_dialog(
                             ),
                     )
                     .child(Separator::new().theme(theme))
+                    .children(generated_url.map(|share_url| {
+                        let copy_url = share_url.clone();
+                        let copy_feedback = link_copied_ok.clone();
+                        div()
+                            .w_full()
+                            .p(px(10.0))
+                            .rounded(theme.radius_md())
+                            .bg(theme.accent_primary.opacity(0.10))
+                            .border_1()
+                            .border_color(theme.accent_primary.opacity(0.30))
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .justify_between()
+                            .gap(px(10.0))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(2.0))
+                                    .child(
+                                        div()
+                                            .text_xs()
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(theme.accent_primary)
+                                            .child(t(loc, "report.zero_login_secure_link")),
+                                    )
+                                    .child(
+                                        div()
+                                            .w_full()
+                                            .truncate()
+                                            .text_xs()
+                                            .text_color(theme.text_primary)
+                                            .child(share_url),
+                                    ),
+                            )
+                            .child(
+                                Button::new("mothers-dialog-copy-url-btn")
+                                    .outline()
+                                    .size(ButtonSize::Sm)
+                                    .icon_start(AppIcon::Copy)
+                                    .label(t(loc, "common.copy"))
+                                    .theme(theme)
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.copy_to_clipboard(
+                                            copy_url.clone(),
+                                            copy_feedback.clone(),
+                                            cx,
+                                        );
+                                    })),
+                            )
+                    }))
                     .child(
                         div()
                             .id("mothers-report-preview-scroll")
                             .w_full()
-                            .max_h(px(260.0))
+                            .max_h(px(240.0))
                             .overflow_y_scroll()
                             .p(px(12.0))
+                            .rounded(theme.radius_md())
                             .bg(theme.bg_canvas)
                             .border_1()
                             .border_color(theme.border_subtle)

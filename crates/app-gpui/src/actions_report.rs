@@ -70,6 +70,9 @@ impl RootView {
     pub fn set_report_share_dialog_open(&mut self, open: bool, cx: &mut Context<Self>) {
         if self.state.report_share_dialog_open != open {
             self.state.report_share_dialog_open = open;
+            if !open {
+                self.state.last_report_share_url = None;
+            }
             cx.notify();
         }
     }

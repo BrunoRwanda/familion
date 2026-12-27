@@ -195,7 +195,7 @@ const SERVICE_DEFINITIONS = {
     name: "frontend",
     color: colors.green,
     cmd: [bunExe, "run", "--cwd", "web", "dev"],
-    desc: "Next.js Web Portal (http://localhost:3000)",
+    desc: "Next.js Web Portal (http://localhost:3344)",
     watch: [], // Next.js hot-reloads on its own, so the runner never restarts it
   },
   native: rustService("native", colors.magenta, "GPUI Native Client"),

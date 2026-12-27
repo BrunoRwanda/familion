@@ -293,6 +293,19 @@ function runCommand(cmd, cmdArgs, options = {}) {
   }
 }
 
+function findInnoSetupCompiler() {
+  const candidates = [
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Programs", "Inno Setup 6", "ISCC.exe"),
+    process.env["ProgramFiles(x86)"] && path.join(process.env["ProgramFiles(x86)"], "Inno Setup 6", "ISCC.exe"),
+    process.env.ProgramFiles && path.join(process.env.ProgramFiles, "Inno Setup 6", "ISCC.exe"),
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
 function buildWindows(buildConfig) {
   console.log("\n====================================================");
   console.log("  Building Familion for Windows (x86_64)");
@@ -324,6 +337,25 @@ function buildWindows(buildConfig) {
   console.log(`\n[Windows Build Complete]`);
   console.log(`  Binary: ${outBin}`);
   console.log(`  SHA256: ${hash} (${shaPath})`);
+
+  if (process.platform === "win32") {
+    const iscc = findInnoSetupCompiler();
+    const issPath = path.join(rootDir, "installer", "app.iss");
+    if (iscc && existsSync(issPath)) {
+      const cargoToml = readFileSync(path.join(rootDir, "Cargo.toml"), "utf8");
+      const versionMatch = cargoToml.match(/^\s*version\s*=\s*"([^"]+)"/m);
+      const appVersion = versionMatch ? versionMatch[1] : "0.1.3";
+      runCommand(iscc, [`/DAppVersion=${appVersion}`, issPath]);
+      const setupSrc = path.join(rootDir, "installer", "output", `familion-${appVersion}-windows-setup.exe`);
+      if (existsSync(setupSrc)) {
+        const setupDist = path.join(distDir, "familion-windows-setup.exe");
+        copyFileSync(setupSrc, setupDist);
+        const setupSha = writeSha256(setupDist);
+        console.log(`  Setup:  ${setupDist}`);
+        console.log(`  SHA256: ${setupSha.hash} (${setupSha.shaPath})`);
+      }
+    }
+  }
 }
 
 function syncAndroidLauncherIcons(androidDir) {

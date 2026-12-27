@@ -42,7 +42,7 @@ async fn main() -> std::io::Result<()> {
     }
 
     let public_web_url =
-        env::var("PUBLIC_WEB_URL").unwrap_or_else(|_| "http://localhost:3000".to_string());
+        env::var("PUBLIC_WEB_URL").unwrap_or_else(|_| "http://localhost:3344".to_string());
 
     let pool = PgPoolOptions::new()
         .max_connections(10)

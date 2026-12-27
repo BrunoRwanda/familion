@@ -825,6 +825,7 @@ impl RootView {
                 let res = fut.await;
                 let _ = this.update(cx, |this, cx| match res {
                     Ok(link) => {
+                        this.state.last_report_share_url = Some(link.share_url.clone());
                         let feedback = umuryango_i18n::t(locale, "report.link_copied");
                         this.copy_to_clipboard(link.share_url, feedback, cx);
                     }
@@ -842,10 +843,54 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = family_id;
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
+            let Some(token) = self.state.auth_token.clone() else {
+                self.state
+                    .set_toast(umuryango_i18n::t(locale, "auth.session_expired"), true);
+                cx.notify();
+                return;
+            };
+            let url = format!(
+                "{}/api/v1/reports/share",
+                self.state.api_base_url.trim_end_matches('/')
+            );
+            let body = serde_json::json!({
+                "family_id": family_id,
+                "locale": locale,
+                "valid_days": 7
+            })
+            .to_string();
+
+            #[derive(serde::Deserialize)]
+            struct WebShareLinkResponse {
+                share_url: String,
+            }
+
+            cx.spawn(async move |this, cx| {
+                let res = crate::web_platform::web_fetch_json::<WebShareLinkResponse>(
+                    "POST",
+                    &url,
+                    Some(&body),
+                    Some(&token),
+                    locale,
+                )
+                .await;
+                let _ = this.update(cx, |this, cx| match res {
+                    Ok(link) => {
+                        this.state.last_report_share_url = Some(link.share_url.clone());
+                        let feedback = umuryango_i18n::t(locale, "report.link_copied");
+                        this.copy_to_clipboard(link.share_url, feedback, cx);
+                    }
+                    Err((status, msg)) => {
+                        if status == 401 {
+                            this.handle_session_expired(cx);
+                            return;
+                        }
+                        this.state.set_toast(msg, true);
+                        cx.notify();
+                    }
+                });
+            })
+            .detach();
         }
     }
 }
