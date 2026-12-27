@@ -8,6 +8,24 @@ MAX_TOTAL_BYTES=$((32 * 1024 * 1024)) # 32 MB budget
 
 echo "==> Building umuryango-app for wasm32-unknown-unknown (profile: web)..."
 cd "$ROOT_DIR"
+if [[ -z "${FAMILION_API_URL:-}" ]]; then
+  for env_file in "$ROOT_DIR/.env" "$ROOT_DIR/.local.env" "$ROOT_DIR/web/.local.env"; do
+    if [[ -f "$env_file" ]]; then
+      line="$(grep -E '^[[:space:]]*FAMILION_API_URL=' "$env_file" | tail -n 1 || true)"
+      if [[ -n "$line" ]]; then
+        val="${line#*=}"
+        val="${val%\"}"
+        val="${val#\"}"
+        val="${val%\'}"
+        val="${val#\'}"
+        export FAMILION_API_URL="$(echo "$val" | xargs)"
+      fi
+    fi
+  done
+fi
+if [[ -n "${FAMILION_API_URL:-}" ]]; then
+  echo "    Using FAMILION_API_URL=${FAMILION_API_URL}"
+fi
 RUSTC_BOOTSTRAP=1 cargo rustc --package umuryango-app --no-default-features --lib \
   --target wasm32-unknown-unknown --profile web \
   -- -C link-arg=-zstack-size=8388608

@@ -9,12 +9,19 @@ $MaxTotalBytes = 32 * 1024 * 1024 # 32 MB budget
 Write-Host "==> Building umuryango-app for wasm32-unknown-unknown (profile: web)..."
 Push-Location $RootDir
 try {
-    # Load FAMILION_API_URL from .env if not already set in environment
-    $DotEnv = Join-Path $RootDir ".env"
-    if (-not $env:FAMILION_API_URL -and (Test-Path $DotEnv)) {
-        Get-Content $DotEnv | ForEach-Object {
-            if ($_ -match '^\s*FAMILION_API_URL\s*=\s*(.+)$') {
-                $env:FAMILION_API_URL = $Matches[1].Trim().Trim('"').Trim("'")
+    # Load FAMILION_API_URL from .env, overridden by .local.env and web/.local.env when present
+    if (-not $env:FAMILION_API_URL) {
+        foreach ($envFile in @(
+            (Join-Path $RootDir ".env"),
+            (Join-Path $RootDir ".local.env"),
+            (Join-Path $RootDir "web\.local.env")
+        )) {
+            if (Test-Path $envFile) {
+                Get-Content $envFile | ForEach-Object {
+                    if ($_ -match '^\s*FAMILION_API_URL\s*=\s*(.+)$') {
+                        $env:FAMILION_API_URL = $Matches[1].Trim().Trim('"').Trim("'")
+                    }
+                }
             }
         }
     }
