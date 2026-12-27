@@ -4,7 +4,9 @@ use gpui_kit::{
 };
 
 use crate::RootView;
-use crate::common::{ActionButton, ButtonSize, Card, CardContent, CardHeader, CardSize};
+use crate::common::{
+    ActionButton, ButtonSize, Card, CardContent, CardHeader, CardSize, ScrollArea, ScrollbarMode,
+};
 use crate::components::LangToggle;
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::state::{AppState, Screen};
@@ -119,12 +121,17 @@ impl TermsScreen {
                     ),
             )
             .child(
-                div()
-                    .id("terms-policy-scroll")
+                ScrollArea::new("terms-policy-scroll")
+                    .vertical()
+                    .scrollbar_mode(ScrollbarMode::Always)
+                    .theme(theme)
                     .flex_1()
                     .min_h_0()
                     .w_full()
-                    .overflow_y_scroll()
+                    .rounded_none()
+                    .viewport_style(|s| {
+                        *s = std::mem::take(s).rounded_none();
+                    })
                     .child(
                         div()
                             .w_full()

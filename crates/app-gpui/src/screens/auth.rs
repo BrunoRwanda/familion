@@ -14,7 +14,7 @@ use super::auth_register::render_register_view;
 use super::auth_views::{render_login_view, render_welcome_view};
 use crate::RootView;
 use crate::common::utils::StyleComposeExt as _;
-use crate::common::{Button, ButtonSize};
+use crate::common::{Button, ButtonSize, ScrollArea, ScrollbarMode};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::hooks::use_mobile::{MOBILE_BREAKPOINT, viewport_height, viewport_width};
 use crate::safe_area::SafeAreaInsets;
@@ -260,42 +260,53 @@ impl AuthScreen {
             )
             // Scrollable Main Body
             .child(
-                div()
-                    .id("auth-scroll-body")
+                ScrollArea::new("auth-scroll-body")
+                    .vertical()
+                    .scrollbar_mode(ScrollbarMode::Always)
+                    .theme(theme)
                     .flex_1()
                     .w_full()
                     .min_w_0()
                     .min_h_0()
-                    .overflow_y_scroll()
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .cx_when(layout.center_vertically, |d| d.justify_center())
-                    .cx_when(!layout.center_vertically, |d| d.justify_start())
-                    .pt(px(layout.body_pt))
-                    .pb(if layout.center_vertically {
-                        px(layout.body_pb)
-                    } else {
-                        px(layout.body_pb) + effective_safe_area.total_bottom_px()
+                    .rounded_none()
+                    .viewport_style(move |s| {
+                        *s = std::mem::take(s)
+                            .rounded_none()
+                            .pt(px(layout.body_pt))
+                            .pb(if layout.center_vertically {
+                                px(layout.body_pb)
+                            } else {
+                                px(layout.body_pb) + effective_safe_area.total_bottom_px()
+                            })
+                            .pl(px(layout.outer_px) + effective_safe_area.left_px())
+                            .pr(px(layout.outer_px) + effective_safe_area.right_px());
                     })
-                    .pl(px(layout.outer_px) + effective_safe_area.left_px())
-                    .pr(px(layout.outer_px) + effective_safe_area.right_px())
                     .child(
                         div()
                             .w_full()
-                            .max_w(px(AUTH_MAX_WIDTH_PX))
-                            .min_w_0()
+                            .min_h_full()
                             .flex()
                             .flex_col()
                             .items_center()
-                            .child(body_content),
-                    )
-                    .children((!layout.center_vertically).then(|| {
-                        div()
-                            .w_full()
-                            .mt(px(20.0))
-                            .child(render_auth_footer(state, theme, cx))
-                    })),
+                            .cx_when(layout.center_vertically, |d| d.justify_center())
+                            .cx_when(!layout.center_vertically, |d| d.justify_start())
+                            .child(
+                                div()
+                                    .w_full()
+                                    .max_w(px(AUTH_MAX_WIDTH_PX))
+                                    .min_w_0()
+                                    .flex()
+                                    .flex_col()
+                                    .items_center()
+                                    .child(body_content),
+                            )
+                            .children((!layout.center_vertically).then(|| {
+                                div()
+                                    .w_full()
+                                    .mt(px(20.0))
+                                    .child(render_auth_footer(state, theme, cx))
+                            })),
+                    ),
             )
             // Bottom Auth Footer (Language & Theme Popover + Terms · Privacy) on taller viewports
             .children(layout.center_vertically.then(|| {

@@ -25,6 +25,7 @@ use gpui_kit::{
 use umuryango_i18n::t;
 
 use crate::RootView;
+use crate::common::{ScrollArea, ScrollbarMode};
 use crate::common::{Button, ButtonSize};
 use crate::components::dashboard::{BalanceHeroCard, BalanceHeroHoldActions};
 use crate::components::icon::AppIcon;
@@ -211,18 +212,26 @@ impl TransactionsScreen {
             .child(primary_tabs)
             .child(active_tab_content);
 
-        div()
-            .id(id)
+        ScrollArea::new(id)
+            .vertical()
+            .scrollbar_mode(ScrollbarMode::Always)
+            .theme(theme)
             .flex_1()
+            .w_full()
             .h_full()
-            .overflow_y_scroll()
-            .restrict_scroll_to_axis()
-            .pt(pad)
-            .pb(pad + state.safe_area.total_bottom_px())
-            .pl(pad + state.safe_area.left_px())
-            .pr(pad + state.safe_area.right_px())
+            .min_w_0()
+            .min_h_0()
+            .rounded_none()
             .bg(theme.bg_canvas)
             .font_family(theme.font_family)
+            .viewport_style(move |s| {
+                *s = std::mem::take(s)
+                    .rounded_none()
+                    .pt(pad)
+                    .pb(pad + state.safe_area.total_bottom_px())
+                    .pl(pad + state.safe_area.left_px())
+                    .pr(pad + state.safe_area.right_px());
+            })
             .child(
                 div()
                     .w_full()

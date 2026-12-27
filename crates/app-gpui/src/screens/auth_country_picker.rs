@@ -13,7 +13,7 @@ use super::auth::AuthResponsiveLayout;
 use super::auth_inputs::AuthInputs;
 use super::auth_views::CONTROL_HEIGHT_PX;
 use crate::RootView;
-use crate::common::Input;
+use crate::common::{Input, ScrollArea, ScrollbarMode};
 use crate::common::countries::{COUNTRIES, CountryPreset, country_flag_path};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::safe_area::SafeAreaInsets;
@@ -507,20 +507,30 @@ pub(crate) fn render_country_picker_page(
         .flex_col()
         .child(top_search_header)
         .child(
-            div()
-                .id("auth-country-picker-scroll")
+            ScrollArea::new("auth-country-picker-scroll")
+                .vertical()
+                .scrollbar_mode(ScrollbarMode::Always)
+                .theme(theme)
                 .flex_1()
                 .w_full()
                 .min_w_0()
                 .min_h_0()
-                .overflow_y_scroll()
-                .pl(px(horiz_gutter) + safe_area.left_px())
-                .pr(px(horiz_gutter) + safe_area.right_px())
-                .pb(px(24.0) + safe_area.total_bottom_px())
-                .flex()
-                .flex_col()
-                .items_center()
-                .child(list_col),
+                .rounded_none()
+                .viewport_style(move |s| {
+                    *s = std::mem::take(s)
+                        .rounded_none()
+                        .pl(px(horiz_gutter) + safe_area.left_px())
+                        .pr(px(horiz_gutter) + safe_area.right_px())
+                        .pb(px(24.0) + safe_area.total_bottom_px());
+                })
+                .child(
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .child(list_col),
+                ),
         )
 }
 

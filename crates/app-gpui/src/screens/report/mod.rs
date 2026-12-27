@@ -23,6 +23,7 @@ use gpui_kit::{
 use umuryango_i18n::t;
 
 use crate::RootView;
+use crate::common::{ScrollArea, ScrollbarMode};
 use crate::hooks::use_mobile::is_mobile as detect_mobile;
 use crate::state::{AppState, ReportPeriod};
 use crate::theme::SemanticTheme;
@@ -69,30 +70,42 @@ impl ReportViewScreen {
             .into_any_element(),
         };
 
-        div()
-            .id(id)
-            .relative()
+        ScrollArea::new(id)
+            .vertical()
+            .scrollbar_mode(ScrollbarMode::Always)
+            .theme(theme)
             .flex_1()
+            .w_full()
             .h_full()
-            .overflow_y_scroll()
-            .pt(px(if is_mobile { 14.0 } else { 20.0 }))
-            .pb(px(28.0) + state.safe_area.total_bottom_px())
-            .pl(px(pad_x) + state.safe_area.left_px())
-            .pr(px(pad_x) + state.safe_area.right_px())
+            .min_w_0()
+            .min_h_0()
+            .rounded_none()
             .bg(theme.bg_canvas)
             .font_family(theme.font_family)
-            .flex()
-            .flex_col()
-            .gap(px(16.0))
-            .when(!is_mobile, |d| {
-                d.child(Self::render_desktop_header(
-                    state,
-                    snap.is_family,
-                    theme,
-                    cx,
-                ))
+            .viewport_style(move |s| {
+                *s = std::mem::take(s)
+                    .rounded_none()
+                    .pt(px(if is_mobile { 14.0 } else { 20.0 }))
+                    .pb(px(28.0) + state.safe_area.total_bottom_px())
+                    .pl(px(pad_x) + state.safe_area.left_px())
+                    .pr(px(pad_x) + state.safe_area.right_px());
             })
-            .child(body)
+            .child(
+                div()
+                    .w_full()
+                    .flex()
+                    .flex_col()
+                    .gap(px(16.0))
+                    .when(!is_mobile, |d| {
+                        d.child(Self::render_desktop_header(
+                            state,
+                            snap.is_family,
+                            theme,
+                            cx,
+                        ))
+                    })
+                    .child(body),
+            )
             .when(state.report_share_dialog_open, |d| {
                 d.child(render_mothers_report_dialog(state, theme, cx))
             })

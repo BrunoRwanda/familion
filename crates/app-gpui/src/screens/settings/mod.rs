@@ -22,7 +22,7 @@ use gpui_kit::{
 use umuryango_i18n::{Locale, t};
 
 use crate::RootView;
-use crate::common::{Button, ButtonSize, ButtonVariant};
+use crate::common::{Button, ButtonSize, ButtonVariant, ScrollArea, ScrollbarMode};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::hooks::use_mobile::is_mobile;
 use crate::safe_area::SafeAreaInsets;
@@ -110,16 +110,22 @@ impl SettingsScreen {
             ))
             .children(mobile_banner)
             .child(
-                div()
-                    .id("settings-scroll-body")
+                ScrollArea::new("settings-scroll-body")
+                    .vertical()
+                    .scrollbar_mode(ScrollbarMode::Always)
+                    .theme(theme)
                     .flex_1()
                     .w_full()
                     .min_h_0()
-                    .overflow_y_scroll()
-                    .pt(px(12.0))
-                    .pb(px(28.0) + state.safe_area.total_bottom_px())
-                    .pl(px(horizontal_pad) + state.safe_area.left_px())
-                    .pr(px(horizontal_pad) + state.safe_area.right_px())
+                    .rounded_none()
+                    .viewport_style(move |s| {
+                        *s = std::mem::take(s)
+                            .rounded_none()
+                            .pt(px(12.0))
+                            .pb(px(28.0) + state.safe_area.total_bottom_px())
+                            .pl(px(horizontal_pad) + state.safe_area.left_px())
+                            .pr(px(horizontal_pad) + state.safe_area.right_px());
+                    })
                     .child(
                         div()
                             .w_full()

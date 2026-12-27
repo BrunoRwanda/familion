@@ -20,7 +20,7 @@ use super::onboarding_backdrop::OnboardingBackdrop;
 use super::onboarding_inputs::OnboardingInputs;
 use crate::RootView;
 use crate::common::utils::StyleComposeExt as _;
-use crate::common::{InputOTP, Select, SelectItem};
+use crate::common::{InputOTP, ScrollArea, ScrollbarMode, Select, SelectItem};
 use crate::components::icon::{AppIcon, IconSize};
 use crate::hooks::use_mobile::{MOBILE_BREAKPOINT, viewport_height, viewport_width};
 use crate::safe_area::SafeAreaInsets;
@@ -157,43 +157,59 @@ impl OnboardingScreen {
             ))
             // Scrollable Main Body aligned inside the vertical dashed rails
             .child(
-                div()
-                    .id("onboarding-scroll-body")
+                ScrollArea::new("onboarding-scroll-body")
+                    .vertical()
+                    .scrollbar_mode(ScrollbarMode::Always)
+                    .theme(theme)
                     .flex_1()
                     .w_full()
                     .min_w_0()
                     .min_h_0()
-                    .overflow_y_scroll()
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .cx_when(layout.center_vertically, |d| d.justify_center())
-                    .cx_when(!layout.center_vertically, |d| d.justify_start())
-                    .pt(px(if layout.center_vertically { 28.0 } else { 52.0 })
-                        + effective_safe_area.top_px())
-                    .pb(if layout.center_vertically {
-                        px(16.0)
-                    } else {
-                        px(24.0) + effective_safe_area.total_bottom_px()
+                    .rounded_none()
+                    .viewport_style(move |s| {
+                        *s = std::mem::take(s)
+                            .rounded_none()
+                            .pt(px(if layout.center_vertically { 28.0 } else { 52.0 })
+                                + effective_safe_area.top_px())
+                            .pb(if layout.center_vertically {
+                                px(16.0)
+                            } else {
+                                px(24.0) + effective_safe_area.total_bottom_px()
+                            })
+                            .pl(px(layout.outer_px) + effective_safe_area.left_px())
+                            .pr(px(layout.outer_px) + effective_safe_area.right_px());
                     })
-                    .pl(px(layout.outer_px) + effective_safe_area.left_px())
-                    .pr(px(layout.outer_px) + effective_safe_area.right_px())
                     .child(
                         div()
                             .w_full()
-                            .max_w(px(layout.rail_width))
-                            .min_w_0()
-                            .px(px(4.0))
+                            .min_h_full()
                             .flex()
                             .flex_col()
                             .items_center()
-                            .child(animated_view),
-                    )
-                    .children((!layout.center_vertically).then(|| {
-                        div().w_full().mt(px(20.0)).flex().justify_center().child(
-                            render_prefs_popover("onboarding-footer-prefs", state, theme, cx),
-                        )
-                    })),
+                            .cx_when(layout.center_vertically, |d| d.justify_center())
+                            .cx_when(!layout.center_vertically, |d| d.justify_start())
+                            .child(
+                                div()
+                                    .w_full()
+                                    .max_w(px(layout.rail_width))
+                                    .min_w_0()
+                                    .px(px(4.0))
+                                    .flex()
+                                    .flex_col()
+                                    .items_center()
+                                    .child(animated_view),
+                            )
+                            .children((!layout.center_vertically).then(|| {
+                                div().w_full().mt(px(20.0)).flex().justify_center().child(
+                                    render_prefs_popover(
+                                        "onboarding-footer-prefs",
+                                        state,
+                                        theme,
+                                        cx,
+                                    ),
+                                )
+                            })),
+                    ),
             )
             // Subtle bottom Language & Theme popover above the bottom chamfer
             .children(layout.center_vertically.then(|| {

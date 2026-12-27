@@ -13,7 +13,7 @@ use gpui_kit::{
 use umuryango_i18n::t;
 
 use crate::RootView;
-use crate::common::{Button, ButtonSize};
+use crate::common::{Button, ButtonSize, ScrollArea, ScrollbarMode};
 use crate::components::icon::AppIcon;
 use crate::components::money::SegmentedTabBar;
 use crate::hooks::use_mobile::is_mobile;
@@ -181,18 +181,26 @@ impl ProjectsScreen {
             ));
         }
 
-        div()
-            .id(id)
+        ScrollArea::new(id)
+            .vertical()
+            .scrollbar_mode(ScrollbarMode::Always)
+            .theme(theme)
             .flex_1()
             .w_full()
             .h_full()
-            .overflow_y_scroll()
-            .pt(px(top_pad))
-            .pb(px(28.0) + state.safe_area.total_bottom_px())
-            .pl(px(h_pad) + state.safe_area.left_px())
-            .pr(px(h_pad) + state.safe_area.right_px())
+            .min_w_0()
+            .min_h_0()
+            .rounded_none()
             .bg(theme.bg_canvas)
             .font_family(theme.font_family)
+            .viewport_style(move |s| {
+                *s = std::mem::take(s)
+                    .rounded_none()
+                    .pt(px(top_pad))
+                    .pb(px(28.0) + state.safe_area.total_bottom_px())
+                    .pl(px(h_pad) + state.safe_area.left_px())
+                    .pr(px(h_pad) + state.safe_area.right_px());
+            })
             .child(content)
             .into_any_element()
     }

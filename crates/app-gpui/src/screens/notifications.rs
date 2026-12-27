@@ -9,7 +9,7 @@ use umuryango_i18n::t;
 use crate::RootView;
 use crate::common::{
     Badge, Button, ButtonSize, ButtonVariant, Empty, EmptyDescription, EmptyHeader, EmptyMedia,
-    PresetRadius,
+    PresetRadius, ScrollArea, ScrollbarMode,
 };
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::components::notification_row::NotificationRow;
@@ -106,18 +106,26 @@ impl NotificationsScreen {
             ));
         }
 
-        div()
-            .id(id)
+        ScrollArea::new(id)
+            .vertical()
+            .scrollbar_mode(ScrollbarMode::Always)
+            .theme(theme)
             .flex_1()
             .w_full()
             .h_full()
-            .pt(px(top_pad))
-            .pb(px(24.0) + state.safe_area.total_bottom_px())
-            .pl(px(horizontal_pad) + state.safe_area.left_px())
-            .pr(px(horizontal_pad) + state.safe_area.right_px())
-            .overflow_y_scroll()
+            .min_w_0()
+            .min_h_0()
+            .rounded_none()
             .bg(theme.bg_canvas)
             .font_family(theme.font_family)
+            .viewport_style(move |s| {
+                *s = std::mem::take(s)
+                    .rounded_none()
+                    .pt(px(top_pad))
+                    .pb(px(24.0) + state.safe_area.total_bottom_px())
+                    .pl(px(horizontal_pad) + state.safe_area.left_px())
+                    .pr(px(horizontal_pad) + state.safe_area.right_px());
+            })
             .child(body)
     }
 }
