@@ -27,7 +27,7 @@ pub struct AuthInputs {
 
 impl AuthInputs {
     pub fn new(locale: Locale, window: &mut Window, cx: &mut Context<RootView>) -> Self {
-        let search_ph = umuryango_i18n::t(locale, "nav.search_placeholder");
+        let search_ph = umuryango_i18n::t(locale, "auth.search_country_region");
         let full_name = cx.new(|cx| InputState::new(window, cx));
         let phone = cx.new(|cx| phone_input_state("788 000 000", window, cx));
         let country_search = cx.new(|cx| InputState::new(window, cx).placeholder(search_ph));
@@ -37,7 +37,7 @@ impl AuthInputs {
         let subscriptions = vec![
             bind(&full_name, |s, v| s.auth_full_name = v, cx),
             bind_phone(&phone, cx),
-            bind_country_search(&country_search, cx),
+            bind_country_search(&country_search, &phone, window, cx),
             bind(&password, |s, v| s.auth_password = v, cx),
             bind(&confirm_password, |s, v| s.auth_confirm_password = v, cx),
         ];
@@ -93,15 +93,39 @@ impl AuthInputs {
     }
 }
 
-fn bind_country_search(input: &Entity<InputState>, cx: &mut Context<RootView>) -> Subscription {
-    cx.subscribe(
+fn bind_country_search(
+    input: &Entity<InputState>,
+    phone_input: &Entity<InputState>,
+    window: &Window,
+    cx: &mut Context<RootView>,
+) -> Subscription {
+    let phone_ent = phone_input.clone();
+    cx.subscribe_in(
         input,
-        move |this, input, event: &InputEvent, cx| match event {
+        window,
+        move |this, input, event: &InputEvent, window, cx| match event {
             InputEvent::Change => {
                 this.state.auth_phone_country_query = input.read(cx).value().to_string();
                 cx.notify();
             }
-            InputEvent::Focus | InputEvent::Blur | InputEvent::PressEnter { .. } => {
+            InputEvent::PressEnter { .. } => {
+                let matches = super::auth_country_picker::filter_and_order_countries(
+                    &this.state.auth_phone_country_iso,
+                    &this.state.auth_phone_country_query,
+                );
+                if let Some(first) = matches.first() {
+                    this.select_auth_phone_country(
+                        first.iso,
+                        first.dial_code,
+                        first.placeholder,
+                        &phone_ent,
+                        input,
+                        window,
+                        cx,
+                    );
+                }
+            }
+            InputEvent::Focus | InputEvent::Blur => {
                 cx.notify();
             }
         },

@@ -249,27 +249,34 @@ impl RenderOnce for CommandInput {
         let theme = resolve_theme(self.theme.as_ref(), cx);
         let inp = input_group_input(&self.state, &theme)
             .disabled(self.disabled)
-            .px(px(8.0));
+            .px(px(6.0));
 
-        div().p(px(4.0)).child(
-            InputGroup::new()
-                .disabled(self.disabled)
-                .theme(&theme)
-                .px(px(12.0))
-                .refine_style(&self.style)
-                .child(inp)
-                .child(
-                    InputGroupAddon::new()
-                        .align(InputGroupAddonAlign::InlineEnd)
-                        .theme(&theme)
-                        .child(div().opacity(0.5).child(app_icon(
-                            AppIcon::Search,
-                            IconSize::Sm,
-                            IconTone::Muted,
-                            &theme,
-                        ))),
-                ),
-        )
+        div()
+            .w_full()
+            .flex_shrink_0()
+            .px(px(12.0))
+            .py(px(10.0))
+            .border_b_1()
+            .border_color(theme.border_subtle)
+            .child(
+                InputGroup::new()
+                    .disabled(self.disabled)
+                    .theme(&theme)
+                    .px(px(10.0))
+                    .refine_style(&self.style)
+                    .child(
+                        InputGroupAddon::new()
+                            .align(InputGroupAddonAlign::InlineStart)
+                            .theme(&theme)
+                            .child(app_icon(
+                                AppIcon::Search,
+                                IconSize::Sm,
+                                IconTone::Muted,
+                                &theme,
+                            )),
+                    )
+                    .child(inp),
+            )
     }
 }
 
@@ -307,10 +314,12 @@ impl RenderOnce for CommandList {
     fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
         div()
             .id(self.id)
+            .w_full()
             .flex()
             .flex_col()
-            .max_h(px(288.0))
+            .max_h(px(380.0))
             .overflow_y_scroll()
+            .py(px(4.0))
             .refine_style(&self.style)
             .children(self.children)
     }
@@ -352,9 +361,11 @@ impl RenderOnce for CommandEmpty {
 
         div()
             .flex()
+            .flex_shrink_0()
             .w_full()
             .justify_center()
-            .py(px(24.0))
+            .py(px(28.0))
+            .px(px(16.0))
             .font_family(FONT_FAMILY)
             .text_sm()
             .text_color(tokens.muted_foreground)
@@ -417,17 +428,22 @@ impl RenderOnce for CommandGroup {
         let tokens = PresetTokens::from_theme(&theme);
 
         let mut grp = div()
+            .w_full()
+            .flex_shrink_0()
             .flex()
             .flex_col()
-            .overflow_hidden()
-            .p(px(6.0))
+            .gap(px(2.0))
+            .px(px(8.0))
+            .py(px(6.0))
             .text_color(tokens.foreground);
 
         if let Some(h) = self.heading {
             grp = grp.child(
                 div()
-                    .px(px(12.0))
-                    .py(px(8.0))
+                    .flex_shrink_0()
+                    .px(px(10.0))
+                    .pt(px(4.0))
+                    .pb(px(4.0))
                     .font_family(FONT_FAMILY)
                     .text_xs()
                     .font_weight(FontWeight::SEMIBOLD)
@@ -528,51 +544,90 @@ impl RenderOnce for CommandItem {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = resolve_theme(self.theme.as_ref(), cx);
         let tokens = PresetTokens::from_theme(&theme);
-        let hover_bg = tokens.muted;
+        let hover_bg = theme.bg_elevated.opacity(0.65);
+        let active_bg = theme.accent_primary.opacity(0.14);
 
         let mut row = div()
             .id(self.id)
             .relative()
+            .flex_shrink_0()
             .flex()
             .w_full()
+            .min_h(px(42.0))
             .items_center()
-            .gap(px(8.0))
-            .rounded(tokens.radius_md)
-            .px(px(12.0))
+            .gap(px(10.0))
+            .rounded(tokens.radius_lg)
+            .px(px(10.0))
             .py(px(8.0))
             .font_family(FONT_FAMILY)
             .text_sm()
             .text_color(tokens.foreground)
-            .cx_when(self.selected, |d| d.bg(tokens.muted))
+            .cx_when(self.selected || self.checked, |d| d.bg(active_bg))
             .cx_when(!self.disabled, |d| {
                 d.cursor_pointer().hover(move |s| s.bg(hover_bg))
             })
             .preset_disabled(self.disabled);
 
         if let Some(icon) = self.icon {
-            let tone = if self.selected {
-                IconTone::Default
+            let icon_bg = if self.selected || self.checked {
+                theme.accent_primary.opacity(0.20)
+            } else {
+                theme.bg_elevated.opacity(0.75)
+            };
+            let tone = if self.selected || self.checked {
+                IconTone::AccentPrimary
             } else {
                 IconTone::Muted
             };
-            row = row.child(app_icon(icon, IconSize::Sm, tone, &theme));
+            row = row.child(
+                div()
+                    .size(px(28.0))
+                    .rounded(px(8.0))
+                    .bg(icon_bg)
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(app_icon(icon, IconSize::Sm, tone, &theme)),
+            );
         }
 
         if let Some(lbl) = self.label {
-            row = row.child(lbl);
+            row = row.child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .font_weight(if self.checked || self.selected {
+                        FontWeight::SEMIBOLD
+                    } else {
+                        FontWeight::MEDIUM
+                    })
+                    .child(lbl),
+            );
         }
 
         row = row.children(self.children);
 
         if let Some(sc) = self.shortcut {
-            row = row.child(CommandShortcut::new(sc).theme(&theme));
+            row = row.child(
+                div()
+                    .flex_shrink_0()
+                    .ml_auto()
+                    .child(CommandShortcut::new(sc).theme(&theme)),
+            );
         } else if self.checked {
-            row = row.child(div().ml_auto().child(app_icon(
-                AppIcon::Check,
-                IconSize::Sm,
-                IconTone::Default,
-                &theme,
-            )));
+            row = row.child(
+                div()
+                    .flex_shrink_0()
+                    .ml_auto()
+                    .child(app_icon(
+                        AppIcon::Check,
+                        IconSize::Sm,
+                        IconTone::AccentPrimary,
+                        &theme,
+                    )),
+            );
         }
 
         if !self.disabled

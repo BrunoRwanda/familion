@@ -47,12 +47,26 @@ pub struct DashboardSurface {
 impl DashboardSurface {
     pub fn from_theme(theme: &SemanticTheme) -> Self {
         let is_dark = theme.mode.is_dark();
-        let on_gold_ink = hex_to_hsla("#18131F");
+        let gold_card_bg = theme.accent_secondary;
+        let gold_footer_bg = hsla(
+            gold_card_bg.h,
+            gold_card_bg.s,
+            (gold_card_bg.l - 0.07).clamp(0.06, 0.92),
+            1.0,
+        );
+        let hero_is_light = crate::theme_presets::is_light_hsla(gold_card_bg);
+        let on_gold_ink = if hero_is_light {
+            hex_to_hsla("#18131F")
+        } else {
+            hsla(0.0, 0.0, 1.0, 1.0)
+        };
         let on_gold_muted = on_gold_ink.opacity(0.80);
-        let on_purple_ink = hsla(0.0, 0.0, 1.0, 1.0);
-        let on_purple_muted = hsla(0.0, 0.0, 1.0, 0.84);
-        let gold_card_bg = hex_to_hsla("#FFC700");
-        let gold_footer_bg = hex_to_hsla("#E6B300");
+        let on_purple_ink = if crate::theme_presets::is_light_hsla(theme.primary) {
+            hex_to_hsla("#18131F")
+        } else {
+            hsla(0.0, 0.0, 1.0, 1.0)
+        };
+        let on_purple_muted = on_purple_ink.opacity(0.84);
 
         let emerald = if is_dark {
             hex_to_hsla("#34D399")
@@ -66,17 +80,27 @@ impl DashboardSurface {
         };
 
         if is_dark {
+            let is_neutral = theme.bg_surface.s < 0.08;
+            let tonal_s = if is_neutral { theme.bg_surface.s } else { 0.24 };
+            let tonal_hover_s = if is_neutral { theme.bg_surface.s } else { 0.28 };
+            let well_s = if is_neutral { theme.bg_surface.s } else { 0.22 };
+            let base_l = theme.bg_surface.l;
             Self {
                 is_dark,
                 card_bg: theme.bg_surface,
                 card_border: hsla(0.0, 0.0, 1.0, 0.08),
                 divider: hsla(0.0, 0.0, 1.0, 0.06),
-                tonal_bg: hsla(theme.primary.h, 0.24, 0.14, 1.0),
+                tonal_bg: hsla(theme.bg_surface.h, tonal_s, (base_l + 0.02).min(0.22), 1.0),
                 tonal_hover_bg: hsla(0.0, 0.0, 1.0, 0.05),
-                tile_bg: hsla(theme.primary.h, 0.24, 0.14, 1.0),
-                tile_hover_bg: hsla(theme.primary.h, 0.28, 0.18, 1.0),
+                tile_bg: hsla(theme.bg_surface.h, tonal_s, (base_l + 0.02).min(0.22), 1.0),
+                tile_hover_bg: hsla(
+                    theme.bg_surface.h,
+                    tonal_hover_s,
+                    (base_l + 0.05).min(0.26),
+                    1.0,
+                ),
                 tile_border: hsla(0.0, 0.0, 1.0, 0.06),
-                well_bg: hsla(theme.primary.h, 0.22, 0.13, 1.0),
+                well_bg: hsla(theme.bg_surface.h, well_s, (base_l + 0.015).min(0.20), 1.0),
                 well_border: hsla(0.0, 0.0, 1.0, 0.06),
                 track_bg: hsla(0.0, 0.0, 1.0, 0.08),
                 secondary_btn_bg: hsla(0.0, 0.0, 1.0, 0.04),
@@ -103,16 +127,16 @@ impl DashboardSurface {
                 card_bg: theme.bg_surface,
                 card_border: hex_to_hsla("#18131F").opacity(0.08),
                 divider: hex_to_hsla("#18131F").opacity(0.06),
-                tonal_bg: hex_to_hsla("#F7F6FA"),
-                tonal_hover_bg: hex_to_hsla("#EFEBF7"),
-                tile_bg: hex_to_hsla("#F7F6FA"),
-                tile_hover_bg: hex_to_hsla("#EFEBF7"),
+                tonal_bg: theme.bg_canvas,
+                tonal_hover_bg: theme.bg_elevated,
+                tile_bg: theme.bg_canvas,
+                tile_hover_bg: theme.bg_elevated,
                 tile_border: hex_to_hsla("#18131F").opacity(0.07),
-                well_bg: hex_to_hsla("#F7F6FA"),
+                well_bg: theme.bg_canvas,
                 well_border: hex_to_hsla("#18131F").opacity(0.07),
                 track_bg: hex_to_hsla("#18131F").opacity(0.10),
                 secondary_btn_bg: theme.bg_surface,
-                secondary_btn_hover: hex_to_hsla("#EFEBF7"),
+                secondary_btn_hover: theme.bg_elevated,
                 secondary_btn_border: hex_to_hsla("#18131F").opacity(0.12),
                 emerald,
                 emerald_tint: hex_to_hsla("#087A52").opacity(0.10),

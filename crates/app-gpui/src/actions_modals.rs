@@ -114,7 +114,8 @@ impl RootView {
             || (self.state.current_screen == Screen::Transactions
                 && self.state.selected_recurring_rule_id.is_some())
             || (self.state.current_screen == Screen::Auth
-                && self.state.auth_view_mode != AuthViewMode::Welcome)
+                && (self.state.auth_phone_country_open
+                    || self.state.auth_view_mode != AuthViewMode::Welcome))
             || (self.state.current_screen == Screen::Onboarding
                 && matches!(
                     self.state.onboarding_step,
@@ -183,8 +184,11 @@ impl RootView {
                 self.close_recurring_detail(cx);
             }
             Screen::Settings => self.settings_go_back(cx),
-            Screen::Auth if self.state.auth_view_mode != AuthViewMode::Welcome => {
-                self.set_auth_view_mode(AuthViewMode::Welcome, cx);
+            Screen::Auth
+                if self.state.auth_phone_country_open
+                    || self.state.auth_view_mode != AuthViewMode::Welcome =>
+            {
+                self.handle_auth_back(cx);
             }
             Screen::Onboarding
                 if matches!(

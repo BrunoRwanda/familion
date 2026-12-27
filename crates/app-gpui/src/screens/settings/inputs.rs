@@ -22,6 +22,8 @@ pub struct SettingsScreenInputs {
     pub sms_own_name: Entity<InputState>,
     pub settings_search: Entity<InputState>,
     pub currency_search: Entity<InputState>,
+    pub brand_hex_input: Entity<InputState>,
+    pub hero_hex_input: Entity<InputState>,
     last_locale: Cell<Locale>,
     _subscriptions: Vec<Subscription>,
 }
@@ -49,6 +51,9 @@ impl SettingsScreenInputs {
         let currency_search_ph = t(locale, "settings.currency_search_placeholder");
         let currency_search =
             cx.new(|cx| InputState::new(window, cx).placeholder(&currency_search_ph));
+        let hex_ph = t(locale, "settings.custom_hex_placeholder");
+        let brand_hex_input = cx.new(|cx| InputState::new(window, cx).placeholder(&hex_ph));
+        let hero_hex_input = cx.new(|cx| InputState::new(window, cx).placeholder(&hex_ph));
 
         let subscriptions = vec![
             subscribe_draft(
@@ -100,6 +105,20 @@ impl SettingsScreenInputs {
                     InputEvent::PressEnter { .. } => {}
                 },
             ),
+            cx.subscribe(
+                &brand_hex_input,
+                |_this, _input, event: &InputEvent, cx| match event {
+                    InputEvent::Change | InputEvent::Focus | InputEvent::Blur => cx.notify(),
+                    InputEvent::PressEnter { .. } => {}
+                },
+            ),
+            cx.subscribe(
+                &hero_hex_input,
+                |_this, _input, event: &InputEvent, cx| match event {
+                    InputEvent::Change | InputEvent::Focus | InputEvent::Blur => cx.notify(),
+                    InputEvent::PressEnter { .. } => {}
+                },
+            ),
         ];
 
         Self {
@@ -112,6 +131,8 @@ impl SettingsScreenInputs {
             sms_own_name,
             settings_search,
             currency_search,
+            brand_hex_input,
+            hero_hex_input,
             last_locale: Cell::new(locale),
             _subscriptions: subscriptions,
         }
@@ -177,6 +198,18 @@ impl SettingsScreenInputs {
         if self.family_invite_phone.read(cx).value().as_ref() != invite_digits {
             set_phone_input_value(&self.family_invite_phone, &invite_digits, window, cx);
         }
+        set_input_if_diff(
+            &self.brand_hex_input,
+            &state.theme_config.primary,
+            window,
+            cx,
+        );
+        set_input_if_diff(
+            &self.hero_hex_input,
+            &state.theme_config.hero_accent,
+            window,
+            cx,
+        );
     }
 
     pub fn clear_all(&self, window: &mut Window, cx: &mut Context<RootView>) {

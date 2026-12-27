@@ -5,9 +5,10 @@ use gpui_kit::{
 use umuryango_i18n::{Locale, t};
 
 use crate::RootView;
+use crate::common::currencies::format_display_money;
 use crate::common::{
-    Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
-    CommandSeparator, Kbd,
+    Command, CommandDialog, CommandEmpty, CommandGroup, CommandItem, CommandList, CommandSeparator,
+    Input, Kbd,
 };
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::components::navbar::NavbarInputs;
@@ -83,19 +84,7 @@ pub(crate) fn render_command_dialog(
             "cmd-nav-transactions",
             Screen::Transactions,
             AppIcon::Transactions,
-            t(loc, "nav.transactions"),
-        ),
-        (
-            "cmd-nav-loans",
-            Screen::Loans,
-            AppIcon::Loans,
-            t(loc, "nav.loans"),
-        ),
-        (
-            "cmd-nav-plans",
-            Screen::Plans,
-            AppIcon::FuturePlans,
-            t(loc, "nav.plans"),
+            t(loc, "nav.money"),
         ),
         (
             "cmd-nav-projects",
@@ -147,12 +136,18 @@ pub(crate) fn render_command_dialog(
 
     let mut wallet_items = Vec::new();
     for wallet in &state.wallets {
-        let label = format!("{} ({})", wallet.name, WalletCard::format_balance(wallet));
-        if matches_query(&label) {
+        let balance_text = format_display_money(
+            wallet.balance,
+            &state.display_currency,
+            state.currency_rate_from_rwf,
+        );
+        let search_haystack = format!("{} {}", wallet.name, balance_text);
+        if matches_query(&search_haystack) {
             let icon = WalletCard::channel_icon(wallet.channel);
             wallet_items.push(
-                CommandItem::new(format!("cmd-wallet-{}", wallet.id), label)
+                CommandItem::new(format!("cmd-wallet-{}", wallet.id), wallet.name.clone())
                     .icon(icon)
+                    .shortcut(balance_text)
                     .theme(theme)
                     .on_select(cx.listener(|this, _, _, cx| {
                         this.select_screen(Screen::Dashboard, cx);
@@ -233,7 +228,7 @@ pub(crate) fn render_command_dialog(
         }
         if !nav_items.is_empty() {
             if needs_sep {
-                list = list.child(CommandSeparator::new().theme(theme));
+                list = list.child(div().flex_shrink_0().child(CommandSeparator::new().theme(theme)));
             }
             list = list.child(
                 CommandGroup::new()
@@ -245,7 +240,7 @@ pub(crate) fn render_command_dialog(
         }
         if !wallet_items.is_empty() {
             if needs_sep {
-                list = list.child(CommandSeparator::new().theme(theme));
+                list = list.child(div().flex_shrink_0().child(CommandSeparator::new().theme(theme)));
             }
             list = list.child(
                 CommandGroup::new()
@@ -257,7 +252,7 @@ pub(crate) fn render_command_dialog(
         }
         if !action_items.is_empty() {
             if needs_sep {
-                list = list.child(CommandSeparator::new().theme(theme));
+                list = list.child(div().flex_shrink_0().child(CommandSeparator::new().theme(theme)));
             }
             list = list.child(
                 CommandGroup::new()
@@ -268,6 +263,83 @@ pub(crate) fn render_command_dialog(
         }
     }
 
+    let has_query = !query.is_empty();
+    let clear_search_entity = inputs.command_search.clone();
+    let hover_pill_bg = theme.bg_elevated.opacity(0.75);
+
+    let search_header = div()
+        .w_full()
+        .flex_shrink_0()
+        .h(px(54.0))
+        .px(px(14.0))
+        .border_b_1()
+        .border_color(theme.border_subtle)
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(10.0))
+        .child(app_icon(
+            AppIcon::Search,
+            IconSize::Sm,
+            IconTone::Muted,
+            theme,
+        ))
+        .child(
+            div().flex_1().min_w_0().child(
+                Input::new(&inputs.command_search)
+                    .borderless(true)
+                    .theme(theme),
+            ),
+        )
+        .children(has_query.then(|| {
+            div()
+                .id("navbar-command-clear-btn")
+                .size(px(28.0))
+                .rounded_full()
+                .flex_shrink_0()
+                .cursor_pointer()
+                .flex()
+                .items_center()
+                .justify_center()
+                .hover(move |s| s.bg(hover_pill_bg))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.state.command_query.clear();
+                    clear_search_entity.update(cx, |inp, cx| {
+                        inp.set_value("", window, cx);
+                        inp.focus(window, cx);
+                    });
+                    cx.notify();
+                }))
+                .child(app_icon(
+                    AppIcon::Close,
+                    IconSize::Xs,
+                    IconTone::Muted,
+                    theme,
+                ))
+        }))
+        .child(
+            div()
+                .id("navbar-command-close-btn")
+                .size(px(30.0))
+                .rounded(theme.radius_md())
+                .bg(theme.bg_elevated.opacity(0.45))
+                .flex_shrink_0()
+                .cursor_pointer()
+                .flex()
+                .items_center()
+                .justify_center()
+                .hover(move |s| s.bg(hover_pill_bg))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.set_command_palette_open(false, window, cx);
+                }))
+                .child(app_icon(
+                    AppIcon::Close,
+                    IconSize::Sm,
+                    IconTone::Muted,
+                    theme,
+                )),
+        );
+
     CommandDialog::new(id)
         .open(state.show_command_palette)
         .theme(theme)
@@ -277,7 +349,7 @@ pub(crate) fn render_command_dialog(
         .child(
             Command::new("navbar-command-surface")
                 .theme(theme)
-                .child(CommandInput::new(&inputs.command_search).theme(theme))
+                .child(search_header)
                 .child(list),
         )
 }

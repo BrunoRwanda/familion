@@ -27,7 +27,8 @@ use crate::state::{
     SESSION_KEY_LOCALE, SESSION_KEY_TOKEN, SESSION_KEY_USER_AVATAR, SESSION_KEY_USER_BIRTH_DATE,
     SESSION_KEY_USER_EMAIL, SESSION_KEY_USER_GENDER, SESSION_KEY_USER_ID, SESSION_KEY_USER_NAME,
     SESSION_KEY_USER_PHONE, SETTINGS_KEY_ANDROID_PUSH_PROMPTED, SETTINGS_KEY_DEVICE_FINGERPRINT,
-    SETTINGS_KEY_NOTIFICATION_PREFS, SETTINGS_KEY_RADIUS_PRESET, SETTINGS_KEY_THEME_PREFERENCE,
+    SETTINGS_KEY_NOTIFICATION_PREFS, SETTINGS_KEY_RADIUS_PRESET, SETTINGS_KEY_THEME_CONFIG,
+    SETTINGS_KEY_THEME_PREFERENCE,
     SETTINGS_KEY_DISPLAY_CURRENCY, SETTINGS_KEY_CURRENCY_RATE, ThemePreferenceMode,
 };
 #[cfg(not(target_arch = "wasm32"))]
@@ -55,7 +56,14 @@ impl AppState {
         if !self.user_id.is_nil()
             && let Ok(Some(prefs)) = repo.get_theme_prefs(self.user_id)
         {
+            let prev_hero = self.theme_config.hero_accent.clone();
             self.theme_config = ThemeConfig::from_prefs(&prefs);
+            self.theme_config.hero_accent = prev_hero;
+            if let Ok(Some(raw_cfg)) = db.get_config(SETTINGS_KEY_THEME_CONFIG)
+                && let Ok(saved_cfg) = serde_json::from_str::<ThemeConfig>(&raw_cfg)
+            {
+                self.theme_config = saved_cfg;
+            }
             self.theme_mode = if prefs.theme_mode == "dark" {
                 ThemeMode::Dark
             } else {
@@ -668,6 +676,9 @@ impl AppState {
         };
         let _ = db.set_config(SETTINGS_KEY_THEME_PREFERENCE, pref_str);
         let _ = db.set_config(SETTINGS_KEY_RADIUS_PRESET, self.radius_preset.slug());
+        if let Ok(cfg_json) = serde_json::to_string(&self.theme_config) {
+            let _ = db.set_config(SETTINGS_KEY_THEME_CONFIG, &cfg_json);
+        }
         let _ = db.set_config(SETTINGS_KEY_DISPLAY_CURRENCY, &self.display_currency);
         let _ = db.set_config(
             SETTINGS_KEY_CURRENCY_RATE,
@@ -694,6 +705,11 @@ impl AppState {
         let _ = self.ensure_device_fingerprint(Some(db));
         if let Ok(Some(raw_radius)) = db.get_config(SETTINGS_KEY_RADIUS_PRESET) {
             self.radius_preset = CornerRadiusPreset::from_slug(&raw_radius);
+        }
+        if let Ok(Some(raw_cfg)) = db.get_config(SETTINGS_KEY_THEME_CONFIG)
+            && let Ok(saved_cfg) = serde_json::from_str::<ThemeConfig>(&raw_cfg)
+        {
+            self.theme_config = saved_cfg;
         }
         if let Ok(Some(pref)) = db.get_config(SETTINGS_KEY_THEME_PREFERENCE) {
             self.theme_preference = match pref.trim().to_ascii_lowercase().as_str() {

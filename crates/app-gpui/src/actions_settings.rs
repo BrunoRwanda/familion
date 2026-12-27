@@ -219,6 +219,94 @@ impl RootView {
         cx.notify();
     }
 
+    fn persist_and_sync_theme_config(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let cfg = self.state.theme_config.clone();
+        let db_lock = self.db.as_ref().and_then(|d| d.lock().ok());
+        self.state.set_theme_config(cfg.clone(), db_lock.as_deref());
+        drop(db_lock);
+        let brand_hex = cfg.primary;
+        let hero_hex = cfg.hero_accent;
+        self.settings_inputs
+            .brand_hex_input
+            .update(cx, |input, cx| input.set_value(brand_hex, window, cx));
+        self.settings_inputs
+            .hero_hex_input
+            .update(cx, |input, cx| input.set_value(hero_hex, window, cx));
+        self.state.theme.apply_to_kit(cx);
+        cx.notify();
+    }
+
+    pub fn apply_theme_preset(
+        &mut self,
+        preset: crate::theme_presets::ThemePreset,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.state.theme_config = preset.to_config();
+        self.persist_and_sync_theme_config(window, cx);
+    }
+
+    pub fn set_brand_accent_color(
+        &mut self,
+        raw_hex: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if crate::theme_presets::apply_brand_accent(&mut self.state.theme_config, raw_hex).is_none()
+        {
+            let msg = umuryango_i18n::t(self.state.locale, "settings.invalid_hex_toast");
+            self.state.set_toast(msg, true);
+            cx.notify();
+            return;
+        }
+        self.persist_and_sync_theme_config(window, cx);
+    }
+
+    pub fn set_hero_accent_color(
+        &mut self,
+        raw_hex: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if crate::theme_presets::apply_hero_accent(&mut self.state.theme_config, raw_hex).is_none()
+        {
+            let msg = umuryango_i18n::t(self.state.locale, "settings.invalid_hex_toast");
+            self.state.set_toast(msg, true);
+            cx.notify();
+            return;
+        }
+        self.persist_and_sync_theme_config(window, cx);
+    }
+
+    pub fn apply_custom_brand_hex(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let raw = self
+            .settings_inputs
+            .brand_hex_input
+            .read(cx)
+            .value()
+            .to_string();
+        self.set_brand_accent_color(&raw, window, cx);
+    }
+
+    pub fn apply_custom_hero_hex(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let raw = self
+            .settings_inputs
+            .hero_hex_input
+            .read(cx)
+            .value()
+            .to_string();
+        self.set_hero_accent_color(&raw, window, cx);
+    }
+
+    pub fn reset_theme_customization(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.state.theme_config = crate::theme::ThemeConfig::default();
+        self.state.set_radius_preset(CornerRadiusPreset::Default);
+        self.persist_and_sync_theme_config(window, cx);
+        let msg = umuryango_i18n::t(self.state.locale, "settings.appearance_reset_toast");
+        self.state.set_toast(msg, false);
+        cx.notify();
+    }
+
     pub fn set_profile_gender(&mut self, gender: &str, cx: &mut Context<Self>) {
         self.state.settings_profile_gender_draft = normalize_registration_gender(gender);
         cx.notify();

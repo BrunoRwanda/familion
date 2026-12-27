@@ -13,6 +13,7 @@ use umuryango_core_domain::models::FamilyRelationship;
 use umuryango_i18n::{Translator, terms};
 
 use super::auth::AuthResponsiveLayout;
+use super::auth_country_picker::render_auth_country_trigger;
 use super::auth_inputs::AuthInputs;
 use super::auth_views::{
     CONTROL_HEIGHT_PX, CONTROL_RADIUS_PX, field_bg_color, field_border_color,
@@ -194,6 +195,14 @@ fn render_register_step_1(
         ))
         .child(
             PhoneInput::new("auth-register-phone", &inputs.phone)
+                .country_code(state.auth_phone_country_code.clone())
+                .country_prefix(render_auth_country_trigger(
+                    "auth-register-country-trigger",
+                    state,
+                    inputs,
+                    theme,
+                    cx,
+                ))
                 .disabled(state.is_busy)
                 .theme(theme),
         )

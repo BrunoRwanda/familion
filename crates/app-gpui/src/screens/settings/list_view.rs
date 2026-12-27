@@ -162,8 +162,11 @@ pub(super) fn render(
         &currency_keywords,
     );
     let appearance_keywords = format!(
-        "appearance theme dark light system mode color purple gold corner radius sharp subtle default rounded pill border shape umukara urumuri imiterere {} {} {} {} {} {}",
+        "appearance theme dark light system mode color colors hex preset palette brand accent balance hero gold emerald sapphire slate obsidian rose purple corner radius sharp subtle default rounded pill border shape customize ui amabara umukara urumuri imiterere {} {} {} {} {} {} {} {} {}",
         t(loc, "settings.appearance_mode"),
+        t(loc, "settings.theme_presets_title"),
+        t(loc, "settings.brand_color_title"),
+        t(loc, "settings.hero_color_title"),
         t(loc, "settings.corner_radius"),
         t(loc, "settings.corner_radius_desc"),
         t(loc, "settings.radius_sharp"),

@@ -68,7 +68,7 @@ impl SettingsScreen {
                 currency_view::render(state, inputs, theme, cx).into_any_element()
             }
             SettingsSubpage::Appearance => {
-                appearance_view::render(state, theme, cx).into_any_element()
+                appearance_view::render(state, inputs, theme, cx).into_any_element()
             }
             SettingsSubpage::Notifications => {
                 notifications_view::render(state, sms_capture, inputs, theme, cx).into_any_element()

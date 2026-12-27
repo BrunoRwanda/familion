@@ -53,6 +53,20 @@ pub fn validate_birth_date(
     Ok(dob)
 }
 
+/// Normalizes an auth phone input taking the selected calling code (`country_code`, e.g. `"+250"`, `"+44"`) into account.
+pub fn normalize_auth_phone_with_country(
+    country_code: &str,
+    raw_phone: &str,
+) -> Result<String, &'static str> {
+    let trimmed = raw_phone.trim();
+    let candidate = if trimmed.is_empty() || trimmed.starts_with('+') || country_code == "+250" {
+        trimmed.to_string()
+    } else {
+        format!("{country_code}{trimmed}")
+    };
+    normalize_rw_phone_input(&candidate)
+}
+
 /// Normalizes a Rwanda phone number (accepts `788123456`, `0788123456`, `+250788123456`,
 /// `250788123456`, or valid international `+...` numbers) and returns an i18n error key on invalid input.
 pub fn normalize_rw_phone_input(raw: &str) -> Result<String, &'static str> {
@@ -222,6 +236,8 @@ impl RootView {
         let prev_mode = self.state.auth_view_mode;
         self.state.google_oauth_pending = false;
         self.state.auth_prefs_open = false;
+        self.state.auth_phone_country_open = false;
+        self.state.auth_phone_country_query.clear();
         self.state.auth_view_mode = mode;
         self.state.auth_mode_register = mode == AuthViewMode::Register;
         if mode == AuthViewMode::Register {
@@ -265,6 +281,12 @@ impl RootView {
         if self.state.is_busy {
             return;
         }
+        if self.state.auth_phone_country_open {
+            self.state.auth_phone_country_open = false;
+            self.state.auth_phone_country_query.clear();
+            cx.notify();
+            return;
+        }
         self.state.google_oauth_pending = false;
         match self.state.auth_view_mode {
             AuthViewMode::Register if self.state.auth_register_step > 1 => {
@@ -286,16 +308,10 @@ impl RootView {
             return;
         }
         let locale = self.state.locale;
-        let raw_phone = self.state.auth_phone.trim();
-        let candidate = if raw_phone.is_empty()
-            || raw_phone.starts_with('+')
-            || self.state.auth_phone_country_code == "+250"
-        {
-            raw_phone.to_string()
-        } else {
-            format!("{}{}", self.state.auth_phone_country_code, raw_phone)
-        };
-        let normalized_phone = match normalize_rw_phone_input(&candidate) {
+        let normalized_phone = match normalize_auth_phone_with_country(
+            &self.state.auth_phone_country_code,
+            &self.state.auth_phone,
+        ) {
             Ok(p) => {
                 self.state.auth_phone_error = None;
                 p
@@ -377,7 +393,10 @@ impl RootView {
                     cx.notify();
                     return;
                 }
-                if let Err(key) = normalize_rw_phone_input(&self.state.auth_phone) {
+                if let Err(key) = normalize_auth_phone_with_country(
+                    &self.state.auth_phone_country_code,
+                    &self.state.auth_phone,
+                ) {
                     self.state.set_toast(umuryango_i18n::t(locale, key), true);
                     cx.notify();
                     return;

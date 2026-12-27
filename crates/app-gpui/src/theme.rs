@@ -29,20 +29,26 @@ impl ThemeMode {
     }
 }
 
-/// Customizable 10-color palette configuration stored in state and persisted in SQLite.
+fn default_hero_accent() -> String {
+    "#FFC700".to_string()
+}
+
+/// Customizable palette configuration stored in state and persisted in SQLite.
 /// Brand primary royal purple & gold follow AGENTS.md Rule 3; neutrals follow shadcn preset `b4Fywy`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ThemeConfig {
-    pub primary: String, // #634f96 (Royal Purple — main primary buttons, active navigation, brand accents)
-    pub primary_hover: String, // #7862b0 (Bright Royal Purple — hover states, active highlights)
-    pub primary_pressed: String, // #4e3d7a (Deep Royal Purple — pressed button states, strong badges)
-    pub primary_deep: String, // #362958 (Imperial Purple — deep containers, dark-tinted active pills)
-    pub dark_canvas: String,  // #120d20 (Dark Mode deep Royal Purple app background)
-    pub dark_surface: String, // #1c1530 (Dark Mode deep velvet purple cards, sidebar, modals, inputs)
-    pub text_muted: String,   // #a1a1a1 (Dark Mode muted text; Light Mode defaults to #737373)
-    pub light_border: String, // #e5e5e5 (Light Mode input/card borders)
-    pub light_canvas: String, // #ffffff (Light Mode main app background)
-    pub light_surface: String, // #ffffff (Light Mode cards, sidebar, modals, inputs)
+    pub primary: String, // #5B3FA8 (Main primary buttons, active navigation, brand accents)
+    pub primary_hover: String, // #7862b0 (Hover states, active highlights)
+    pub primary_pressed: String, // #4e3d7a (Pressed button states, strong badges)
+    pub primary_deep: String, // #362958 (Deep containers, dark-tinted active pills)
+    #[serde(default = "default_hero_accent")]
+    pub hero_accent: String, // #FFC700 (Hero Current Balance card & primary Handover CTA)
+    pub dark_canvas: String,  // #120D1E (Dark Mode app background)
+    pub dark_surface: String, // #1D1631 (Dark Mode cards, sidebar, modals, inputs)
+    pub text_muted: String,   // #B3ACC4 (Dark Mode muted text; Light Mode defaults to #575166)
+    pub light_border: String, // #E5E2EE (Light Mode input/card borders)
+    pub light_canvas: String, // #F7F6FA (Light Mode main app background)
+    pub light_surface: String, // #FFFFFF (Light Mode cards, sidebar, modals, inputs)
 }
 
 impl Default for ThemeConfig {
@@ -52,6 +58,7 @@ impl Default for ThemeConfig {
             primary_hover: "#7862b0".to_string(),
             primary_pressed: "#4e3d7a".to_string(),
             primary_deep: "#362958".to_string(),
+            hero_accent: default_hero_accent(),
             dark_canvas: "#120D1E".to_string(),
             dark_surface: "#1D1631".to_string(),
             text_muted: "#B3ACC4".to_string(),
@@ -101,6 +108,7 @@ impl From<&UserThemePrefs> for ThemeConfig {
             primary_hover: p.primary_hover.clone(),
             primary_pressed: p.primary_pressed.clone(),
             primary_deep: p.primary_deep.clone(),
+            hero_accent: default_hero_accent(),
             dark_canvas,
             dark_surface,
             text_muted,
@@ -196,9 +204,16 @@ impl SemanticTheme {
         radius_base: f32,
     ) -> Self {
         let radius_base = radius_base.max(0.0);
+        let hero_hex = if config.hero_accent.trim().is_empty() {
+            "#FFC700"
+        } else {
+            config.hero_accent.as_str()
+        };
+        let primary_hsla = hex_to_hsla(&config.primary);
+        let hero_hsla = hex_to_hsla(hero_hex);
         let chart_colors = [
-            hex_to_hsla(&config.primary),
-            hex_to_hsla("#ffc607"),
+            primary_hsla,
+            hero_hsla,
             hex_to_hsla("#737373"),
             hex_to_hsla("#525252"),
             hex_to_hsla("#262626"),
@@ -214,24 +229,31 @@ impl SemanticTheme {
                 } else {
                     config.text_muted.as_str()
                 };
+                let light_elevated = hsla(
+                    primary_hsla.h,
+                    (primary_hsla.s * 0.45).min(0.35),
+                    0.945,
+                    1.0,
+                );
+                let light_elevated_hex = crate::theme_presets::hsla_to_hex(light_elevated);
                 Self {
                     mode,
                     font_family: FONT_FAMILY,
                     radius_base,
                     bg_canvas: hex_to_hsla(&config.light_canvas),
                     bg_surface: hex_to_hsla(&config.light_surface),
-                    bg_elevated: hex_to_hsla("#EFEBF7"),
+                    bg_elevated: light_elevated,
                     text_primary: hex_to_hsla("#18131F"),
                     text_secondary: hex_to_hsla("#18131F"),
                     text_muted: hex_to_hsla(muted_hex),
                     border_subtle: hex_to_hsla(&config.light_border),
-                    ring: hex_to_hsla("#5B3FA8"),
-                    primary: hex_to_hsla("#5B3FA8"),
+                    ring: primary_hsla,
+                    primary: primary_hsla,
                     primary_hover: hex_to_hsla(&config.primary_hover),
                     primary_pressed: hex_to_hsla(&config.primary_pressed),
                     primary_deep: hex_to_hsla(&config.primary_deep),
-                    accent_primary: hex_to_hsla("#5B3FA8"),
-                    accent_secondary: hex_to_hsla("#FFC700"),
+                    accent_primary: primary_hsla,
+                    accent_secondary: hero_hsla,
                     income_color: hex_to_hsla("#087A52"),
                     expense_color: hex_to_hsla("#C22F2F"),
                     handover_color: hex_to_hsla(&config.primary_deep),
@@ -240,11 +262,11 @@ impl SemanticTheme {
 
                     bg_canvas_hex: config.light_canvas.clone(),
                     bg_surface_hex: config.light_surface.clone(),
-                    bg_elevated_hex: "#EFEBF7".to_string(),
+                    bg_elevated_hex: light_elevated_hex,
                     text_primary_hex: "#18131F".to_string(),
                     text_secondary_hex: "#18131F".to_string(),
                     text_muted_hex: muted_hex.to_string(),
-                    primary_hex: "#5B3FA8".to_string(),
+                    primary_hex: config.primary.clone(),
                     income_hex: "#087A52".to_string(),
                     expense_hex: "#C22F2F".to_string(),
                     handover_hex: config.primary_deep.clone(),
@@ -259,40 +281,58 @@ impl SemanticTheme {
                 } else {
                     config.light_surface.as_str()
                 };
+                let dark_surf = hex_to_hsla(&config.dark_surface);
+                let dark_elevated = hsla(
+                    dark_surf.h,
+                    (dark_surf.s * 1.05).min(0.50),
+                    (dark_surf.l + 0.055).min(0.30),
+                    1.0,
+                );
+                let dark_elevated_hex = crate::theme_presets::hsla_to_hex(dark_elevated);
+                let dark_accent = hsla(
+                    primary_hsla.h,
+                    if primary_hsla.s < 0.08 {
+                        primary_hsla.s
+                    } else {
+                        (primary_hsla.s * 1.15).clamp(0.35, 0.92)
+                    },
+                    primary_hsla.l.max(0.72),
+                    1.0,
+                );
                 Self {
                     mode,
                     font_family: FONT_FAMILY,
                     radius_base,
                     bg_canvas: hex_to_hsla(&config.dark_canvas),
-                    bg_surface: hex_to_hsla(&config.dark_surface),
-                    bg_elevated: hex_to_hsla("#261D40"),
+                    bg_surface: dark_surf,
+                    bg_elevated: dark_elevated,
                     text_primary: hex_to_hsla(dark_fg_hex),
                     text_secondary: hex_to_hsla(dark_fg_hex),
                     text_muted: hex_to_hsla(&config.text_muted),
                     border_subtle: hex_to_hsla("#ffffff14"),
-                    ring: hex_to_hsla("#A78BFA"),
-                    primary: hex_to_hsla(&config.primary),
+                    ring: dark_accent,
+                    primary: primary_hsla,
                     primary_hover: hex_to_hsla(&config.primary_hover),
                     primary_pressed: hex_to_hsla(&config.primary_pressed),
                     primary_deep: hex_to_hsla(&config.primary_deep),
-                    accent_primary: hex_to_hsla("#A78BFA"),
-                    accent_secondary: hex_to_hsla("#FFC700"),
+                    accent_primary: dark_accent,
+                    accent_secondary: hero_hsla,
                     income_color: hex_to_hsla("#34D399"),
                     expense_color: hex_to_hsla("#F87171"),
-                    handover_color: hex_to_hsla("#FFC700"),
+                    handover_color: hero_hsla,
                     warning_color: hex_to_hsla("#FB923C"),
                     chart_colors,
 
                     bg_canvas_hex: config.dark_canvas.clone(),
                     bg_surface_hex: config.dark_surface.clone(),
-                    bg_elevated_hex: "#261D40".to_string(),
+                    bg_elevated_hex: dark_elevated_hex,
                     text_primary_hex: dark_fg_hex.to_string(),
                     text_secondary_hex: dark_fg_hex.to_string(),
                     text_muted_hex: config.text_muted.clone(),
                     primary_hex: config.primary.clone(),
                     income_hex: "#34D399".to_string(),
                     expense_hex: "#F87171".to_string(),
-                    handover_hex: "#FFC700".to_string(),
+                    handover_hex: hero_hex.to_string(),
                 }
             }
         }

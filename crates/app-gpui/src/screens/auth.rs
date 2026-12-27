@@ -7,6 +7,7 @@ use gpui_kit::{
 };
 
 use super::auth_backdrop::AuthBackdrop;
+use super::auth_country_picker::render_country_picker_page;
 use super::auth_footer::render_auth_footer;
 use super::auth_inputs::AuthInputs;
 use super::auth_register::render_register_view;
@@ -117,6 +118,48 @@ impl AuthScreen {
             effective_safe_area,
             is_register,
         );
+
+        if state.auth_phone_country_open {
+            return div()
+                .id(id)
+                .relative()
+                .flex_1()
+                .w_full()
+                .h_full()
+                .min_w_0()
+                .min_h_0()
+                .flex()
+                .flex_col()
+                .bg(theme.bg_canvas)
+                .font_family(theme.font_family)
+                .child(AuthBackdrop::render(window, theme))
+                .child(
+                    div()
+                        .flex_1()
+                        .w_full()
+                        .min_w_0()
+                        .min_h_0()
+                        .flex()
+                        .flex_col()
+                        .child(render_country_picker_page(
+                            state,
+                            inputs,
+                            layout,
+                            effective_safe_area,
+                            theme,
+                            cx,
+                        ))
+                        .with_animation(
+                            ElementId::Name("auth-country-picker-anim".into()),
+                            Animation::new(Duration::from_millis(200))
+                                .with_easing(ease_out_quint()),
+                            |el, delta| {
+                                let shift = (1.0 - delta) * 18.0;
+                                el.mt(px(shift)).opacity(delta)
+                            },
+                        ),
+                );
+        }
 
         let (mode_key, raw_body) = match state.auth_view_mode {
             AuthViewMode::Welcome => (
@@ -381,6 +424,9 @@ mod tests {
             "auth.theme_label",
             "auth.locale_english",
             "auth.locale_kinyarwanda",
+            "auth.search_country_region",
+            "auth.select_country",
+            "auth.no_countries_found",
             "common.light_mode",
             "common.dark_mode",
         ] {

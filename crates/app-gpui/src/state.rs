@@ -50,6 +50,8 @@ pub(crate) const SETTINGS_KEY_CURRENCY_RATE: &str = "settings.currency_rate_from
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SETTINGS_KEY_RADIUS_PRESET: &str = "settings.radius_preset";
 #[cfg(not(target_arch = "wasm32"))]
+pub(crate) const SETTINGS_KEY_THEME_CONFIG: &str = "settings.theme_config_json";
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SETTINGS_KEY_NOTIFICATION_PREFS: &str = "settings.notification_prefs";
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SETTINGS_KEY_DEVICE_FINGERPRINT: &str = "settings.device_fingerprint";
@@ -748,12 +750,13 @@ impl AppState {
         crate::safe_area::platform::set_system_bars_contrast(self.theme_mode != ThemeMode::Dark);
 
         #[cfg(not(target_arch = "wasm32"))]
-        if let Some(database) = db
-            && !self.user_id.is_nil()
-        {
-            let repo = CacheRepository::new(database);
-            let prefs = self.theme_config.to_prefs(self.theme_mode);
-            let _ = repo.save_theme_prefs(self.user_id, &prefs);
+        if let Some(database) = db {
+            self.save_settings_to_db(database);
+            if !self.user_id.is_nil() {
+                let repo = CacheRepository::new(database);
+                let prefs = self.theme_config.to_prefs(self.theme_mode);
+                let _ = repo.save_theme_prefs(self.user_id, &prefs);
+            }
         }
         #[cfg(target_arch = "wasm32")]
         let _ = db;
