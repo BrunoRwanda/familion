@@ -405,10 +405,7 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = phone;
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
+            self.handle_web_login(phone, password, locale, cx);
         }
     }
 
@@ -516,10 +513,9 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = (phone, gender);
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
+            self.handle_web_register_submit(
+                full_name, phone, gender, password, confirm, birth_date, locale, cx,
+            );
         }
     }
 

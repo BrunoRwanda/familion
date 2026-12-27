@@ -593,4 +593,94 @@ impl RootView {
         })
         .detach();
     }
+
+    pub(crate) fn handle_web_login(
+        &mut self,
+        phone: String,
+        password: String,
+        locale: Locale,
+        cx: &mut Context<Self>,
+    ) {
+        self.state.is_busy = true;
+        cx.notify();
+
+        let (api_base, _) = crate::api_bridge::resolve_api_urls();
+        let body = serde_json::json!({
+            "phone": phone,
+            "login": phone,
+            "email": serde_json::Value::Null,
+            "password": password,
+        })
+        .to_string();
+
+        cx.spawn(async move |this, cx| {
+            let url = format!("{api_base}/api/v1/auth/login");
+            let res =
+                web_fetch_json::<WebAuthResponse>("POST", &url, Some(&body), None, locale).await;
+            let _ = this.update(cx, |this, cx| {
+                this.state.is_busy = false;
+                match res {
+                    Ok(auth) => {
+                        this.apply_web_auth_response(auth, phone, false, cx);
+                    }
+                    Err((_, msg)) => {
+                        this.state.set_toast(msg, true);
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn handle_web_register_submit(
+        &mut self,
+        full_name: String,
+        phone: String,
+        gender: String,
+        password: String,
+        confirm: String,
+        birth_date: chrono::NaiveDate,
+        locale: Locale,
+        cx: &mut Context<Self>,
+    ) {
+        self.state.is_busy = true;
+        cx.notify();
+
+        let (api_base, _) = crate::api_bridge::resolve_api_urls();
+        let body = serde_json::json!({
+            "full_name": full_name,
+            "phone": Some(&phone),
+            "phone_number": Some(&phone),
+            "gender": Some(&gender),
+            "password": password,
+            "confirm_password": Some(&confirm),
+            "email": self.state.auth_google_email,
+            "avatar_url": self.state.auth_google_avatar_url,
+            "preferred_locale": Some(locale),
+            "birth_date": Some(birth_date),
+            "google_signup_token": self.state.auth_google_signup_token,
+        })
+        .to_string();
+
+        cx.spawn(async move |this, cx| {
+            let url = format!("{api_base}/api/v1/auth/register");
+            let res =
+                web_fetch_json::<WebAuthResponse>("POST", &url, Some(&body), None, locale).await;
+            let _ = this.update(cx, |this, cx| {
+                this.state.is_busy = false;
+                match res {
+                    Ok(auth) => {
+                        this.apply_web_auth_response(auth, phone, true, cx);
+                    }
+                    Err((_, msg)) => {
+                        this.state.set_toast(msg, true);
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
 }
