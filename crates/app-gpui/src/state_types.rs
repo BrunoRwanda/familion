@@ -250,6 +250,7 @@ pub enum SettingsSubpage {
     Profile,
     Family,
     Language,
+    Currency,
     Appearance,
     Notifications,
     Devices,

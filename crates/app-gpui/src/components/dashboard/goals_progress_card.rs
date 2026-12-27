@@ -92,9 +92,9 @@ impl GoalsProgressCard {
         let surface = DashboardSurface::from_theme(theme);
         let pad = if is_mobile { 16.0 } else { 20.0 };
         let bar_colors = [
-            theme.accent_secondary,
-            theme.primary_hover,
-            theme.income_color,
+            surface.emerald,
+            surface.emerald,
+            surface.emerald,
         ];
 
         let mut right = div()
@@ -328,19 +328,33 @@ fn render_goal_row(
                                 .child(item.subtitle.clone()),
                         ),
                 )
-                .child(
+                .child(if pct_clamped >= 100 {
+                    div()
+                        .flex_shrink_0()
+                        .px(px(10.0))
+                        .py(px(4.0))
+                        .rounded(theme.radius_md())
+                        .bg(surface.emerald_tint)
+                        .text_xs()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(surface.emerald)
+                        .child(t(locale, "dashboard.goal_funded"))
+                        .into_any_element()
+                } else {
                     div()
                         .id(format!("{card_id}-goal-alloc-{idx}-{}", item.id))
                         .flex_shrink_0()
-                        .px(px(13.0))
+                        .px(px(12.0))
                         .py(px(5.0))
                         .rounded(theme.radius_md())
-                        .bg(theme.primary)
+                        .bg(surface.tonal_bg)
+                        .border_1()
+                        .border_color(surface.card_border)
                         .cursor_pointer()
                         .text_xs()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(surface.on_purple_ink)
-                        .hover(|s| s.bg(theme.primary_hover))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(theme.text_primary)
+                        .hover(|s| s.bg(surface.tonal_hover_bg))
                         .on_click(cx.listener(move |this, _, window, cx| match &target {
                             GoalTarget::FuturePlan { plan_id, title } => {
                                 this.open_modal(
@@ -370,8 +384,9 @@ fn render_goal_row(
                                 );
                             }
                         }))
-                        .child(alloc_label),
-                ),
+                        .child(alloc_label)
+                        .into_any_element()
+                }),
         )
         // Chunky capsule progress bar + percentage label
         .child(

@@ -142,8 +142,11 @@ pub fn render_rwf_inline(
     currency_color: Hsla,
 ) -> impl IntoElement + use<> {
     let trimmed = amount_text.trim();
-    let (num_part, unit_part) = if let Some(prefix) = trimmed.strip_suffix(" RWF") {
-        (prefix.to_string(), Some("RWF"))
+    let (num_part, unit_part) = if let Some((num, code)) = trimmed.rsplit_once(' ')
+        && code.len() == 3
+        && code.bytes().all(|b| b.is_ascii_uppercase())
+    {
+        (num.to_string(), Some(code.to_string()))
     } else {
         (trimmed.to_string(), None)
     };

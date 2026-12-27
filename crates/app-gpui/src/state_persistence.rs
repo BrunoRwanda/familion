@@ -28,8 +28,12 @@ use crate::state::{
     SESSION_KEY_USER_EMAIL, SESSION_KEY_USER_GENDER, SESSION_KEY_USER_ID, SESSION_KEY_USER_NAME,
     SESSION_KEY_USER_PHONE, SETTINGS_KEY_ANDROID_PUSH_PROMPTED, SETTINGS_KEY_DEVICE_FINGERPRINT,
     SETTINGS_KEY_NOTIFICATION_PREFS, SETTINGS_KEY_RADIUS_PRESET, SETTINGS_KEY_THEME_PREFERENCE,
-    ThemePreferenceMode,
+    SETTINGS_KEY_DISPLAY_CURRENCY, SETTINGS_KEY_CURRENCY_RATE, ThemePreferenceMode,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use rust_decimal::Decimal;
+#[cfg(not(target_arch = "wasm32"))]
+use std::str::FromStr;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::theme::{SemanticTheme, ThemeConfig, ThemeMode};
 #[cfg(not(target_arch = "wasm32"))]
@@ -664,6 +668,11 @@ impl AppState {
         };
         let _ = db.set_config(SETTINGS_KEY_THEME_PREFERENCE, pref_str);
         let _ = db.set_config(SETTINGS_KEY_RADIUS_PRESET, self.radius_preset.slug());
+        let _ = db.set_config(SETTINGS_KEY_DISPLAY_CURRENCY, &self.display_currency);
+        let _ = db.set_config(
+            SETTINGS_KEY_CURRENCY_RATE,
+            &self.currency_rate_from_rwf.to_string(),
+        );
         if let Ok(notif_json) = serde_json::to_string(&self.notification_prefs) {
             let _ = db.set_config(SETTINGS_KEY_NOTIFICATION_PREFS, &notif_json);
         }
@@ -714,6 +723,21 @@ impl AppState {
         }
         if let Ok(Some(prompted)) = db.get_config(SETTINGS_KEY_ANDROID_PUSH_PROMPTED) {
             self.android_push_permission_prompted = prompted.trim().eq_ignore_ascii_case("true");
+        }
+        if let Ok(Some(curr)) = db.get_config(SETTINGS_KEY_DISPLAY_CURRENCY) {
+            let trimmed = curr.trim().to_ascii_uppercase();
+            if !trimmed.is_empty() {
+                self.display_currency = trimmed;
+            }
+        }
+        if let Ok(Some(rate_raw)) = db.get_config(SETTINGS_KEY_CURRENCY_RATE)
+            && let Ok(rate) = Decimal::from_str(rate_raw.trim())
+            && rate > Decimal::ZERO
+        {
+            self.currency_rate_from_rwf = rate;
+        }
+        if self.display_currency == "RWF" {
+            self.currency_rate_from_rwf = Decimal::ONE;
         }
     }
 }

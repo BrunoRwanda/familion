@@ -5,7 +5,7 @@ use gpui_kit::Context;
 use crate::RootView;
 use crate::state::{
     CashFlowSubTab, CommitSubTab, MoneyCashflowFilter, MoneyLoanFilter, MoneyRecurringFilter,
-    MoneyTab,
+    MoneyTab, Screen,
 };
 
 impl RootView {
@@ -59,6 +59,19 @@ impl RootView {
         self.state.money_cashflow_filter = filter;
         self.state.money_filter_menu_open = false;
         cx.notify();
+    }
+
+    pub fn open_money_loans_tab(
+        &mut self,
+        filter: MoneyLoanFilter,
+        cx: &mut Context<Self>,
+    ) {
+        self.state.money_tab = MoneyTab::Commit;
+        self.state.commit_sub_tab = CommitSubTab::Loans;
+        self.state.money_loan_filter = filter;
+        self.state.money_filter_menu_open = false;
+        self.state.selected_recurring_rule_id = None;
+        self.select_screen(Screen::Transactions, cx);
     }
 
     pub fn set_money_loan_filter(&mut self, filter: MoneyLoanFilter, cx: &mut Context<Self>) {

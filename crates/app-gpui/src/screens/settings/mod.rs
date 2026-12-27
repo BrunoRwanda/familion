@@ -2,6 +2,7 @@
 
 mod about_view;
 mod appearance_view;
+mod currency_view;
 mod devices_view;
 mod family_setup_card;
 mod family_view;
@@ -63,6 +64,7 @@ impl SettingsScreen {
                     .into_any_element()
             }
             SettingsSubpage::Language => language_view::render(state, theme, cx).into_any_element(),
+            SettingsSubpage::Currency => currency_view::render(state, theme, cx).into_any_element(),
             SettingsSubpage::Appearance => {
                 appearance_view::render(state, theme, cx).into_any_element()
             }
@@ -136,6 +138,7 @@ fn subpage_title(locale: Locale, subpage: SettingsSubpage) -> String {
         SettingsSubpage::Profile => t(locale, "settings.profile_title"),
         SettingsSubpage::Family => t(locale, "settings.family_title"),
         SettingsSubpage::Language => t(locale, "settings.language_short"),
+        SettingsSubpage::Currency => t(locale, "settings.currency_title"),
         SettingsSubpage::Appearance => t(locale, "settings.appearance_title"),
         SettingsSubpage::Notifications => t(locale, "notifications.title"),
         SettingsSubpage::Devices => t(locale, "settings.devices_title"),

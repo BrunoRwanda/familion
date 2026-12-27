@@ -48,11 +48,6 @@ pub(crate) fn render_welcome_view(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let is_dark = theme.mode == ThemeMode::Dark;
-    let lion_mark = if is_dark {
-        BrandMark::Logo
-    } else {
-        BrandMark::LogoBlack
-    };
     let wordmark = if is_dark {
         BrandMark::TextLogoWhite
     } else {
@@ -87,7 +82,7 @@ pub(crate) fn render_welcome_view(
                 .flex_col()
                 .items_center()
                 .gap(px(10.0))
-                .child(brand_mark(lion_mark, layout.logo_size))
+                .child(brand_mark(BrandMark::Logo, layout.logo_size))
                 .child(brand_wordmark(wordmark, layout.wordmark_width))
                 .child(
                     div()

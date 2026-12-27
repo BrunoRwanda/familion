@@ -27,6 +27,7 @@ pub(in crate::screens) fn render_pending_invites(
     let gender_scope_key = FamilyRelationship::gender_scope_key(&state.user_gender);
 
     Alert::new()
+        .accent_bar(false)
         .icon(AppIcon::FamilyLedger)
         .bg(theme.accent_primary.opacity(0.08))
         .border_color(theme.accent_primary.opacity(0.4))
@@ -178,6 +179,7 @@ pub(in crate::screens) fn render_my_join_requests(
     let locale = state.locale;
 
     Alert::new()
+        .accent_bar(false)
         .icon(AppIcon::SyncPending)
         .bg(theme.bg_surface)
         .border_color(theme.border_subtle)

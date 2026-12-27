@@ -44,6 +44,10 @@ pub(crate) const SESSION_KEY_FAMILY_ID: &str = "session.active_family_id";
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SETTINGS_KEY_THEME_PREFERENCE: &str = "settings.theme_preference";
 #[cfg(not(target_arch = "wasm32"))]
+pub(crate) const SETTINGS_KEY_DISPLAY_CURRENCY: &str = "settings.display_currency";
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const SETTINGS_KEY_CURRENCY_RATE: &str = "settings.currency_rate_from_rwf";
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SETTINGS_KEY_RADIUS_PRESET: &str = "settings.radius_preset";
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SETTINGS_KEY_NOTIFICATION_PREFS: &str = "settings.notification_prefs";
@@ -108,6 +112,10 @@ pub struct AppState {
     pub report_last_export_path: Option<String>,
 
     pub locale: Locale,
+    pub display_currency: String,
+    pub currency_rate_from_rwf: Decimal,
+    pub currency_rate_loading: bool,
+    pub currency_rate_updated_at: Option<String>,
     pub theme_preference: ThemePreferenceMode,
     pub radius_preset: CornerRadiusPreset,
     pub theme_mode: ThemeMode,
@@ -298,6 +306,10 @@ impl Default for AppState {
             report_last_export_path: None,
 
             locale: Locale::Rw,
+            display_currency: "RWF".to_string(),
+            currency_rate_from_rwf: Decimal::ONE,
+            currency_rate_loading: false,
+            currency_rate_updated_at: None,
             theme_preference: ThemePreferenceMode::System,
             radius_preset,
             theme_mode,

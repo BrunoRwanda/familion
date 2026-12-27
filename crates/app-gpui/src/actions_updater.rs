@@ -266,7 +266,7 @@ impl RootView {
                                         release_notes: notes,
                                     };
                                 }
-                                if ota_applied {
+                                if ota_applied && manual {
                                     this.state
                                         .set_toast(t(locale, "updater.ota_applied"), false);
                                 }
@@ -274,8 +274,10 @@ impl RootView {
                                 this.state.updater.status = UpdateStatus::UpToDate {
                                     checked_at: Utc::now(),
                                 };
-                                this.state
-                                    .set_toast(t(locale, "updater.ota_applied"), false);
+                                if manual {
+                                    this.state
+                                        .set_toast(t(locale, "updater.ota_applied"), false);
+                                }
                             } else if manual {
                                 this.state.updater.status = UpdateStatus::UpToDate {
                                     checked_at: Utc::now(),

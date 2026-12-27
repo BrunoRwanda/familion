@@ -133,6 +133,17 @@ pub(super) fn render(
             }),
         ))
         .child(settings_list_row(
+            "settings-row-currency",
+            AppIcon::PersonalWallet,
+            t(loc, "settings.currency_title"),
+            None,
+            Some(state.display_currency.clone()),
+            theme,
+            cx.listener(|this, _, _, cx| {
+                this.open_settings_subpage(SettingsSubpage::Currency, cx);
+            }),
+        ))
+        .child(settings_list_row(
             "settings-row-appearance",
             AppIcon::Moon,
             t(loc, "settings.appearance_title"),

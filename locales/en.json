@@ -380,6 +380,7 @@
     "total_month_income_pct": "Total month Income · {pct}%",
     "future_plans_saving_title": "Savings & Goals",
     "allocate_btn": "Allocate",
+    "goal_funded": "Funded",
     "view_plan_btn": "Open",
     "target_date_short": "Target {date}",
     "members_count_title": "{count} Members",
@@ -979,6 +980,8 @@
   },
   "settings": {
     "title": "Settings",
+    "currency_title": "Currency",
+    "currency_default_hint": "Default currency is RWF. Selecting another currency converts displayed figures using live exchange rates.",
     "subtitle": "Preferences and appearance",
     "theme_mode": "Appearance Mode",
     "color_palette": "Color Palette",

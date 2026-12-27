@@ -11,6 +11,10 @@ use umuryango_core_domain::models::{
 };
 use umuryango_i18n::{Locale, t};
 
+use crate::common::currencies::{
+    format_display_compact, format_display_grouped_only, format_display_money,
+    format_display_signed_grouped,
+};
 use crate::components::dashboard::{
     BalanceHeroData, CategorySpendingItem, FamilyNetworkItem, GoalProgressItem, GoalTarget,
     JoinRequestNetworkItem, LoansOverviewBox, MemberNetworkItem, PendingInviteItem, RecentTxItem,
@@ -184,28 +188,32 @@ impl DashboardSnapshot {
                     .replace("{pct}", &expense_ratio_pct.to_string())
             };
 
+        let curr = state.display_currency.as_str();
+        let rate = state.currency_rate_from_rwf;
+
         let balance_hero = BalanceHeroData {
+            currency_code: state.display_currency.clone(),
             caption_caps: if is_family {
                 t(locale, "dashboard.current_balance_caps")
             } else {
                 t(locale, "dashboard.total_personal_balance_caps")
             },
-            total_balance_text: format_rwf(total_custody),
+            total_balance_text: format_display_money(total_custody, curr, rate),
             footer_summary_text,
             wallets_badge_text,
             progress_title: t(locale, "dashboard.spending_progress_title"),
             progress_pill_text,
             expense_ratio_pct,
             income_label: t(locale, "dashboard.income_label"),
-            income_value_text: format_grouped_i128(period_inflow.round().to_i128().unwrap_or(0)),
+            income_value_text: format_display_grouped_only(period_inflow, curr, rate),
             income_sub_text,
             income_bar_ratio,
             expenses_label: t(locale, "dashboard.expenses_label"),
-            expenses_value_text: format_grouped_i128(period_expense.round().to_i128().unwrap_or(0)),
+            expenses_value_text: format_display_grouped_only(period_expense, curr, rate),
             expenses_sub_text,
             expenses_bar_ratio,
             savings_label: t(locale, "dashboard.savings_label"),
-            savings_value_text: format_signed_grouped(net_savings),
+            savings_value_text: format_display_signed_grouped(net_savings, curr, rate),
             savings_sub_text: t(locale, "dashboard.rate_pct_label")
                 .replace("{pct}", &saved_rate_str),
             savings_bar_ratio,
@@ -288,7 +296,7 @@ impl DashboardSnapshot {
 
         // Spending by category (donut + top 4 expense categories)
         let (total_spent, spending_categories) = build_category_spending(&period_txs, state, theme);
-        let total_spent_compact = format_compact_rwf_precise(total_spent);
+        let total_spent_compact = format_display_compact(total_spent, curr, rate);
 
         // Loans & monthly ratios
         let (payments_box, loans_box) = build_loans_boxes(state, locale);
@@ -541,7 +549,15 @@ fn build_wallet_strip_items(state: &AppState, now: DateTime<Utc>) -> Vec<WalletS
                 name: w.name.clone(),
                 channel_upper,
                 channel_icon,
-                balance_text: format_wallet_card_rwf(w.balance),
+                balance_text: if state.display_currency == "RWF" {
+                    format_wallet_card_rwf(w.balance)
+                } else {
+                    format_display_money(
+                        w.balance,
+                        &state.display_currency,
+                        state.currency_rate_from_rwf,
+                    )
+                },
                 share_pct,
                 recency_label: format_recency_label(locale, last_activity, now),
                 custodian_name,
@@ -672,12 +688,20 @@ fn build_loans_boxes(state: &AppState, locale: Locale) -> (LoansOverviewBox, Loa
     (
         LoansOverviewBox {
             label: t(locale, "dashboard.payments_receivable"),
-            amount_text: format_rwf(lent_sum),
+            amount_text: format_display_money(
+                lent_sum,
+                &state.display_currency,
+                state.currency_rate_from_rwf,
+            ),
             subtitle: lent_sub,
         },
         LoansOverviewBox {
             label: t(locale, "dashboard.loans_payable"),
-            amount_text: format_rwf(borrowed_sum),
+            amount_text: format_display_money(
+                borrowed_sum,
+                &state.display_currency,
+                state.currency_rate_from_rwf,
+            ),
             subtitle: borrowed_sub,
         },
     )

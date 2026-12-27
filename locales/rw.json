@@ -380,6 +380,7 @@
     "total_month_income_pct": "Ayinjiye mu kwezi · {pct}%",
     "future_plans_saving_title": "Ubwizigame n'Intego",
     "allocate_btn": "Shiraho",
+    "goal_funded": "Byuzuye",
     "view_plan_btn": "Fungura",
     "target_date_short": "Intego {date}",
     "members_count_title": "Abanyamuryango {count}",
@@ -979,6 +980,8 @@
   },
   "settings": {
     "title": "Igenamiterere",
+    "currency_title": "Ifaranga",
+    "currency_default_hint": "Ifaranga fatizo ni RWF. Guhitamo irindi faranga bihindura imibare hakoreshejwe igipimo cy'ivunjisha cy'ako kanya.",
     "subtitle": "Ibyo uhitamo n'isura ya porogaramu",
     "theme_mode": "Umucyo n'Umwijima (Appearance Mode)",
     "color_palette": "Amabara ya Porogaramu",

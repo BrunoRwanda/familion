@@ -10,6 +10,7 @@ use crate::theme::SemanticTheme;
 /// Immutable view-model for [`BalanceHeroCard`].
 #[derive(Debug, Clone)]
 pub struct BalanceHeroData {
+    pub currency_code: String,
     pub caption_caps: String,
     pub total_balance_text: String,
     pub footer_summary_text: String,
@@ -127,6 +128,7 @@ impl BalanceHeroCard {
                 Some(ElementId::Name(format!("{id_prefix}-income-tile").into())),
                 &data.income_label,
                 &data.income_value_text,
+                &data.currency_code,
                 data.income_bar_ratio,
                 AppIcon::Add,
                 surface.emerald,
@@ -141,6 +143,7 @@ impl BalanceHeroCard {
                 Some(ElementId::Name(format!("{id_prefix}-expense-tile").into())),
                 &data.expenses_label,
                 &data.expenses_value_text,
+                &data.currency_code,
                 data.expenses_bar_ratio,
                 AppIcon::Minus,
                 surface.coral,
@@ -155,6 +158,7 @@ impl BalanceHeroCard {
                 Some(ElementId::Name(format!("{id_prefix}-savings-tile").into())),
                 &data.savings_label,
                 &data.savings_value_text,
+                &data.currency_code,
                 data.savings_bar_ratio,
                 if data.savings_is_positive {
                     AppIcon::Success
@@ -183,6 +187,7 @@ impl BalanceHeroCard {
             tiles = tiles.child(render_handover_action_tile(
                 ElementId::Name(format!("{id_prefix}-handover-tile").into()),
                 label,
+                &data.currency_code,
                 is_mobile,
                 theme,
                 &surface,
@@ -276,6 +281,7 @@ fn render_harmonized_stat_tile(
     tile_id: Option<ElementId>,
     label: &str,
     value: &str,
+    currency_code: &str,
     bar_ratio: f32,
     badge_icon: AppIcon,
     accent_fg: Hsla,
@@ -327,7 +333,7 @@ fn render_harmonized_stat_tile(
         .items_baseline()
         .gap(px(4.0))
         .child(render_rwf_inline(
-            &format!("{value} RWF"),
+            &format!("{value} {currency_code}"),
             if is_mobile { 14.5 } else { 17.0 },
             FontWeight::BOLD,
             theme.text_primary,
@@ -374,6 +380,7 @@ fn render_harmonized_stat_tile(
 fn render_handover_action_tile(
     tile_id: ElementId,
     label: &str,
+    currency_code: &str,
     is_mobile: bool,
     theme: &SemanticTheme,
     surface: &DashboardSurface,
@@ -441,7 +448,7 @@ fn render_handover_action_tile(
                         .text_xs()
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(surface.on_gold_muted)
-                        .child("RWF"),
+                        .child(currency_code.to_string()),
                 )
                 .child(
                     svg()

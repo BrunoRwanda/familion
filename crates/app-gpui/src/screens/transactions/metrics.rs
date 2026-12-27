@@ -139,6 +139,7 @@ impl MoneyPageSnapshot {
         };
 
         let balance_hero = BalanceHeroData {
+            currency_code: state.display_currency.clone(),
             caption_caps: dash.balance_hero.caption_caps.clone(),
             total_balance_text: format_rwf(dash.total_custody),
             footer_summary_text: dash.balance_hero.footer_summary_text.clone(),

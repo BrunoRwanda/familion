@@ -2,12 +2,12 @@ use gpui_kit::{
     Context, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
 };
-use umuryango_i18n::Locale;
+use umuryango_i18n::{Locale, t};
 
 use super::surface::{DashboardSurface, render_icon_well, render_rwf_inline};
 use crate::RootView;
-use crate::components::icon::{AppIcon, IconSize};
-use crate::state::Screen;
+use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
+use crate::state::MoneyLoanFilter;
 use crate::theme::SemanticTheme;
 
 /// Single summary box (`Payments` or `Loans`) inside [`LoansPlansOverviewCard`].
@@ -30,7 +30,7 @@ impl LoansPlansOverviewCard {
         loans_box: &LoansOverviewBox,
         _expense_ratio_pct: i32,
         _income_ratio_pct: i32,
-        _locale: Locale,
+        locale: Locale,
         is_mobile: bool,
         theme: &SemanticTheme,
         cx: &Context<RootView>,
@@ -49,23 +49,56 @@ impl LoansPlansOverviewCard {
             .border_color(surface.card_border)
             .flex()
             .flex_col()
-            .justify_between()
+            .justify_start()
             .gap(px(14.0))
             // Header
             .child(
                 div()
                     .w_full()
-                    .truncate()
-                    .text_sm()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(theme.text_primary)
-                    .child(title.to_string()),
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(8.0))
+                    .child(
+                        div()
+                            .min_w_0()
+                            .flex_1()
+                            .truncate()
+                            .text_sm()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(theme.text_primary)
+                            .child(title.to_string()),
+                    )
+                    .child(
+                        div()
+                            .id(format!("{id}-view-all"))
+                            .flex_shrink_0()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(4.0))
+                            .cursor_pointer()
+                            .text_xs()
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(theme.text_muted)
+                            .hover(|s| s.text_color(theme.text_primary))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.open_money_loans_tab(MoneyLoanFilter::All, cx);
+                            }))
+                            .child(t(locale, "dashboard.view_all"))
+                            .child(app_icon(
+                                AppIcon::ArrowRight,
+                                IconSize::Xs,
+                                IconTone::Muted,
+                                theme,
+                            )),
+                    ),
             )
-            // Two soft tonal tiles (Payments | Loans) with semantic Emerald / Coral accents
+            // Two compact tonal tiles (Payments | Loans) with semantic Emerald / Coral accents
             .child(
                 div()
                     .w_full()
-                    .flex_1()
                     .grid()
                     .grid_cols(2)
                     .gap(px(12.0))
@@ -75,6 +108,7 @@ impl LoansPlansOverviewCard {
                         AppIcon::Income,
                         surface.emerald_tint,
                         surface.emerald,
+                        MoneyLoanFilter::Lent,
                         &surface,
                         theme,
                         cx,
@@ -85,6 +119,7 @@ impl LoansPlansOverviewCard {
                         AppIcon::Loans,
                         surface.coral_tint,
                         surface.coral,
+                        MoneyLoanFilter::Borrowed,
                         &surface,
                         theme,
                         cx,
@@ -100,6 +135,7 @@ fn render_summary_box(
     icon: AppIcon,
     badge_bg: Hsla,
     badge_fg: Hsla,
+    loan_filter: MoneyLoanFilter,
     surface: &DashboardSurface,
     theme: &SemanticTheme,
     cx: &Context<RootView>,
@@ -109,17 +145,16 @@ fn render_summary_box(
     div()
         .id(id)
         .min_w_0()
-        .p(px(14.0))
+        .p(px(16.0))
         .rounded(theme.radius_lg())
         .bg(surface.tonal_bg)
         .flex()
         .flex_col()
-        .justify_between()
-        .gap(px(10.0))
+        .gap(px(8.0))
         .cursor_pointer()
         .hover(move |s| s.bg(hover_bg))
-        .on_click(cx.listener(|this, _, _, cx| {
-            this.select_screen(Screen::Loans, cx);
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.open_money_loans_tab(loan_filter, cx);
         }))
         .child(
             div()
