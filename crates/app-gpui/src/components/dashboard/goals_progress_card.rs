@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use super::surface::{DashboardSurface, render_capsule_bar, render_icon_well};
 use crate::RootView;
-use crate::common::{Button, ButtonSize};
+use crate::common::{Button, ButtonSize, ButtonVariant};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::state::{ActiveModal, MoneyTab, Screen};
 use crate::theme::SemanticTheme;
@@ -97,6 +97,62 @@ impl GoalsProgressCard {
             theme.income_color,
         ];
 
+        let mut right = div()
+            .flex_shrink_0()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(10.0));
+        let mut has_right = false;
+
+        if matches!(header_action, GoalsHeaderAction::AddPlan) {
+            has_right = true;
+            right = right.child(
+                Button::new(format!("{id}-header-add"))
+                    .variant(ButtonVariant::Outline)
+                    .size(ButtonSize::Xs)
+                    .icon_start(AppIcon::Add)
+                    .label(t(locale, "money_page.add_short_btn"))
+                    .theme(theme)
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.open_modal(ActiveModal::AddPlan, window, cx);
+                    })),
+            );
+        }
+
+        if !matches!(footer_action, GoalsFooterAction::None) {
+            has_right = true;
+            right = right.child(
+                div()
+                    .id(format!("{id}-view-all"))
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(4.0))
+                    .cursor_pointer()
+                    .text_xs()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(theme.text_muted)
+                    .hover(|s| s.text_color(theme.text_primary))
+                    .on_click(cx.listener(move |this, _, _, cx| match footer_action {
+                        GoalsFooterAction::ProjectsScreen => {
+                            this.select_screen(Screen::Projects, cx);
+                        }
+                        GoalsFooterAction::SwitchToSavingsTab => {
+                            this.set_money_tab(MoneyTab::Savings, cx);
+                        }
+                        GoalsFooterAction::None => {}
+                    }))
+                    .child(t(locale, "dashboard.view_all"))
+                    .child(app_icon(
+                        AppIcon::ArrowRight,
+                        IconSize::Xs,
+                        IconTone::Muted,
+                        theme,
+                    )),
+            );
+        }
+
         let mut header = div()
             .w_full()
             .flex()
@@ -115,17 +171,8 @@ impl GoalsProgressCard {
                     .child(t(locale, "dashboard.future_plans_saving_title")),
             );
 
-        if matches!(header_action, GoalsHeaderAction::AddPlan) {
-            header = header.child(
-                Button::new(format!("{id}-header-add"))
-                    .size(ButtonSize::Xs)
-                    .icon_start(AppIcon::Add)
-                    .label(t(locale, "money_page.add_short_btn"))
-                    .theme(theme)
-                    .on_click(cx.listener(|this, _, window, cx| {
-                        this.open_modal(ActiveModal::AddPlan, window, cx);
-                    })),
-            );
+        if has_right {
+            header = header.child(right);
         }
 
         let mut root = div()
@@ -133,7 +180,7 @@ impl GoalsProgressCard {
             .w_full()
             .h_full()
             .p(px(pad))
-            .rounded(theme.radius_xl())
+            .rounded(theme.radius_2xl())
             .bg(surface.card_bg)
             .border_1()
             .border_color(surface.card_border)
@@ -156,11 +203,8 @@ impl GoalsProgressCard {
                 div()
                     .w_full()
                     .flex_1()
-                    .p(px(20.0))
-                    .rounded(theme.radius_lg())
-                    .bg(surface.well_bg)
-                    .border_1()
-                    .border_color(surface.well_border)
+                    .py(px(18.0))
+                    .px(px(12.0))
                     .flex()
                     .flex_col()
                     .items_center()
@@ -168,11 +212,11 @@ impl GoalsProgressCard {
                     .gap(px(10.0))
                     .child(render_icon_well(
                         AppIcon::FuturePlans,
-                        IconSize::Md,
-                        surface.gold_card_bg,
-                        surface.on_gold_ink,
-                        40.0,
-                        12.0,
+                        IconSize::Sm,
+                        surface.tonal_bg,
+                        theme.text_muted,
+                        34.0,
+                        10.0,
                     ))
                     .child(
                         div()
@@ -183,6 +227,7 @@ impl GoalsProgressCard {
                     )
                     .child(
                         Button::new(format!("{id}-add-goal"))
+                            .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Xs)
                             .icon_start(AppIcon::Add)
                             .label(btn_label)
@@ -197,49 +242,23 @@ impl GoalsProgressCard {
                     ),
             );
         } else {
-            root = root.child(div().w_full().flex().flex_col().gap(px(10.0)).children(
+            let total = items.len();
+            root = root.child(div().w_full().flex().flex_col().children(
                 items.iter().enumerate().map(|(idx, item)| {
                     let color = bar_colors[idx % bar_colors.len()];
-                    render_goal_row(id, idx, item, color, locale, &surface, theme, cx)
+                    render_goal_row(
+                        id,
+                        idx,
+                        idx + 1 < total,
+                        item,
+                        color,
+                        locale,
+                        &surface,
+                        theme,
+                        cx,
+                    )
                 }),
             ));
-        }
-
-        if !matches!(footer_action, GoalsFooterAction::None) {
-            root = root.child(
-                div()
-                    .id(format!("{id}-view-all"))
-                    .w_full()
-                    .pt(px(8.0))
-                    .border_t_1()
-                    .border_color(surface.card_border)
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .justify_center()
-                    .gap(px(6.0))
-                    .cursor_pointer()
-                    .text_xs()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(theme.text_primary)
-                    .hover(|s| s.text_color(theme.accent_secondary))
-                    .on_click(cx.listener(move |this, _, _, cx| match footer_action {
-                        GoalsFooterAction::ProjectsScreen => {
-                            this.select_screen(Screen::Projects, cx);
-                        }
-                        GoalsFooterAction::SwitchToSavingsTab => {
-                            this.set_money_tab(MoneyTab::Savings, cx);
-                        }
-                        GoalsFooterAction::None => {}
-                    }))
-                    .child(t(locale, "dashboard.view_all"))
-                    .child(app_icon(
-                        AppIcon::ArrowRight,
-                        IconSize::Xs,
-                        IconTone::Muted,
-                        theme,
-                    )),
-            );
         }
 
         root
@@ -250,6 +269,7 @@ impl GoalsProgressCard {
 fn render_goal_row(
     card_id: &'static str,
     idx: usize,
+    has_bottom_divider: bool,
     item: &GoalProgressItem,
     bar_color: Hsla,
     locale: Locale,
@@ -262,16 +282,18 @@ fn render_goal_row(
     let pct_clamped = item.pct.clamp(0, 100);
     let ratio = (pct_clamped as f32) / 100.0;
 
-    div()
+    let mut row = div()
         .w_full()
-        .p(px(12.0))
-        .rounded(theme.radius_lg())
-        .bg(surface.tile_bg)
-        .border_1()
-        .border_color(surface.tile_border)
+        .py(px(10.0))
         .flex()
         .flex_col()
-        .gap(px(8.0))
+        .gap(px(8.0));
+
+    if has_bottom_divider {
+        row = row.border_b_1().border_color(surface.divider);
+    }
+
+    row
         // Title + subtitle on left, Royal Purple Allocate pill button on right
         .child(
             div()
@@ -301,7 +323,7 @@ fn render_goal_row(
                             div()
                                 .w_full()
                                 .truncate()
-                                .text_size(px(11.0))
+                                .text_xs()
                                 .text_color(theme.text_muted)
                                 .child(item.subtitle.clone()),
                         ),
@@ -369,7 +391,7 @@ fn render_goal_row(
                     Some(
                         div()
                             .flex_shrink_0()
-                            .text_size(px(11.0))
+                            .text_xs()
                             .font_weight(FontWeight::BOLD)
                             .text_color(bar_color)
                             .child(format!("{pct_clamped}%")),

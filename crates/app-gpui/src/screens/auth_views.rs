@@ -12,15 +12,92 @@ use super::auth::AuthResponsiveLayout;
 use super::auth_inputs::AuthInputs;
 use crate::RootView;
 use crate::assets::AppAssets;
-use crate::common::{FloatingInput, InputState, PhoneInput, Separator, Spinner, text_mask_toggle};
+use crate::common::{
+    DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger,
+    FloatingInput, InputState, PhoneInput, PopoverAlign, PopoverSide, Separator, Spinner,
+    text_mask_toggle,
+};
 use crate::components::icon::{
-    AppIcon, BrandMark, IconSize, IconTone, app_icon, brand_mark, brand_wordmark,
+    AppIcon, BrandMark, IconSize, IconTone, app_icon, brand_mark, brand_wordmark, locale_flag,
 };
 use crate::state::AppState;
-use crate::theme::{SemanticTheme, ThemeMode};
+use crate::theme::{SemanticTheme, ThemeMode, hex_to_hsla};
 
 pub(crate) const CONTROL_HEIGHT_PX: f32 = 48.0;
 pub(crate) const CONTROL_RADIUS_PX: f32 = 12.0;
+
+struct CountryPreset {
+    code: &'static str,
+    name: &'static str,
+    placeholder: &'static str,
+    min_digits: usize,
+}
+
+const COUNTRY_PRESETS: [CountryPreset; 8] = [
+    CountryPreset {
+        code: "+250",
+        name: "Rwanda (+250)",
+        placeholder: "788 000 000",
+        min_digits: 9,
+    },
+    CountryPreset {
+        code: "+254",
+        name: "Kenya (+254)",
+        placeholder: "712 000 000",
+        min_digits: 9,
+    },
+    CountryPreset {
+        code: "+256",
+        name: "Uganda (+256)",
+        placeholder: "772 000 000",
+        min_digits: 9,
+    },
+    CountryPreset {
+        code: "+1",
+        name: "US / Canada (+1)",
+        placeholder: "202 555 0100",
+        min_digits: 10,
+    },
+    CountryPreset {
+        code: "+44",
+        name: "UK (+44)",
+        placeholder: "7700 900077",
+        min_digits: 9,
+    },
+    CountryPreset {
+        code: "+32",
+        name: "Belgium (+32)",
+        placeholder: "470 00 00 00",
+        min_digits: 8,
+    },
+    CountryPreset {
+        code: "+33",
+        name: "France (+33)",
+        placeholder: "6 12 34 56 78",
+        min_digits: 9,
+    },
+    CountryPreset {
+        code: "+49",
+        name: "Germany (+49)",
+        placeholder: "151 12345678",
+        min_digits: 8,
+    },
+];
+
+fn is_phone_ready(country_code: &str, raw_phone: &str) -> bool {
+    let digits: String = raw_phone.chars().filter(char::is_ascii_digit).collect();
+    let trimmed = if country_code == "+250" {
+        digits.trim_start_matches('0')
+    } else {
+        digits.as_str()
+    };
+    let min_len = COUNTRY_PRESETS
+        .iter()
+        .find(|p| p.code == country_code)
+        .map(|p| p.min_digits)
+        .unwrap_or(7);
+    trimmed.len() >= min_len
+}
 
 pub(crate) fn render_welcome_view(
     state: &AppState,
@@ -31,6 +108,11 @@ pub(crate) fn render_welcome_view(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let is_dark = theme.mode == ThemeMode::Dark;
+    let lion_mark = if is_dark {
+        BrandMark::Logo
+    } else {
+        BrandMark::LogoBlack
+    };
     let wordmark = if is_dark {
         BrandMark::TextLogoWhite
     } else {
@@ -38,7 +120,13 @@ pub(crate) fn render_welcome_view(
     };
     let google_label = umuryango_i18n::t(state.locale, "auth.continue_with_google");
     let continue_label = umuryango_i18n::t(state.locale, "auth.continue_btn");
+    let tagline = umuryango_i18n::t(state.locale, "auth.welcome_tagline");
+    let otp_helper = umuryango_i18n::t(state.locale, "auth.welcome_otp_helper");
     let divider_color = divider_stroke(theme);
+    let phone_ready = is_phone_ready(&state.auth_phone_country_code, &state.auth_phone);
+    let has_phone_error = state.auth_phone_error.is_some();
+
+    let country_prefix = render_welcome_country_picker(state, inputs, theme, cx);
 
     div()
         .id("auth-welcome-view")
@@ -48,15 +136,22 @@ pub(crate) fn render_welcome_view(
         .flex_col()
         .items_center()
         .gap(px(layout.section_gap))
-        // Brand emblem + FAMILION wordmark
+        // Brand emblem + FAMILION wordmark + concise tagline
         .child(
             div()
                 .flex()
                 .flex_col()
                 .items_center()
-                .gap(px(14.0))
-                .child(brand_mark(BrandMark::Logo, layout.logo_size))
-                .child(brand_wordmark(wordmark, layout.wordmark_width)),
+                .gap(px(10.0))
+                .child(brand_mark(lion_mark, layout.logo_size))
+                .child(brand_wordmark(wordmark, layout.wordmark_width))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_center()
+                        .text_color(theme.text_muted)
+                        .child(tagline),
+                ),
         )
         // Action stack
         .child(
@@ -100,18 +195,147 @@ pub(crate) fn render_welcome_view(
                         ),
                 )
                 .child(
-                    PhoneInput::new("auth-welcome-phone", &inputs.phone)
-                        .disabled(state.is_busy)
-                        .theme(theme),
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap(px(6.0))
+                        .child(
+                            PhoneInput::new("auth-welcome-phone", &inputs.phone)
+                                .country_code(state.auth_phone_country_code.clone())
+                                .country_prefix(country_prefix)
+                                .disabled(state.is_busy)
+                                .invalid(has_phone_error)
+                                .theme(theme),
+                        )
+                        .children(state.auth_phone_error.as_ref().map(|err| {
+                            div()
+                                .px(px(4.0))
+                                .text_xs()
+                                .text_color(if is_dark {
+                                    hex_to_hsla("#F87171")
+                                } else {
+                                    theme.expense_color
+                                })
+                                .child(err.clone())
+                        })),
                 )
-                .child(render_primary_cta(
+                .child(render_smart_gold_cta(
                     "auth-welcome-continue-btn",
                     continue_label,
+                    phone_ready,
                     state.is_busy,
                     theme,
                     cx.listener(|this, _, _, cx| this.handle_welcome_continue(cx)),
-                )),
+                ))
+                .child(
+                    div()
+                        .w_full()
+                        .text_center()
+                        .text_size(px(11.5))
+                        .text_color(theme.text_muted)
+                        .child(otp_helper),
+                ),
         )
+}
+
+fn render_welcome_country_picker(
+    state: &AppState,
+    inputs: &AuthInputs,
+    theme: &SemanticTheme,
+    cx: &Context<RootView>,
+) -> impl IntoElement {
+    let is_dark = theme.mode == ThemeMode::Dark;
+    let divider_color = divider_stroke(theme);
+    let hover_bg = if is_dark {
+        gpui_kit::white().opacity(0.06)
+    } else {
+        theme.bg_elevated.opacity(0.55)
+    };
+    let active_code = state.auth_phone_country_code.clone();
+    let phone_entity = inputs.phone.clone();
+
+    let trigger = DropdownMenuTrigger::new("auth-phone-country-trigger").child(
+        div()
+            .h(px(CONTROL_HEIGHT_PX))
+            .px(px(12.0))
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(6.0))
+            .border_r_1()
+            .border_color(divider_color)
+            .cursor_pointer()
+            .hover(move |s| s.bg(hover_bg))
+            .children((active_code == "+250").then(|| {
+                div()
+                    .size(px(20.0))
+                    .rounded_full()
+                    .overflow_hidden()
+                    .flex_shrink_0()
+                    .child(locale_flag(Locale::Rw, 20.0))
+            }))
+            .child(
+                div()
+                    .text_sm()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(theme.text_primary)
+                    .child(active_code.clone()),
+            )
+            .child(app_icon(
+                AppIcon::ChevronDown,
+                IconSize::Xs,
+                IconTone::Muted,
+                theme,
+            )),
+    );
+
+    let mut group = DropdownMenuGroup::new();
+    for preset in COUNTRY_PRESETS {
+        let is_selected = preset.code == active_code;
+        let code = preset.code;
+        let ph = preset.placeholder;
+        let phone_ent = phone_entity.clone();
+        let mut item = DropdownMenuItem::new(
+            format!("auth-country-{}", code.trim_start_matches('+')),
+            preset.name,
+        )
+        .uppercase(false)
+        .theme(theme)
+        .on_click(cx.listener(move |this, _, window, cx| {
+            this.state.auth_phone_country_code = code.to_string();
+            this.state.auth_phone_country_open = false;
+            this.state.auth_phone_error = None;
+            phone_ent.update(cx, |inp, cx| inp.set_placeholder(ph, window, cx));
+            cx.notify();
+        }));
+        if is_selected {
+            item = item.child(div().ml_auto().child(app_icon(
+                AppIcon::Check,
+                IconSize::Xs,
+                IconTone::AccentPrimary,
+                theme,
+            )));
+        }
+        group = group.child(item);
+    }
+
+    let content = DropdownMenuContent::new()
+        .side(PopoverSide::Bottom)
+        .align(PopoverAlign::Start)
+        .side_offset(6.0)
+        .w(px(210.0))
+        .theme(theme)
+        .child(group);
+
+    DropdownMenu::new("auth-phone-country-dropdown")
+        .open(state.auth_phone_country_open)
+        .on_open_change(cx.listener(|this, open: &bool, _, cx| {
+            this.state.auth_phone_country_open = *open;
+            cx.notify();
+        }))
+        .trigger(trigger)
+        .content(content)
 }
 
 pub(crate) fn render_login_view(
@@ -246,15 +470,26 @@ fn render_google_button(
     btn.child(label)
 }
 
-pub(crate) fn render_primary_cta(
+fn render_smart_gold_cta(
     id: &'static str,
     label: String,
+    enabled: bool,
     loading: bool,
     theme: &SemanticTheme,
     on_click: impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut gpui_kit::App) + 'static,
 ) -> impl IntoElement {
-    let hover_bg = theme.primary_hover;
-    let active_bg = theme.primary_pressed;
+    let gold = hex_to_hsla("#FFC700");
+    let gold_hover = hex_to_hsla("#D1A00A");
+    let dark_ink = hex_to_hsla("#09090B");
+    let is_dark = theme.mode == ThemeMode::Dark;
+
+    let (bg, fg) = if enabled || loading {
+        (gold, dark_ink)
+    } else if is_dark {
+        (gold.opacity(0.22), gpui_kit::white().opacity(0.45))
+    } else {
+        (gold.opacity(0.32), dark_ink.opacity(0.45))
+    };
 
     let mut btn = div()
         .id(id)
@@ -262,7 +497,7 @@ pub(crate) fn render_primary_cta(
         .h(px(CONTROL_HEIGHT_PX))
         .px(px(16.0))
         .rounded(px(CONTROL_RADIUS_PX))
-        .bg(theme.primary)
+        .bg(bg)
         .flex()
         .flex_row()
         .items_center()
@@ -270,21 +505,59 @@ pub(crate) fn render_primary_cta(
         .gap(px(8.0))
         .font_family(theme.font_family)
         .text_sm()
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(gpui_kit::white());
+        .font_weight(FontWeight::BOLD)
+        .text_color(fg);
 
     if loading {
-        btn = btn.opacity(0.75).child(
-            Spinner::new()
-                .size(IconSize::Sm)
-                .tone(IconTone::OnPrimaryButton)
-                .theme(theme),
-        );
+        btn = btn
+            .opacity(0.82)
+            .child(Spinner::new().size(IconSize::Sm).color(dark_ink));
+    } else if enabled {
+        btn = btn
+            .cursor_pointer()
+            .hover(move |s| s.bg(gold_hover))
+            .on_click(on_click);
+    }
+
+    btn.child(label)
+}
+
+pub(crate) fn render_primary_cta(
+    id: &'static str,
+    label: String,
+    loading: bool,
+    theme: &SemanticTheme,
+    on_click: impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut gpui_kit::App) + 'static,
+) -> impl IntoElement {
+    let gold = hex_to_hsla("#FFC700");
+    let gold_hover = hex_to_hsla("#D1A00A");
+    let dark_ink = hex_to_hsla("#09090B");
+
+    let mut btn = div()
+        .id(id)
+        .w_full()
+        .h(px(CONTROL_HEIGHT_PX))
+        .px(px(16.0))
+        .rounded(px(CONTROL_RADIUS_PX))
+        .bg(gold)
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_center()
+        .gap(px(8.0))
+        .font_family(theme.font_family)
+        .text_sm()
+        .font_weight(FontWeight::BOLD)
+        .text_color(dark_ink);
+
+    if loading {
+        btn = btn
+            .opacity(0.75)
+            .child(Spinner::new().size(IconSize::Sm).color(dark_ink));
     } else {
         btn = btn
             .cursor_pointer()
-            .hover(move |s| s.bg(hover_bg))
-            .active(move |s| s.bg(active_bg))
+            .hover(move |s| s.bg(gold_hover))
             .on_click(on_click);
     }
 

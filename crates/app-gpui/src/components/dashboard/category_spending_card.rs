@@ -89,7 +89,7 @@ impl CategorySpendingCard {
             .w_full()
             .h_full()
             .p(px(pad))
-            .rounded(theme.radius_xl())
+            .rounded(theme.radius_2xl())
             .bg(surface.card_bg)
             .border_1()
             .border_color(surface.card_border)
@@ -122,27 +122,23 @@ impl CategorySpendingCard {
                             .px(px(8.0))
                             .py(px(3.0))
                             .rounded(theme.radius_sm())
-                            .bg(surface.well_bg)
-                            .text_size(px(10.5))
+                            .bg(surface.tonal_bg)
+                            .text_xs()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text_muted)
                             .child(header_right.to_string()),
                     ),
             )
-            // Donut + Breakdown Bars inside subtle recessed panel
+            // Donut + Breakdown Bars sitting cleanly inside the outer card
             .child(
                 div()
                     .w_full()
                     .flex_1()
-                    .p(px(14.0))
-                    .rounded(theme.radius_lg())
-                    .bg(surface.well_bg)
-                    .border_1()
-                    .border_color(surface.well_border)
+                    .py(px(6.0))
                     .flex()
                     .flex_row()
                     .items_center()
-                    .gap(px(16.0))
+                    .gap(px(18.0))
                     // Donut with centered TOTAL/SPENT overlay
                     .child(
                         div()
@@ -164,7 +160,7 @@ impl CategorySpendingCard {
                                     .gap(px(1.0))
                                     .child(
                                         div()
-                                            .text_size(px(9.0))
+                                            .text_xs()
                                             .font_weight(FontWeight::BOLD)
                                             .text_color(theme.text_muted)
                                             .child(center_caption.to_string()),
@@ -190,8 +186,8 @@ impl CategorySpendingCard {
                             .child(render_icon_well(
                                 AppIcon::Reports,
                                 IconSize::Sm,
-                                surface.purple_card_bg,
-                                surface.on_purple_ink,
+                                surface.tonal_bg,
+                                theme.text_muted,
                                 32.0,
                                 10.0,
                             ))
@@ -255,7 +251,7 @@ impl CategorySpendingCard {
                                             .child(
                                                 div()
                                                     .flex_shrink_0()
-                                                    .text_size(px(11.0))
+                                                    .text_xs()
                                                     .font_weight(FontWeight::SEMIBOLD)
                                                     .text_color(theme.text_muted)
                                                     .child(format!(

@@ -115,7 +115,6 @@ impl Navbar {
         }
 
         let loc = state.locale;
-        let title = Self::workspace_title(state);
         let unread_count = state.unread_notifications_count;
 
         div()
@@ -133,13 +132,13 @@ impl Navbar {
             .border_b_1()
             .border_color(theme.border_subtle)
             .font_family(theme.font_family)
-            // Left cluster: sidebar toggle + vertical divider + active workspace title
+            // Left cluster: sidebar toggle + vertical divider + unified workspace switcher
             .child(
                 div()
                     .flex()
                     .flex_row()
                     .items_center()
-                    .gap(px(12.0))
+                    .gap(px(10.0))
                     .min_w_0()
                     .flex_1()
                     .child(
@@ -150,26 +149,17 @@ impl Navbar {
                             })),
                     )
                     .child(Separator::vertical().theme(theme).h(px(16.0)))
-                    .child(
-                        div()
-                            .min_w_0()
-                            .text_base()
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(theme.text_primary)
-                            .truncate()
-                            .child(title),
-                    ),
+                    .child(render_desktop_workspace_dropdown(state, theme, cx)),
             )
-            // Right cluster: search trigger + Families workspace switcher + notifications bell
+            // Right cluster: search trigger + notifications bell
             .child(
                 div()
                     .flex()
                     .flex_row()
                     .items_center()
-                    .gap(px(12.0))
+                    .gap(px(10.0))
                     .flex_shrink_0()
                     .child(render_search_trigger(loc, theme, cx))
-                    .child(render_families_dropdown(state, theme, cx))
                     .child(render_notifications_bell(
                         unread_count,
                         state.current_screen == Screen::Notifications,
@@ -565,12 +555,12 @@ fn render_mobile_scope_dropdown(
         .content(content)
 }
 
-fn render_families_dropdown(
+fn render_desktop_workspace_dropdown(
     state: &AppState,
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
-    let loc = state.locale;
+    let title = Navbar::workspace_title(state);
 
     let trigger = DropdownMenuTrigger::new("navbar-families-trigger").child(
         div()
@@ -581,24 +571,22 @@ fn render_families_dropdown(
             .flex_row()
             .items_center()
             .gap(px(8.0))
+            .min_w_0()
+            .cursor_pointer()
             .hover(|s| s.bg(theme.bg_surface))
-            .child(app_icon(
-                AppIcon::Members,
-                IconSize::Md,
-                IconTone::Default,
-                theme,
-            ))
             .child(
                 div()
-                    .text_sm()
-                    .font_weight(FontWeight::MEDIUM)
+                    .min_w_0()
+                    .truncate()
+                    .text_base()
+                    .font_weight(FontWeight::BOLD)
                     .text_color(theme.text_primary)
-                    .child(t(loc, "nav.families_switcher")),
+                    .child(title),
             )
             .child(chevrons_up_down(theme)),
     );
 
-    let content = build_workspace_menu_content(state, PopoverAlign::End, false, theme, cx);
+    let content = build_workspace_menu_content(state, PopoverAlign::Start, false, theme, cx);
 
     DropdownMenu::new("navbar-families-dropdown")
         .open(state.families_menu_open)

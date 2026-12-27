@@ -170,8 +170,12 @@ impl DashboardSnapshot {
             .filter(|w| w.is_active)
             .count()
             .max(state.wallets.len());
-        let wallets_badge_text = t(locale, "dashboard.wallets_active_badge")
-            .replace("{count}", &active_wallet_count.to_string());
+        let wallets_badge_text = if active_wallet_count == 1 {
+            t(locale, "dashboard.wallets_active_single_badge")
+        } else {
+            t(locale, "dashboard.wallets_active_badge")
+                .replace("{count}", &active_wallet_count.to_string())
+        };
         let progress_pill_text =
             if period_inflow <= Decimal::ZERO && period_expense <= Decimal::ZERO {
                 t(locale, "dashboard.spending_progress_empty_pill")
@@ -348,8 +352,11 @@ fn format_delta_or_entries(
         let sign = if delta_tenths >= 0.0 { "+" } else { "" };
         format!("{currency} · {sign}{delta_tenths:.1}%")
     } else {
-        let count_str = t(locale, "dashboard.entries_count_label")
-            .replace("{count}", &entries_count.to_string());
+        let count_str = if entries_count == 1 {
+            t(locale, "dashboard.entries_single_label")
+        } else {
+            t(locale, "dashboard.entries_count_label").replace("{count}", &entries_count.to_string())
+        };
         format!("{currency} · {count_str}")
     }
 }

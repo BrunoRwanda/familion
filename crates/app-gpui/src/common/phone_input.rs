@@ -6,17 +6,18 @@
 
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::{
-    App, Context, ElementId, Entity, Focusable as _, FontWeight, Hsla, InteractiveElement,
-    IntoElement, ParentElement, Pixels, RenderOnce, SharedString, StyleRefinement, Styled, Window,
-    div, px,
+    AnyElement, App, Context, ElementId, Entity, Focusable as _, FontWeight, Hsla,
+    InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, SharedString,
+    StyleRefinement, Styled, Window, div, px,
 };
 use umuryango_i18n::Locale;
 
 use crate::common::field::Field;
 use crate::common::input::{Input, InputContentType, InputState};
 use crate::common::label::Label;
-use crate::components::icon::locale_flag;
-use crate::theme::{SemanticTheme, ThemeMode};
+use crate::common::utils::StyleComposeExt as _;
+use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon, locale_flag};
+use crate::theme::{SemanticTheme, ThemeMode, hex_to_hsla};
 
 pub const DEFAULT_PHONE_COUNTRY_CODE: &str = "+250";
 pub const PHONE_CONTROL_HEIGHT_PX: f32 = 48.0;
@@ -66,6 +67,8 @@ pub struct PhoneInput {
     label: Option<SharedString>,
     country_code: SharedString,
     flag_locale: Locale,
+    show_country_chevron: bool,
+    custom_prefix: Option<AnyElement>,
     height: Pixels,
     radius: Pixels,
     disabled: bool,
@@ -82,6 +85,8 @@ impl PhoneInput {
             label: None,
             country_code: DEFAULT_PHONE_COUNTRY_CODE.into(),
             flag_locale: Locale::Rw,
+            show_country_chevron: false,
+            custom_prefix: None,
             height: px(PHONE_CONTROL_HEIGHT_PX),
             radius: px(PHONE_CONTROL_RADIUS_PX),
             disabled: false,
@@ -103,6 +108,16 @@ impl PhoneInput {
 
     pub fn flag_locale(mut self, locale: Locale) -> Self {
         self.flag_locale = locale;
+        self
+    }
+
+    pub fn show_country_chevron(mut self, show: bool) -> Self {
+        self.show_country_chevron = show;
+        self
+    }
+
+    pub fn country_prefix(mut self, prefix: impl IntoElement) -> Self {
+        self.custom_prefix = Some(prefix.into_any_element());
         self
     }
 
@@ -148,7 +163,7 @@ impl RenderOnce for PhoneInput {
         let border_color: Hsla = if self.invalid {
             theme.expense_color
         } else if is_focused {
-            theme.primary_hover
+            hex_to_hsla("#FFC700").opacity(0.65)
         } else if is_dark {
             theme.text_primary.opacity(0.14)
         } else {
@@ -167,44 +182,53 @@ impl RenderOnce for PhoneInput {
             theme.border_subtle
         };
 
+        let prefix_el = if let Some(custom) = self.custom_prefix {
+            custom
+        } else {
+            div()
+                .h_full()
+                .px(px(14.0))
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(6.0))
+                .border_r_1()
+                .border_color(divider_color)
+                .child(
+                    div()
+                        .size(px(22.0))
+                        .rounded_full()
+                        .overflow_hidden()
+                        .flex_shrink_0()
+                        .child(locale_flag(self.flag_locale, 22.0)),
+                )
+                .child(
+                    div()
+                        .text_sm()
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(theme.text_primary)
+                        .child(self.country_code),
+                )
+                .children(self.show_country_chevron.then(|| {
+                    app_icon(AppIcon::ChevronDown, IconSize::Xs, IconTone::Muted, theme)
+                }))
+                .into_any_element()
+        };
+
         let mut control = div()
             .id(self.id)
             .w_full()
             .h(self.height)
             .rounded(self.radius)
-            .border_1()
+            .cx_when(is_focused && !self.invalid, |d| d.border_2())
+            .cx_when(!is_focused || self.invalid, |d| d.border_1())
             .border_color(border_color)
             .bg(bg_color)
             .flex()
             .flex_row()
             .items_center()
             .overflow_hidden()
-            .child(
-                div()
-                    .h_full()
-                    .px(px(14.0))
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .gap(px(8.0))
-                    .border_r_1()
-                    .border_color(divider_color)
-                    .child(
-                        div()
-                            .size(px(22.0))
-                            .rounded_full()
-                            .overflow_hidden()
-                            .flex_shrink_0()
-                            .child(locale_flag(self.flag_locale, 22.0)),
-                    )
-                    .child(
-                        div()
-                            .text_sm()
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(theme.text_primary)
-                            .child(self.country_code),
-                    ),
-            )
+            .child(prefix_el)
             .child(
                 div().flex_1().min_w_0().px(px(14.0)).child(
                     Input::new(&self.state)

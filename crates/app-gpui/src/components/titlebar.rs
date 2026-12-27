@@ -38,10 +38,13 @@ impl TitleBar {
         is_maximized: bool,
     ) -> impl IntoElement {
         let loc = state.locale;
-        let sync_color = match state.sync_status {
-            SyncStatus::Synced => theme.income_color,
-            SyncStatus::PendingSync(_) => theme.accent_secondary,
-            SyncStatus::Offline => theme.expense_color,
+        let (sync_color, sync_label) = match state.sync_status {
+            SyncStatus::Synced => (theme.income_color, t(loc, "common.synced")),
+            SyncStatus::PendingSync(n) => (
+                theme.accent_secondary,
+                t(loc, "common.sync_pending").replace("{count}", &n.to_string()),
+            ),
+            SyncStatus::Offline => (theme.expense_color, t(loc, "common.offline")),
         };
 
         div()
@@ -59,7 +62,7 @@ impl TitleBar {
             .font_family(theme.font_family)
             .text_color(theme.text_primary)
             .rounded_none()
-            // Left cluster: brand emblem, app title, and live sync status dot (draggable)
+            // Left cluster: brand emblem, app title, and labeled live sync status pill (draggable)
             .child(
                 div()
                     .id("titlebar-brand-drag")
@@ -81,10 +84,30 @@ impl TitleBar {
                     )
                     .child(
                         div()
-                            .id("titlebar-sync-dot")
-                            .size(px(7.0))
-                            .flex_shrink_0()
-                            .bg(sync_color),
+                            .id("titlebar-sync-status")
+                            .px(px(8.0))
+                            .py(px(2.0))
+                            .rounded(crate::common::PresetRadius::FULL)
+                            .bg(sync_color.opacity(0.12))
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(5.0))
+                            .child(
+                                div()
+                                    .id("titlebar-sync-dot")
+                                    .size(px(7.0))
+                                    .rounded(crate::common::PresetRadius::FULL)
+                                    .flex_shrink_0()
+                                    .bg(sync_color),
+                            )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(theme.text_secondary)
+                                    .child(sync_label),
+                            ),
                     ),
             )
             // Center spacer: full window drag / Aero snap region

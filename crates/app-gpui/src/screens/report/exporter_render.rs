@@ -224,7 +224,11 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
             let in_h = ((b.inflow_ratio * (plot_h as f32 - 20.0)) as i32).max(4);
             let out_h = ((b.outflow_ratio * (plot_h as f32 - 20.0)) as i32).max(4);
             let inc_col = if b.has_inflow { RGBA_TEAL } else { RGBA_BORDER };
-            let exp_col = if b.has_outflow { RGBA_EXPENSE } else { RGBA_BORDER };
+            let exp_col = if b.has_outflow {
+                RGBA_EXPENSE
+            } else {
+                RGBA_BORDER
+            };
             c.fill_rect(bx, plot_y + plot_h - in_h, bar_w, in_h, inc_col);
             c.fill_rect(
                 bx + bar_w + 3,

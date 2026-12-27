@@ -241,8 +241,12 @@ fn render_members_card(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let surface = DashboardSurface::from_theme(theme);
-    let title = t(locale, "dashboard.members_count_title")
-        .replace("{count}", &total_active_count.to_string());
+    let title = if total_active_count == 1 {
+        t(locale, "dashboard.members_single_title")
+    } else {
+        t(locale, "dashboard.members_count_title")
+            .replace("{count}", &total_active_count.to_string())
+    };
     let copy_code_msg = t(locale, "members.code_copied");
 
     let mut header = div()
@@ -289,6 +293,30 @@ fn render_members_card(
                         })),
                 ),
         );
+    } else if show_view_all {
+        header = header.child(
+            div()
+                .id(format!("{id}-view-all"))
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(4.0))
+                .cursor_pointer()
+                .text_xs()
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(theme.text_muted)
+                .hover(|s| s.text_color(theme.text_primary))
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.select_screen(Screen::Members, cx);
+                }))
+                .child(t(locale, "dashboard.view_all"))
+                .child(app_icon(
+                    AppIcon::ArrowRight,
+                    IconSize::Xs,
+                    IconTone::Muted,
+                    theme,
+                )),
+        );
     }
 
     let mut root = div()
@@ -296,7 +324,7 @@ fn render_members_card(
         .w_full()
         .when(fill_height, |d| d.h_full())
         .p(px(pad))
-        .rounded(theme.radius_xl())
+        .rounded(theme.radius_2xl())
         .bg(surface.card_bg)
         .border_1()
         .border_color(surface.card_border)
@@ -310,18 +338,19 @@ fn render_members_card(
         root = root.child(
             div()
                 .w_full()
-                .py(px(16.0))
+                .py(px(14.0))
                 .text_xs()
                 .text_color(theme.text_muted)
                 .child(t(locale, "members.no_members")),
         );
     } else {
-        let mut stack = div().w_full().flex().flex_col().gap(px(8.0));
+        let mut stack = div().w_full().flex().flex_col();
 
         if !pending_requests.is_empty() {
             stack = stack.child(
                 div()
                     .w_full()
+                    .pb(px(8.0))
                     .flex()
                     .flex_row()
                     .items_center()
@@ -354,45 +383,24 @@ fn render_members_card(
             }
         }
 
-        stack = stack.children(
-            members
-                .iter()
-                .map(|m| render_member_item(id, m, viewer_is_head, is_busy, locale, theme, cx)),
-        );
+        let total_members = members.len();
+        stack = stack.children(members.iter().enumerate().map(|(idx, m)| {
+            render_member_item(
+                id,
+                m,
+                idx + 1 < total_members,
+                viewer_is_head,
+                is_busy,
+                locale,
+                theme,
+                cx,
+            )
+        }));
 
         root = root.child(stack);
     }
 
-    root.when(show_view_all, |d| {
-        d.child(
-            div()
-                .id(format!("{id}-view-all"))
-                .w_full()
-                .pt(px(8.0))
-                .border_t_1()
-                .border_color(surface.card_border)
-                .flex()
-                .flex_row()
-                .items_center()
-                .justify_center()
-                .gap(px(6.0))
-                .cursor_pointer()
-                .text_xs()
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(theme.text_primary)
-                .hover(|s| s.text_color(theme.accent_secondary))
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.select_screen(Screen::Members, cx);
-                }))
-                .child(t(locale, "dashboard.view_all"))
-                .child(app_icon(
-                    AppIcon::ArrowRight,
-                    IconSize::Xs,
-                    IconTone::Muted,
-                    theme,
-                )),
-        )
-    })
+    root
 }
 
 fn render_join_request_item(
@@ -522,9 +530,11 @@ fn render_join_request_item(
         .child(actions)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn render_member_item(
     parent_id: &str,
     m: &MemberNetworkItem,
+    has_bottom_divider: bool,
     viewer_is_head: bool,
     is_busy: bool,
     locale: Locale,
@@ -532,17 +542,30 @@ fn render_member_item(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let surface = DashboardSurface::from_theme(theme);
-    let hover_bg = surface.tile_hover_bg;
+    let hover_bg = surface.tonal_hover_bg;
     let role_color = match m.role {
         FamilyRole::Head => {
             if surface.is_dark {
                 theme.accent_secondary
             } else {
-                theme.primary
+                theme.accent_primary
             }
         }
-        FamilyRole::Custodian => theme.primary_hover,
-        FamilyRole::Member => theme.text_muted,
+        FamilyRole::Custodian => theme.accent_primary,
+        FamilyRole::Member => theme.text_secondary,
+    };
+    let role_bg = if surface.is_dark {
+        role_color.opacity(0.16)
+    } else {
+        theme.accent_primary.opacity(0.10)
+    };
+    let role_fg = if surface.is_dark {
+        role_color
+    } else {
+        match m.role {
+            FamilyRole::Head | FamilyRole::Custodian => theme.accent_primary,
+            FamilyRole::Member => theme.text_primary,
+        }
     };
     let can_cycle = viewer_is_head && !m.is_you && !is_busy;
     let member_id = m.member_id;
@@ -554,18 +577,16 @@ fn render_member_item(
         .px(px(10.0))
         .py(px(4.0))
         .rounded(theme.radius_md())
-        .bg(role_color.opacity(0.16))
-        .border_1()
-        .border_color(role_color.opacity(0.45))
-        .text_size(px(11.0))
+        .bg(role_bg)
+        .text_xs()
         .font_weight(FontWeight::SEMIBOLD)
-        .text_color(role_color)
+        .text_color(role_fg)
         .child(m.role_short_label.clone());
 
     if can_cycle {
         role_pill = role_pill
             .cursor_pointer()
-            .hover(|s| s.bg(role_color.opacity(0.28)))
+            .hover(move |s| s.bg(role_bg.opacity(1.5)))
             .on_click(cx.listener(move |this, _, _, cx| {
                 cx.stop_propagation();
                 this.handle_update_member_role(member_id, next_role, cx);
@@ -577,29 +598,28 @@ fn render_member_item(
             .px(px(9.0))
             .py(px(4.0))
             .rounded(theme.radius_md())
-            .bg(theme.primary_deep.opacity(0.55))
-            .border_1()
-            .border_color(theme.primary.opacity(0.45))
-            .text_size(px(11.0))
+            .bg(if surface.is_dark {
+                theme.accent_primary.opacity(0.16)
+            } else {
+                theme.accent_primary.opacity(0.10)
+            })
+            .text_xs()
             .font_weight(FontWeight::SEMIBOLD)
-            .text_color(theme.text_primary)
+            .text_color(if surface.is_dark {
+                theme.text_primary
+            } else {
+                theme.accent_primary
+            })
             .child(rel.clone())
     });
 
-    div()
+    let mut row = div()
         .id(format!("{parent_id}-member-row-{member_id}"))
         .w_full()
-        .px(px(12.0))
+        .px(px(6.0))
         .py(px(10.0))
-        .rounded(theme.radius_lg())
-        .bg(surface.tile_bg)
-        .border_1()
-        .border_color(surface.tile_border)
         .cursor_pointer()
-        .hover(move |s| {
-            s.bg(hover_bg)
-                .border_color(theme.accent_secondary.opacity(0.55))
-        })
+        .hover(move |s| s.bg(hover_bg))
         .on_click(cx.listener(move |this, _, _, cx| {
             this.open_member_detail(user_id, cx);
         }))
@@ -608,7 +628,13 @@ fn render_member_item(
         .flex_wrap()
         .items_center()
         .justify_between()
-        .gap(px(10.0))
+        .gap(px(10.0));
+
+    if has_bottom_divider {
+        row = row.border_b_1().border_color(surface.divider);
+    }
+
+    row
         .child(
             div()
                 .flex_1()
@@ -651,7 +677,7 @@ fn render_member_item(
                                     d.child(
                                         div()
                                             .flex_shrink_0()
-                                            .text_size(px(10.0))
+                                            .text_xs()
                                             .font_weight(FontWeight::MEDIUM)
                                             .text_color(theme.text_muted)
                                             .child(t(locale, "common.you_badge")),
@@ -662,7 +688,7 @@ fn render_member_item(
                             div()
                                 .w_full()
                                 .truncate()
-                                .text_size(px(11.0))
+                                .text_xs()
                                 .text_color(theme.text_muted)
                                 .child(m.phone.clone()),
                         ),
@@ -703,7 +729,7 @@ fn render_families_card(
         .w_full()
         .h_full()
         .p(px(pad))
-        .rounded(theme.radius_xl())
+        .rounded(theme.radius_2xl())
         .bg(surface.card_bg)
         .border_1()
         .border_color(surface.card_border)
@@ -864,9 +890,7 @@ fn render_families_card(
                 .px(px(14.0))
                 .py(px(12.0))
                 .rounded(theme.radius_lg())
-                .bg(surface.tile_bg)
-                .border_1()
-                .border_color(surface.tile_border)
+                .bg(surface.tonal_bg)
                 .flex()
                 .flex_row()
                 .items_center()

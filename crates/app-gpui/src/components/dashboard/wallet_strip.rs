@@ -6,7 +6,7 @@ use gpui_kit::{
 use umuryango_i18n::{Locale, t};
 use uuid::Uuid;
 
-use super::surface::{DashboardSurface, render_capsule_bar, render_icon_well};
+use super::surface::{DashboardSurface, render_capsule_bar, render_icon_well, render_rwf_inline};
 use crate::RootView;
 use crate::common::{Avatar, AvatarSize, Button, ButtonSize, ButtonVariant};
 use crate::components::icon::{AppIcon, IconSize};
@@ -84,12 +84,17 @@ impl WalletStrip {
             WalletStripVariant::PersonalWallets => t(locale, "dashboard.my_wallets_title"),
         };
         let channels_label = matches!(variant, WalletStripVariant::PersonalWallets).then(|| {
-            t(locale, "dashboard.private_channels_count")
-                .replace("{count}", &wallets.len().to_string())
+            if wallets.len() == 1 {
+                t(locale, "dashboard.private_channels_single")
+            } else {
+                t(locale, "dashboard.private_channels_count")
+                    .replace("{count}", &wallets.len().to_string())
+            }
         });
 
-        let add_wallet_action = can_create_wallet.then(|| {
+        let add_wallet_action = (is_mobile && can_create_wallet).then(|| {
             Button::new(format!("{id}-header-add-wallet"))
+                .variant(ButtonVariant::Outline)
                 .size(ButtonSize::Xs)
                 .icon_start(AppIcon::Add)
                 .label(t(locale, "wallets.add_wallet"))
@@ -128,11 +133,11 @@ impl WalletStrip {
             theme,
         );
 
-        let body = if wallets.is_empty() {
+        let body = if wallets.is_empty() && !can_create_wallet {
             div()
                 .w_full()
                 .p(px(18.0))
-                .rounded(theme.radius_xl())
+                .rounded(theme.radius_2xl())
                 .bg(surface.card_bg)
                 .border_1()
                 .border_color(surface.card_border)
@@ -152,8 +157,8 @@ impl WalletStrip {
                         .child(render_icon_well(
                             AppIcon::PersonalWallet,
                             IconSize::Md,
-                            surface.purple_card_bg,
-                            surface.on_purple_ink,
+                            surface.tonal_bg,
+                            theme.text_muted,
                             36.0,
                             10.0,
                         ))
@@ -172,7 +177,7 @@ impl WalletStrip {
                 DashboardLayoutTier::Wide => 3,
                 _ => 2,
             };
-            div()
+            let mut grid = div()
                 .w_full()
                 .grid()
                 .grid_cols(cols)
@@ -180,8 +185,13 @@ impl WalletStrip {
                 .children(wallets.iter().map(|item| {
                     render_wallet_tile(item, variant, false, locale, &surface, theme, cx)
                         .into_any_element()
-                }))
-                .into_any_element()
+                }));
+
+            if can_create_wallet {
+                grid = grid.child(render_add_wallet_slot(id, locale, &surface, theme, cx));
+            }
+
+            grid.into_any_element()
         };
 
         div()
@@ -380,23 +390,23 @@ fn render_wallet_tile(
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
-    let hover_bg = surface.tile_hover_bg;
-    let hover_border = theme.accent_secondary.opacity(0.65);
+    let hover_bg = surface.tonal_hover_bg;
+    let hover_border = theme.primary_hover.opacity(0.45);
     let share_ratio = (item.share_pct.clamp(0, 100) as f32) / 100.0;
     let share_label = t(locale, "dashboard.custody_share_pct")
         .replace("{pct}", &item.share_pct.clamp(0, 100).to_string());
 
     let mut card = div()
         .id(format!("dash-wallet-{}", item.id))
-        .p(px(14.0))
-        .rounded(theme.radius_xl())
+        .p(px(16.0))
+        .rounded(theme.radius_2xl())
         .bg(surface.card_bg)
         .border_1()
         .border_color(surface.card_border)
         .flex()
         .flex_col()
         .justify_between()
-        .gap(px(10.0))
+        .gap(px(12.0))
         .cursor_pointer()
         .hover(move |s| s.bg(hover_bg).border_color(hover_border))
         .on_click(cx.listener(|this, _, _, cx| {
@@ -412,8 +422,8 @@ fn render_wallet_tile(
     let channel_badge = render_icon_well(
         item.channel_icon,
         IconSize::Sm,
-        surface.purple_card_bg,
-        surface.on_purple_ink,
+        surface.tonal_bg,
+        theme.text_secondary,
         32.0,
         10.0,
     );
@@ -423,8 +433,8 @@ fn render_wallet_tile(
         .px(px(8.0))
         .py(px(3.0))
         .rounded(theme.radius_sm())
-        .bg(surface.well_bg)
-        .text_size(px(10.0))
+        .bg(surface.tonal_bg)
+        .text_xs()
         .font_weight(FontWeight::MEDIUM)
         .text_color(theme.text_muted)
         .child(item.recency_label.clone());
@@ -433,7 +443,7 @@ fn render_wallet_tile(
         .w_full()
         .flex()
         .flex_col()
-        .gap(px(5.0))
+        .gap(px(6.0))
         .child(
             div()
                 .w_full()
@@ -442,30 +452,27 @@ fn render_wallet_tile(
                 .items_baseline()
                 .justify_between()
                 .gap(px(8.0))
-                .child(
-                    div()
-                        .min_w_0()
-                        .flex_1()
-                        .truncate()
-                        .text_size(px(17.0))
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(theme.text_primary)
-                        .child(item.balance_text.clone()),
-                )
+                .child(render_rwf_inline(
+                    &item.balance_text,
+                    17.0,
+                    FontWeight::BOLD,
+                    theme.text_primary,
+                    theme.text_muted,
+                ))
                 .child(
                     div()
                         .flex_shrink_0()
-                        .text_size(px(10.5))
+                        .text_xs()
                         .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(theme.accent_secondary)
+                        .text_color(theme.text_muted)
                         .child(share_label),
                 ),
         )
         .child(render_capsule_bar(
             share_ratio,
-            6.0,
+            5.0,
             surface.track_bg,
-            theme.accent_secondary,
+            theme.primary_hover,
         ));
 
     match variant {
@@ -512,7 +519,7 @@ fn render_wallet_tile(
                                         div()
                                             .w_full()
                                             .truncate()
-                                            .text_size(px(10.5))
+                                            .text_xs()
                                             .text_color(theme.text_muted)
                                             .child(format!(
                                                 "{} · {}",
@@ -571,7 +578,7 @@ fn render_wallet_tile(
                                         div()
                                             .w_full()
                                             .truncate()
-                                            .text_size(px(10.0))
+                                            .text_xs()
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .text_color(theme.text_muted)
                                             .child(item.channel_upper.clone()),
@@ -582,6 +589,53 @@ fn render_wallet_tile(
             )
             .child(share_footer),
     }
+}
+
+fn render_add_wallet_slot(
+    id: &'static str,
+    locale: Locale,
+    surface: &DashboardSurface,
+    theme: &SemanticTheme,
+    cx: &Context<RootView>,
+) -> AnyElement {
+    let hover_bg = surface.tonal_hover_bg;
+    let hover_border = theme.primary_hover.opacity(0.45);
+    div()
+        .id(format!("{id}-add-wallet-slot"))
+        .w_full()
+        .min_w_0()
+        .min_h(px(108.0))
+        .p(px(16.0))
+        .rounded(theme.radius_2xl())
+        .bg(surface.tonal_bg.opacity(0.65))
+        .border_1()
+        .border_color(surface.card_border)
+        .cursor_pointer()
+        .hover(move |s| s.bg(hover_bg).border_color(hover_border))
+        .on_click(cx.listener(|this, _, window, cx| {
+            this.open_modal(ActiveModal::AddWallet, window, cx);
+        }))
+        .flex()
+        .flex_col()
+        .items_center()
+        .justify_center()
+        .gap(px(8.0))
+        .child(render_icon_well(
+            AppIcon::Add,
+            IconSize::Sm,
+            surface.track_bg,
+            theme.text_secondary,
+            32.0,
+            10.0,
+        ))
+        .child(
+            div()
+                .text_xs()
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(theme.text_secondary)
+                .child(t(locale, "wallets.add_wallet")),
+        )
+        .into_any_element()
 }
 
 #[cfg(test)]

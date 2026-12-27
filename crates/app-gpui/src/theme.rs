@@ -48,16 +48,16 @@ pub struct ThemeConfig {
 impl Default for ThemeConfig {
     fn default() -> Self {
         Self {
-            primary: "#634f96".to_string(),
+            primary: "#5B3FA8".to_string(),
             primary_hover: "#7862b0".to_string(),
             primary_pressed: "#4e3d7a".to_string(),
             primary_deep: "#362958".to_string(),
-            dark_canvas: "#120d20".to_string(),
-            dark_surface: "#1c1530".to_string(),
-            text_muted: "#a1a1a1".to_string(),
-            light_border: "#e5e5e5".to_string(),
-            light_canvas: "#ffffff".to_string(),
-            light_surface: "#ffffff".to_string(),
+            dark_canvas: "#130E20".to_string(),
+            dark_surface: "#1D1631".to_string(),
+            text_muted: "#B3ACC4".to_string(),
+            light_border: "#E5E2EE".to_string(),
+            light_canvas: "#F7F6FA".to_string(),
+            light_surface: "#FFFFFF".to_string(),
         }
     }
 }
@@ -66,19 +66,35 @@ impl From<&UserThemePrefs> for ThemeConfig {
     fn from(p: &UserThemePrefs) -> Self {
         let dark_canvas = if matches!(
             p.dark_canvas.trim().to_ascii_lowercase().as_str(),
-            "" | "#0a0a0a" | "#0b090a"
+            "" | "#0a0a0a" | "#0b090a" | "#120d20"
         ) {
-            "#120d20".to_string()
+            "#130E20".to_string()
         } else {
             p.dark_canvas.clone()
         };
         let dark_surface = if matches!(
             p.dark_surface.trim().to_ascii_lowercase().as_str(),
-            "" | "#171717" | "#161a1d"
+            "" | "#171717" | "#161a1d" | "#1c1530"
         ) {
-            "#1c1530".to_string()
+            "#1D1631".to_string()
         } else {
             p.dark_surface.clone()
+        };
+        let light_canvas = if matches!(
+            p.light_canvas.trim().to_ascii_lowercase().as_str(),
+            "" | "#ffffff" | "#f5f3f4"
+        ) {
+            "#F7F6FA".to_string()
+        } else {
+            p.light_canvas.clone()
+        };
+        let text_muted = if matches!(
+            p.text_muted.trim().to_ascii_lowercase().as_str(),
+            "" | "#a1a1a1"
+        ) {
+            "#B3ACC4".to_string()
+        } else {
+            p.text_muted.clone()
         };
         Self {
             primary: p.primary.clone(),
@@ -87,9 +103,9 @@ impl From<&UserThemePrefs> for ThemeConfig {
             primary_deep: p.primary_deep.clone(),
             dark_canvas,
             dark_surface,
-            text_muted: p.text_muted.clone(),
+            text_muted,
             light_border: p.light_border.clone(),
-            light_canvas: p.light_canvas.clone(),
+            light_canvas,
             light_surface: p.light_surface.clone(),
         }
     }
@@ -190,8 +206,11 @@ impl SemanticTheme {
 
         match mode {
             ThemeMode::Light => {
-                let muted_hex = if config.text_muted == "#a1a1a1" {
-                    "#737373"
+                let muted_hex = if matches!(
+                    config.text_muted.to_ascii_lowercase().as_str(),
+                    "#a1a1a1" | "#b3acc4" | "#737373"
+                ) {
+                    "#575166"
                 } else {
                     config.text_muted.as_str()
                 };
@@ -201,39 +220,42 @@ impl SemanticTheme {
                     radius_base,
                     bg_canvas: hex_to_hsla(&config.light_canvas),
                     bg_surface: hex_to_hsla(&config.light_surface),
-                    bg_elevated: hex_to_hsla("#f5f5f5"),
-                    text_primary: hex_to_hsla(&config.dark_canvas),
-                    text_secondary: hex_to_hsla(&config.dark_canvas),
+                    bg_elevated: hex_to_hsla("#EFEBF7"),
+                    text_primary: hex_to_hsla("#18131F"),
+                    text_secondary: hex_to_hsla("#18131F"),
                     text_muted: hex_to_hsla(muted_hex),
                     border_subtle: hex_to_hsla(&config.light_border),
-                    ring: hex_to_hsla("#a1a1a1"),
-                    primary: hex_to_hsla(&config.primary),
+                    ring: hex_to_hsla("#5B3FA8"),
+                    primary: hex_to_hsla("#5B3FA8"),
                     primary_hover: hex_to_hsla(&config.primary_hover),
                     primary_pressed: hex_to_hsla(&config.primary_pressed),
                     primary_deep: hex_to_hsla(&config.primary_deep),
-                    accent_primary: hex_to_hsla(&config.primary),
-                    accent_secondary: hex_to_hsla("#ffc607"),
-                    income_color: hex_to_hsla("#2a9d8f"),
-                    expense_color: hex_to_hsla("#e5383b"),
+                    accent_primary: hex_to_hsla("#5B3FA8"),
+                    accent_secondary: hex_to_hsla("#FFC700"),
+                    income_color: hex_to_hsla("#087A52"),
+                    expense_color: hex_to_hsla("#C22F2F"),
                     handover_color: hex_to_hsla(&config.primary_deep),
-                    warning_color: hex_to_hsla("#e76f51"),
+                    warning_color: hex_to_hsla("#C25E00"),
                     chart_colors,
 
                     bg_canvas_hex: config.light_canvas.clone(),
                     bg_surface_hex: config.light_surface.clone(),
-                    bg_elevated_hex: "#f5f5f5".to_string(),
-                    text_primary_hex: config.dark_canvas.clone(),
-                    text_secondary_hex: config.dark_canvas.clone(),
+                    bg_elevated_hex: "#EFEBF7".to_string(),
+                    text_primary_hex: "#18131F".to_string(),
+                    text_secondary_hex: "#18131F".to_string(),
                     text_muted_hex: muted_hex.to_string(),
-                    primary_hex: config.primary.clone(),
-                    income_hex: "#2a9d8f".to_string(),
-                    expense_hex: "#e5383b".to_string(),
+                    primary_hex: "#5B3FA8".to_string(),
+                    income_hex: "#087A52".to_string(),
+                    expense_hex: "#C22F2F".to_string(),
                     handover_hex: config.primary_deep.clone(),
                 }
             }
             ThemeMode::Dark => {
-                let dark_fg_hex = if config.light_surface == "#ffffff" {
-                    "#fafafa"
+                let dark_fg_hex = if matches!(
+                    config.light_surface.to_ascii_lowercase().as_str(),
+                    "#ffffff" | "#fafafa"
+                ) {
+                    "#F4F2F8"
                 } else {
                     config.light_surface.as_str()
                 };
@@ -243,34 +265,34 @@ impl SemanticTheme {
                     radius_base,
                     bg_canvas: hex_to_hsla(&config.dark_canvas),
                     bg_surface: hex_to_hsla(&config.dark_surface),
-                    bg_elevated: hex_to_hsla("#281e44"),
+                    bg_elevated: hex_to_hsla("#261D40"),
                     text_primary: hex_to_hsla(dark_fg_hex),
                     text_secondary: hex_to_hsla(dark_fg_hex),
                     text_muted: hex_to_hsla(&config.text_muted),
-                    border_subtle: hex_to_hsla("#ffffff1a"),
-                    ring: hex_to_hsla("#737373"),
+                    border_subtle: hex_to_hsla("#ffffff14"),
+                    ring: hex_to_hsla("#A78BFA"),
                     primary: hex_to_hsla(&config.primary),
                     primary_hover: hex_to_hsla(&config.primary_hover),
                     primary_pressed: hex_to_hsla(&config.primary_pressed),
                     primary_deep: hex_to_hsla(&config.primary_deep),
-                    accent_primary: hex_to_hsla(&config.primary),
-                    accent_secondary: hex_to_hsla("#ffc607"),
-                    income_color: hex_to_hsla("#2a9d8f"),
-                    expense_color: hex_to_hsla("#e5383b"),
-                    handover_color: hex_to_hsla("#ffc607"),
-                    warning_color: hex_to_hsla("#e76f51"),
+                    accent_primary: hex_to_hsla("#A78BFA"),
+                    accent_secondary: hex_to_hsla("#FFC700"),
+                    income_color: hex_to_hsla("#34D399"),
+                    expense_color: hex_to_hsla("#F87171"),
+                    handover_color: hex_to_hsla("#FFC700"),
+                    warning_color: hex_to_hsla("#FB923C"),
                     chart_colors,
 
                     bg_canvas_hex: config.dark_canvas.clone(),
                     bg_surface_hex: config.dark_surface.clone(),
-                    bg_elevated_hex: "#281e44".to_string(),
+                    bg_elevated_hex: "#261D40".to_string(),
                     text_primary_hex: dark_fg_hex.to_string(),
                     text_secondary_hex: dark_fg_hex.to_string(),
                     text_muted_hex: config.text_muted.clone(),
                     primary_hex: config.primary.clone(),
-                    income_hex: "#2a9d8f".to_string(),
-                    expense_hex: "#e5383b".to_string(),
-                    handover_hex: "#ffc607".to_string(),
+                    income_hex: "#34D399".to_string(),
+                    expense_hex: "#F87171".to_string(),
+                    handover_hex: "#FFC700".to_string(),
                 }
             }
         }

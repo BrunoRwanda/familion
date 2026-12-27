@@ -106,7 +106,7 @@ export function isIgnoredPath(filename) {
 export function spawnTree(cmd, options = {}) {
   const [command, ...args] = cmd;
   const localEnv = loadLocalEnvOverrides();
-  const mergedEnv = { ...process.env, ...localEnv, ...(options.env ?? {}) };
+  const mergedEnv = { ...process.env, ...(options.env ?? {}), ...localEnv };
   return spawn(command, args, {
     stdio: "inherit",
     ...options,

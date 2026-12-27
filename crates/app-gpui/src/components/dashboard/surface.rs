@@ -4,11 +4,11 @@
 //! Every color is derived dynamically from [`SemanticTheme`] (Rule 3: 10-color Royal Purple & Gold
 //! palette) so both Light Mode, Dark Mode, and user theme customizations stay harmonious.
 
-use gpui_kit::{Hsla, IntoElement, ParentElement, Styled, div, hsla, px, relative, svg};
+use gpui_kit::{FontWeight, Hsla, IntoElement, ParentElement, Styled, div, hsla, px, relative, svg};
 
 use crate::common::PresetRadius;
 use crate::components::icon::{AppIcon, IconSize};
-use crate::theme::SemanticTheme;
+use crate::theme::{SemanticTheme, hex_to_hsla};
 
 /// Harmonized Royal Purple & Gold surface tokens for dashboard bento cards.
 #[derive(Debug, Clone, Copy)]
@@ -16,12 +16,22 @@ pub struct DashboardSurface {
     pub is_dark: bool,
     pub card_bg: Hsla,
     pub card_border: Hsla,
+    pub divider: Hsla,
+    pub tonal_bg: Hsla,
+    pub tonal_hover_bg: Hsla,
     pub tile_bg: Hsla,
     pub tile_hover_bg: Hsla,
     pub tile_border: Hsla,
     pub well_bg: Hsla,
     pub well_border: Hsla,
     pub track_bg: Hsla,
+    pub secondary_btn_bg: Hsla,
+    pub secondary_btn_hover: Hsla,
+    pub secondary_btn_border: Hsla,
+    pub emerald: Hsla,
+    pub emerald_tint: Hsla,
+    pub coral: Hsla,
+    pub coral_tint: Hsla,
     pub purple_card_bg: Hsla,
     pub purple_card_hover: Hsla,
     pub purple_card_deep: Hsla,
@@ -37,29 +47,51 @@ pub struct DashboardSurface {
 impl DashboardSurface {
     pub fn from_theme(theme: &SemanticTheme) -> Self {
         let is_dark = theme.mode.is_dark();
-        let on_gold_ink = hsla(0.0, 0.0, 0.05, 1.0);
-        let on_gold_muted = hsla(0.0, 0.0, 0.05, 0.72);
+        let on_gold_ink = hex_to_hsla("#18131F");
+        let on_gold_muted = on_gold_ink.opacity(0.80);
         let on_purple_ink = hsla(0.0, 0.0, 1.0, 1.0);
-        let on_purple_muted = hsla(0.0, 0.0, 1.0, 0.80);
-        let gold = theme.accent_secondary;
+        let on_purple_muted = hsla(0.0, 0.0, 1.0, 0.84);
+        let gold_card_bg = hex_to_hsla("#FFC700");
+        let gold_footer_bg = hex_to_hsla("#E6B300");
+
+        let emerald = if is_dark {
+            hex_to_hsla("#34D399")
+        } else {
+            hex_to_hsla("#087A52")
+        };
+        let coral = if is_dark {
+            hex_to_hsla("#F87171")
+        } else {
+            hex_to_hsla("#C22F2F")
+        };
 
         if is_dark {
             Self {
                 is_dark,
                 card_bg: theme.bg_surface,
-                card_border: theme.primary_hover.opacity(0.24),
-                tile_bg: hsla(theme.primary.h, 0.34, 0.19, 1.0),
-                tile_hover_bg: hsla(theme.primary.h, 0.36, 0.24, 1.0),
-                tile_border: theme.primary_hover.opacity(0.28),
-                well_bg: theme.primary_deep.opacity(0.45),
-                well_border: theme.primary_hover.opacity(0.20),
-                track_bg: theme.primary_deep.opacity(0.88),
+                card_border: hsla(0.0, 0.0, 1.0, 0.08),
+                divider: hsla(0.0, 0.0, 1.0, 0.06),
+                tonal_bg: hsla(theme.primary.h, 0.24, 0.14, 1.0),
+                tonal_hover_bg: hsla(0.0, 0.0, 1.0, 0.05),
+                tile_bg: hsla(theme.primary.h, 0.24, 0.14, 1.0),
+                tile_hover_bg: hsla(theme.primary.h, 0.28, 0.18, 1.0),
+                tile_border: hsla(0.0, 0.0, 1.0, 0.06),
+                well_bg: hsla(theme.primary.h, 0.22, 0.13, 1.0),
+                well_border: hsla(0.0, 0.0, 1.0, 0.06),
+                track_bg: hsla(0.0, 0.0, 1.0, 0.08),
+                secondary_btn_bg: hsla(0.0, 0.0, 1.0, 0.04),
+                secondary_btn_hover: hsla(0.0, 0.0, 1.0, 0.08),
+                secondary_btn_border: hsla(0.0, 0.0, 1.0, 0.10),
+                emerald,
+                emerald_tint: hex_to_hsla("#34D399").opacity(0.12),
+                coral,
+                coral_tint: hex_to_hsla("#F87171").opacity(0.12),
                 purple_card_bg: theme.primary,
                 purple_card_hover: theme.primary_hover,
                 purple_card_deep: theme.primary_deep,
                 purple_card_track: hsla(theme.primary_hover.h, 0.50, 0.72, 0.38),
-                gold_card_bg: gold,
-                gold_footer_bg: hsla(gold.h, gold.s, (gold.l - 0.08).max(0.35), 1.0),
+                gold_card_bg,
+                gold_footer_bg,
                 on_gold_ink,
                 on_gold_muted,
                 on_purple_ink,
@@ -69,19 +101,29 @@ impl DashboardSurface {
             Self {
                 is_dark,
                 card_bg: theme.bg_surface,
-                card_border: theme.primary.opacity(0.18),
-                tile_bg: hsla(theme.primary.h, 0.34, 0.965, 1.0),
-                tile_hover_bg: hsla(theme.primary.h, 0.38, 0.935, 1.0),
-                tile_border: theme.primary.opacity(0.18),
-                well_bg: hsla(theme.primary.h, 0.28, 0.97, 1.0),
-                well_border: theme.primary.opacity(0.14),
-                track_bg: theme.primary.opacity(0.14),
+                card_border: hex_to_hsla("#18131F").opacity(0.08),
+                divider: hex_to_hsla("#18131F").opacity(0.06),
+                tonal_bg: hex_to_hsla("#F7F6FA"),
+                tonal_hover_bg: hex_to_hsla("#EFEBF7"),
+                tile_bg: hex_to_hsla("#F7F6FA"),
+                tile_hover_bg: hex_to_hsla("#EFEBF7"),
+                tile_border: hex_to_hsla("#18131F").opacity(0.07),
+                well_bg: hex_to_hsla("#F7F6FA"),
+                well_border: hex_to_hsla("#18131F").opacity(0.07),
+                track_bg: hex_to_hsla("#18131F").opacity(0.10),
+                secondary_btn_bg: theme.bg_surface,
+                secondary_btn_hover: hex_to_hsla("#EFEBF7"),
+                secondary_btn_border: hex_to_hsla("#18131F").opacity(0.12),
+                emerald,
+                emerald_tint: hex_to_hsla("#087A52").opacity(0.10),
+                coral,
+                coral_tint: hex_to_hsla("#C22F2F").opacity(0.10),
                 purple_card_bg: theme.primary,
                 purple_card_hover: theme.primary_hover,
                 purple_card_deep: theme.primary_deep,
                 purple_card_track: hsla(0.0, 0.0, 1.0, 0.28),
-                gold_card_bg: gold,
-                gold_footer_bg: hsla(gold.h, gold.s, (gold.l - 0.07).max(0.38), 1.0),
+                gold_card_bg,
+                gold_footer_bg,
                 on_gold_ink,
                 on_gold_muted,
                 on_purple_ink,
@@ -89,6 +131,48 @@ impl DashboardSurface {
             }
         }
     }
+}
+
+/// Renders a monetary RWF value keeping the numeric figure and muted `RWF` unit together on one line.
+pub fn render_rwf_inline(
+    amount_text: &str,
+    size_px: f32,
+    weight: FontWeight,
+    amount_color: Hsla,
+    currency_color: Hsla,
+) -> impl IntoElement + use<> {
+    let trimmed = amount_text.trim();
+    let (num_part, unit_part) = if let Some(prefix) = trimmed.strip_suffix(" RWF") {
+        (prefix.to_string(), Some("RWF"))
+    } else {
+        (trimmed.to_string(), None)
+    };
+
+    let unit_px = (size_px * 0.56).clamp(12.0, 15.0);
+
+    div()
+        .min_w_0()
+        .flex()
+        .flex_row()
+        .items_baseline()
+        .gap(px(4.0))
+        .whitespace_nowrap()
+        .child(
+            div()
+                .truncate()
+                .text_size(px(size_px))
+                .font_weight(weight)
+                .text_color(amount_color)
+                .child(num_part),
+        )
+        .children(unit_part.map(|unit| {
+            div()
+                .flex_shrink_0()
+                .text_size(px(unit_px))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(currency_color)
+                .child(unit)
+        }))
 }
 
 /// Renders a `34x34` rounded icon well used in card headers, wallet cards, and empty states.

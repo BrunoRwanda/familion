@@ -286,10 +286,24 @@ impl RootView {
             return;
         }
         let locale = self.state.locale;
-        let normalized_phone = match normalize_rw_phone_input(&self.state.auth_phone) {
-            Ok(p) => p,
+        let raw_phone = self.state.auth_phone.trim();
+        let candidate = if raw_phone.is_empty()
+            || raw_phone.starts_with('+')
+            || self.state.auth_phone_country_code == "+250"
+        {
+            raw_phone.to_string()
+        } else {
+            format!("{}{}", self.state.auth_phone_country_code, raw_phone)
+        };
+        let normalized_phone = match normalize_rw_phone_input(&candidate) {
+            Ok(p) => {
+                self.state.auth_phone_error = None;
+                p
+            }
             Err(key) => {
-                self.state.set_toast(umuryango_i18n::t(locale, key), true);
+                let msg = umuryango_i18n::t(locale, key);
+                self.state.auth_phone_error = Some(msg.clone());
+                self.state.set_toast(msg, true);
                 cx.notify();
                 return;
             }

@@ -224,7 +224,7 @@ fn family_snapshot_computes_weekly_bars_categories_loans_goals_and_members() {
     assert!(snap.is_family);
     assert_eq!(snap.balance_hero.total_balance_text, "1,240,000 RWF");
     assert_eq!(snap.balance_hero.expense_ratio_pct, 39);
-    assert_eq!(snap.balance_hero.wallets_badge_text, "1 Wallets");
+    assert_eq!(snap.balance_hero.wallets_badge_text, "1 Wallet");
     assert!(
         snap.balance_hero
             .progress_pill_text

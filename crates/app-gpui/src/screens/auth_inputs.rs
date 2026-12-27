@@ -25,17 +25,15 @@ pub struct AuthInputs {
 }
 
 impl AuthInputs {
-    pub fn new(locale: Locale, window: &mut Window, cx: &mut Context<RootView>) -> Self {
-        let phone_ph = umuryango_i18n::t(locale, "auth.phone_number");
-
+    pub fn new(_locale: Locale, window: &mut Window, cx: &mut Context<RootView>) -> Self {
         let full_name = cx.new(|cx| InputState::new(window, cx));
-        let phone = cx.new(|cx| phone_input_state(phone_ph, window, cx));
+        let phone = cx.new(|cx| phone_input_state("788 000 000", window, cx));
         let password = cx.new(|cx| InputState::new(window, cx).masked(true));
         let confirm_password = cx.new(|cx| InputState::new(window, cx).masked(true));
 
         let subscriptions = vec![
             bind(&full_name, |s, v| s.auth_full_name = v, cx),
-            bind(&phone, |s, v| s.auth_phone = v, cx),
+            bind_phone(&phone, cx),
             bind(&password, |s, v| s.auth_password = v, cx),
             bind(&confirm_password, |s, v| s.auth_confirm_password = v, cx),
         ];
@@ -47,6 +45,17 @@ impl AuthInputs {
             confirm_password,
             _subscriptions: subscriptions,
         }
+    }
+
+    pub fn set_phone_placeholder(
+        &self,
+        placeholder: &str,
+        window: &mut Window,
+        cx: &mut Context<RootView>,
+    ) {
+        let ph = placeholder.to_string();
+        self.phone
+            .update(cx, |input, cx| input.set_placeholder(ph, window, cx));
     }
 
     pub fn focus_field(
@@ -77,6 +86,40 @@ impl AuthInputs {
             .update(cx, |input, cx| input.set_value("", window, cx));
         self.clear_passwords(window, cx);
     }
+}
+
+/// Mirrors phone input into `AppState`, auto-normalizing leading `0` for `+250` and clearing errors.
+fn bind_phone(input: &Entity<InputState>, cx: &mut Context<RootView>) -> Subscription {
+    cx.subscribe(
+        input,
+        move |this, input, event: &InputEvent, cx| match event {
+            InputEvent::Change => {
+                let raw = input.read(cx).value().to_string();
+                let normalized = if this.state.auth_phone_country_code == "+250" {
+                    raw.trim_start_matches('0').to_string()
+                } else {
+                    raw
+                };
+                this.state.auth_phone = normalized;
+                this.state.auth_phone_error = None;
+                cx.notify();
+            }
+            InputEvent::PressEnter { .. } => match this.state.auth_view_mode {
+                AuthViewMode::Welcome => this.handle_welcome_continue(cx),
+                AuthViewMode::Login => this.handle_login_submit(cx),
+                AuthViewMode::Register => {
+                    if this.state.auth_register_step < 3 {
+                        this.handle_register_next_step(cx);
+                    } else {
+                        this.handle_register_submit(cx);
+                    }
+                }
+            },
+            InputEvent::Focus | InputEvent::Blur => {
+                cx.notify();
+            }
+        },
+    )
 }
 
 /// Mirrors an input's value into `AppState`, refreshes focus borders, and dispatches Enter.

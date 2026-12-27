@@ -160,6 +160,7 @@ pub struct AppState {
     pub show_quick_entry: bool,
     pub active_modal: Option<ActiveModal>,
     pub entity_form: EntityFormState,
+    pub onboarding_strip_dismissed: bool,
 
     // Money Category AlertDialog state
     pub active_category_dialog: Option<String>,
@@ -187,6 +188,9 @@ pub struct AppState {
     pub auth_prefs_open: bool,
     pub google_oauth_pending: bool,
     pub auth_phone: String,
+    pub auth_phone_country_code: String,
+    pub auth_phone_country_open: bool,
+    pub auth_phone_error: Option<String>,
     pub auth_password: String,
     pub auth_confirm_password: String,
     pub auth_full_name: String,
@@ -340,6 +344,7 @@ impl Default for AppState {
             show_quick_entry: false,
             active_modal: None,
             entity_form: EntityFormState::default(),
+            onboarding_strip_dismissed: false,
 
             active_category_dialog: None,
             editing_category_id: None,
@@ -364,6 +369,9 @@ impl Default for AppState {
             auth_prefs_open: false,
             google_oauth_pending: false,
             auth_phone: String::new(),
+            auth_phone_country_code: "+250".to_string(),
+            auth_phone_country_open: false,
+            auth_phone_error: None,
             auth_password: String::new(),
             auth_confirm_password: String::new(),
             auth_full_name: String::new(),

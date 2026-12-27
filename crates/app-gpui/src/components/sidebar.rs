@@ -297,21 +297,21 @@ fn nav_row(
         IconTone::Muted
     };
     let text = if active {
-        theme.text_primary
+        theme.accent_primary
     } else {
         theme.text_muted
     };
     let bg = if active {
         theme
-            .primary
-            .opacity(if theme.mode.is_dark() { 0.20 } else { 0.12 })
+            .accent_primary
+            .opacity(if theme.mode.is_dark() { 0.16 } else { 0.10 })
     } else {
         theme.bg_canvas
     };
     let hover_bg = if active {
         theme
-            .primary
-            .opacity(if theme.mode.is_dark() { 0.26 } else { 0.16 })
+            .accent_primary
+            .opacity(if theme.mode.is_dark() { 0.22 } else { 0.14 })
     } else {
         theme.bg_surface
     };
@@ -355,17 +355,21 @@ fn nav_row(
                 count.to_string()
             };
             div()
-                .min_w(px(18.0))
-                .h(px(18.0))
+                .min_w(px(20.0))
+                .h(px(20.0))
                 .px(px(5.0))
                 .rounded(crate::common::PresetRadius::FULL)
-                .bg(theme.primary)
+                .bg(theme.accent_primary)
                 .flex()
                 .items_center()
                 .justify_center()
-                .text_size(px(10.0))
+                .text_xs()
                 .font_weight(FontWeight::BOLD)
-                .text_color(gpui_kit::white())
+                .text_color(if theme.mode.is_dark() {
+                    gpui_kit::rgb(0x130E20).into()
+                } else {
+                    gpui_kit::white()
+                })
                 .child(txt)
         }))
         .children(trailing.map(|chev| app_icon(chev, IconSize::Sm, IconTone::Muted, theme)))

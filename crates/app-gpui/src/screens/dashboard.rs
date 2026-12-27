@@ -89,13 +89,14 @@ impl DashboardScreen {
                 });
             })),
         );
-        let cashflow_card = WeeklyCashflowCard::render(
+        let cashflow_card = WeeklyCashflowCard::render_with_empty(
             &t(locale, "dashboard.income_vs_expense_title"),
             &cashflow_sub,
             &t(locale, "dashboard.legend_in"),
             &t(locale, "dashboard.legend_out"),
             &snap.cashflow_y_ticks,
             &snap.cashflow_bars,
+            &t(locale, "dashboard.weekly_cash_flow_empty"),
             is_mobile,
             theme,
         );
@@ -162,6 +163,10 @@ impl DashboardScreen {
             cx,
         );
 
+        let show_onboarding_strip = state.wallets.is_empty()
+            && state.transactions.is_empty()
+            && !state.onboarding_strip_dismissed;
+
         let mut content = div()
             .w_full()
             .max_w(px(1440.0))
@@ -174,7 +179,10 @@ impl DashboardScreen {
                 locale,
                 theme,
                 cx,
-            ));
+            ))
+            .children(show_onboarding_strip.then(|| {
+                Self::render_onboarding_strip(snap.is_family, locale, theme, cx)
+            }));
 
         if is_mobile {
             content = content
@@ -355,9 +363,11 @@ impl DashboardScreen {
                         "dash-quick-income-btn",
                         AppIcon::Add,
                         t(locale, "dashboard.quick_income_btn"),
-                        surface.purple_card_bg,
-                        surface.purple_card_hover,
-                        surface.on_purple_ink,
+                        surface.secondary_btn_bg,
+                        surface.secondary_btn_hover,
+                        Some(surface.secondary_btn_border),
+                        surface.emerald,
+                        theme.text_primary,
                         false,
                         theme,
                         cx.listener(|this, _, window, cx| {
@@ -368,8 +378,10 @@ impl DashboardScreen {
                         "dash-quick-expense-btn",
                         AppIcon::Minus,
                         t(locale, "dashboard.quick_expense_btn"),
-                        surface.tile_bg,
-                        surface.tile_hover_bg,
+                        surface.secondary_btn_bg,
+                        surface.secondary_btn_hover,
+                        Some(surface.secondary_btn_border),
+                        surface.coral,
                         theme.text_primary,
                         false,
                         theme,
@@ -384,6 +396,8 @@ impl DashboardScreen {
                             t(locale, "dashboard.quick_handover_short"),
                             surface.gold_card_bg,
                             surface.gold_footer_bg,
+                            None,
+                            surface.on_gold_ink,
                             surface.on_gold_ink,
                             false,
                             theme,
@@ -392,6 +406,135 @@ impl DashboardScreen {
                             }),
                         )
                     })),
+            )
+    }
+
+    fn render_onboarding_strip(
+        is_family: bool,
+        locale: Locale,
+        theme: &SemanticTheme,
+        cx: &Context<RootView>,
+    ) -> impl IntoElement {
+        let surface = DashboardSurface::from_theme(theme);
+        let step_style = |id: &'static str, label: String| {
+            div()
+                .id(id)
+                .px(px(10.0))
+                .py(px(5.0))
+                .rounded(theme.radius_md())
+                .bg(surface.tonal_bg)
+                .cursor_pointer()
+                .hover(move |s| s.bg(surface.tonal_hover_bg))
+                .text_xs()
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(theme.text_primary)
+                .child(label)
+        };
+
+        div()
+            .id("dash-onboarding-strip")
+            .w_full()
+            .px(px(16.0))
+            .py(px(10.0))
+            .rounded(theme.radius_xl())
+            .bg(surface.card_bg)
+            .border_1()
+            .border_color(surface.card_border)
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .items_center()
+            .justify_between()
+            .gap(px(10.0))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_row()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(px(8.0))
+                    .child(
+                        div()
+                            .text_xs()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(theme.text_muted)
+                            .child(t(locale, "dashboard.get_started_title")),
+                    )
+                    .child(
+                        step_style(
+                            "dash-onboard-step-wallet",
+                            t(locale, "dashboard.get_started_step_wallet"),
+                        )
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.open_modal(
+                                crate::state::ActiveModal::AddWallet,
+                                window,
+                                cx,
+                            );
+                        })),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(theme.text_muted)
+                            .child("→"),
+                    )
+                    .child(
+                        step_style(
+                            "dash-onboard-step-entry",
+                            t(locale, "dashboard.get_started_step_entry"),
+                        )
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.open_quick_entry(window, cx);
+                        })),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(theme.text_muted)
+                            .child("→"),
+                    )
+                    .child(
+                        step_style(
+                            "dash-onboard-step-invite",
+                            t(locale, "dashboard.get_started_step_invite"),
+                        )
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            if is_family {
+                                this.open_modal(
+                                    crate::state::ActiveModal::InviteMember,
+                                    window,
+                                    cx,
+                                );
+                            } else {
+                                this.open_family_settings(cx);
+                            }
+                        })),
+                    ),
+            )
+            .child(
+                div()
+                    .id("dash-onboard-dismiss")
+                    .size(px(26.0))
+                    .flex_shrink_0()
+                    .rounded(theme.radius_sm())
+                    .cursor_pointer()
+                    .hover(|s| s.bg(surface.tonal_hover_bg))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.state.onboarding_strip_dismissed = true;
+                        cx.notify();
+                    }))
+                    .child(
+                        svg()
+                            .path(AppIcon::Close.asset_path())
+                            .size(px(IconSize::Xs.px()))
+                            .text_color(theme.text_muted),
+                    ),
             )
     }
 
@@ -413,9 +556,11 @@ impl DashboardScreen {
                 "dash-mob-quick-income-btn",
                 AppIcon::Add,
                 t(locale, "dashboard.quick_income_btn"),
-                surface.purple_card_bg,
-                surface.purple_card_hover,
-                surface.on_purple_ink,
+                surface.secondary_btn_bg,
+                surface.secondary_btn_hover,
+                Some(surface.secondary_btn_border),
+                surface.emerald,
+                theme.text_primary,
                 true,
                 theme,
                 cx.listener(|this, _, window, cx| {
@@ -426,8 +571,10 @@ impl DashboardScreen {
                 "dash-mob-quick-expense-btn",
                 AppIcon::Minus,
                 t(locale, "dashboard.quick_expense_btn"),
-                surface.tile_bg,
-                surface.tile_hover_bg,
+                surface.secondary_btn_bg,
+                surface.secondary_btn_hover,
+                Some(surface.secondary_btn_border),
+                surface.coral,
                 theme.text_primary,
                 true,
                 theme,
@@ -442,6 +589,8 @@ impl DashboardScreen {
                     t(locale, "dashboard.quick_handover_short"),
                     surface.gold_card_bg,
                     surface.gold_footer_bg,
+                    None,
+                    surface.on_gold_ink,
                     surface.on_gold_ink,
                     true,
                     theme,
@@ -460,7 +609,9 @@ fn render_quick_action_pill(
     label: String,
     bg: Hsla,
     hover_bg: Hsla,
-    fg: Hsla,
+    border: Option<Hsla>,
+    icon_fg: Hsla,
+    text_fg: Hsla,
     full_width: bool,
     theme: &SemanticTheme,
     on_click: impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut gpui_kit::App) + 'static,
@@ -483,16 +634,20 @@ fn render_quick_action_pill(
             svg()
                 .path(icon.asset_path())
                 .size(px(IconSize::Xs.px()))
-                .text_color(fg),
+                .text_color(icon_fg),
         )
         .child(
             div()
                 .truncate()
                 .text_xs()
                 .font_weight(FontWeight::SEMIBOLD)
-                .text_color(fg)
+                .text_color(text_fg)
                 .child(label),
         );
+
+    if let Some(border_color) = border {
+        btn = btn.border_1().border_color(border_color);
+    }
 
     if full_width {
         btn = btn.w_full().min_w_0();

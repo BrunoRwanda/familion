@@ -14,11 +14,11 @@ use super::auth_views::{render_login_view, render_welcome_view};
 use crate::RootView;
 use crate::common::utils::StyleComposeExt as _;
 use crate::common::{Button, ButtonSize};
-use crate::components::icon::AppIcon;
+use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::hooks::use_mobile::{MOBILE_BREAKPOINT, viewport_height, viewport_width};
 use crate::safe_area::SafeAreaInsets;
 use crate::state::{AppState, AuthViewMode};
-use crate::theme::SemanticTheme;
+use crate::theme::{SemanticTheme, ThemeMode};
 use crate::updater::ui::UpdateBanner;
 
 const AUTH_MAX_WIDTH_PX: f32 = 380.0;
@@ -166,7 +166,7 @@ impl AuthScreen {
             .font_family(theme.font_family)
             // Geometric dark/light SVG backdrop
             .child(AuthBackdrop::render(window, theme))
-            // Top Bar: Back button only when navigating away from Welcome
+            // Top Bar: Back button (when navigating away from Welcome) on left + standalone Theme toggle on right
             .child(
                 div()
                     .w_full()
@@ -174,7 +174,7 @@ impl AuthScreen {
                     .flex()
                     .flex_row()
                     .items_center()
-                    .justify_start()
+                    .justify_between()
                     .pt(px(layout.top_bar_pt) + effective_safe_area.top_px())
                     .pb(px(8.0))
                     .pl(px(layout.outer_px) + effective_safe_area.left_px())
@@ -192,6 +192,27 @@ impl AuthScreen {
                             .into_any_element()
                     } else {
                         div().h(px(36.0)).w(px(1.0)).into_any_element()
+                    })
+                    .child({
+                        let next_dark = theme.mode != ThemeMode::Dark;
+                        Button::new("auth-top-theme-toggle")
+                            .ghost()
+                            .size(ButtonSize::IconSm)
+                            .rounded(px(10.0))
+                            .theme(theme)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.set_theme_mode(next_dark, cx);
+                            }))
+                            .child(app_icon(
+                                if next_dark {
+                                    AppIcon::Moon
+                                } else {
+                                    AppIcon::Sun
+                                },
+                                IconSize::Md,
+                                IconTone::Muted,
+                                theme,
+                            ))
                     }),
             )
             // Scrollable Main Body

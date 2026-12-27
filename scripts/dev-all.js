@@ -300,9 +300,9 @@ function prefixStream(readable, svc, isError) {
   });
 }
 
-const childEnv = { ...process.env, FORCE_COLOR: "1" };
-// Keep cargo's colored output when its stdout is piped through the prefixer.
-if (!rawOutput) childEnv.CARGO_TERM_COLOR = "always";
+const childEnv = rawOutput
+  ? { FORCE_COLOR: "1" }
+  : { FORCE_COLOR: "1", CARGO_TERM_COLOR: "always" };
 
 function launch(svc) {
   const child = spawnTree(svc.cmd, {
