@@ -1,9 +1,11 @@
-//! Live global `$1 USD` exchange-rate synchronization and instant display currency switching.
+//! Live global `$1 USD` exchange-rate synchronization and internet-gated display currency switching.
 
 use std::collections::HashMap;
 
 use gpui_kit::Context;
 use rust_decimal::Decimal;
+#[cfg(not(target_arch = "wasm32"))]
+use umuryango_core_domain::SyncStatus;
 
 use crate::RootView;
 use crate::common::currencies::{parse_usd_rates_payload, rate_from_rwf_via_usd};
@@ -19,7 +21,7 @@ const WEB_STORAGE_FX_UPDATED: &str = "familion.currency_updated_at";
 
 impl RootView {
     /// Restores cached USD exchange rates and display currency on WebAssembly startup,
-    /// then fetches fresh live `$1` rates for all world currencies in the background.
+    /// then probes live internet access and `$1` rates in the background.
     pub fn init_currency_rates(&mut self, cx: &mut Context<Self>) {
         #[cfg(target_arch = "wasm32")]
         {
@@ -58,11 +60,19 @@ impl RootView {
         self.refresh_currency_rates_internal(None, show_error_toast, cx);
     }
 
-    /// Switches the active display currency (default `"RWF"`), applying preloaded live rates
-    /// immediately and refreshing from the live USD FX feed when needed.
+    /// Switches the active display currency ONLY when live internet connectivity is available.
+    /// Offline currency changes are blocked so stale/missing exchange rates are never applied.
     pub fn set_display_currency(&mut self, target_code: &str, cx: &mut Context<Self>) {
         let code = target_code.trim().to_ascii_uppercase();
         if code.is_empty() {
+            return;
+        }
+        let locale = self.state.locale;
+
+        if self.state.is_currency_offline() {
+            self.state
+                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+            cx.notify();
             return;
         }
 
@@ -70,9 +80,6 @@ impl RootView {
             self.state.display_currency = "RWF".to_string();
             self.state.currency_rate_from_rwf = Decimal::ONE;
             self.persist_currency_preferences();
-            if self.state.currency_usd_rates.is_empty() && !self.state.currency_rate_loading {
-                self.refresh_currency_rates_internal(None, false, cx);
-            }
             cx.notify();
             return;
         }
@@ -118,6 +125,11 @@ impl RootView {
         updated: Option<String>,
         pending_target: Option<String>,
     ) {
+        self.state.currency_rate_offline = false;
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.state.sync_status == SyncStatus::Offline {
+            self.state.sync_status = SyncStatus::Synced;
+        }
         self.state.currency_usd_rates = rates;
         if updated.is_some() {
             self.state.currency_rate_updated_at = updated;
@@ -146,6 +158,19 @@ impl RootView {
             return;
         }
         let locale = self.state.locale;
+
+        #[cfg(target_arch = "wasm32")]
+        if !crate::web_platform::is_browser_online() {
+            self.state.currency_rate_loading = false;
+            self.state.currency_rate_offline = true;
+            if show_error_toast {
+                self.state
+                    .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+            }
+            cx.notify();
+            return;
+        }
+
         self.state.currency_rate_loading = true;
         cx.notify();
 
@@ -155,6 +180,9 @@ impl RootView {
                 let resp = reqwest::get(LIVE_USD_FX_URL)
                     .await
                     .map_err(|e| e.to_string())?;
+                if !resp.status().is_success() {
+                    return Err(format!("HTTP {}", resp.status()));
+                }
                 let body: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
                 parse_usd_rates_payload(&body)
             });
@@ -167,13 +195,15 @@ impl RootView {
                         Ok((rates, updated)) => {
                             this.apply_fetched_usd_rates(rates, updated, pending_target);
                         }
-                        Err(_) if show_error_toast => {
-                            this.state.set_toast(
-                                umuryango_i18n::t(locale, "errors.network_offline"),
-                                true,
-                            );
+                        Err(_) => {
+                            this.state.currency_rate_offline = true;
+                            if show_error_toast {
+                                this.state.set_toast(
+                                    umuryango_i18n::t(locale, "errors.network_offline"),
+                                    true,
+                                );
+                            }
                         }
-                        Err(_) => {}
                     }
                     cx.notify();
                 });
@@ -201,13 +231,15 @@ impl RootView {
                         Ok((rates, updated)) => {
                             this.apply_fetched_usd_rates(rates, updated, pending_target);
                         }
-                        Err(_) if show_error_toast => {
-                            this.state.set_toast(
-                                umuryango_i18n::t(locale, "errors.network_offline"),
-                                true,
-                            );
+                        Err(_) => {
+                            this.state.currency_rate_offline = true;
+                            if show_error_toast {
+                                this.state.set_toast(
+                                    umuryango_i18n::t(locale, "errors.network_offline"),
+                                    true,
+                                );
+                            }
                         }
-                        Err(_) => {}
                     }
                     cx.notify();
                 });

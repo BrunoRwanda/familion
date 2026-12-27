@@ -1,11 +1,21 @@
 //! Read-only member and wallet lookup helpers on `AppState`.
 
+use umuryango_core_domain::SyncStatus;
 use umuryango_core_domain::models::Wallet;
 use uuid::Uuid;
 
 use crate::state::AppState;
 
 impl AppState {
+    /// Returns `true` when the device currently has no internet access for live FX rates.
+    pub fn is_currency_offline(&self) -> bool {
+        #[cfg(target_arch = "wasm32")]
+        if !crate::web_platform::is_browser_online() {
+            return true;
+        }
+        self.sync_status == SyncStatus::Offline || self.currency_rate_offline
+    }
+
     /// Resolves the custodian display name for a wallet from real PostgreSQL metadata.
     pub fn custodian_name_for_wallet(&self, wallet: &Wallet) -> Option<String> {
         if let Some(name) = self.wallet_custodian_names.get(&wallet.id) {

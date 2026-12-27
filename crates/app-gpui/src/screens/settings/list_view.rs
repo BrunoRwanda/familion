@@ -154,13 +154,14 @@ pub(super) fn render(
         Some(&language_value),
         "language locale english kinyarwanda ikinyarwanda rwanda ururimi translation",
     );
-    let show_currency = matches_query(
-        &query,
-        &currency_title,
-        None,
-        Some(&state.display_currency),
-        &currency_keywords,
-    );
+    let show_currency = !state.is_currency_offline()
+        && matches_query(
+            &query,
+            &currency_title,
+            None,
+            Some(&state.display_currency),
+            &currency_keywords,
+        );
     let appearance_keywords = format!(
         "appearance theme dark light system mode color colors hex preset palette brand accent balance hero gold emerald sapphire slate obsidian rose purple corner radius sharp subtle default rounded pill border shape customize ui amabara umukara urumuri imiterere {} {} {} {} {} {} {} {} {}",
         t(loc, "settings.appearance_mode"),

@@ -226,6 +226,13 @@ struct WebApiErrorBody {
     error: String,
 }
 
+/// Returns `false` when the browser explicitly reports offline (`navigator.onLine === false`).
+pub fn is_browser_online() -> bool {
+    web_sys::window()
+        .map(|w| w.navigator().on_line())
+        .unwrap_or(true)
+}
+
 /// Sleeps for `ms` milliseconds inside the browser event loop.
 pub async fn web_sleep_ms(ms: i32) {
     let promise = js_sys::Promise::new(&mut |resolve, _reject| {

@@ -382,6 +382,9 @@ impl RootView {
         if should_mark_notifications_read {
             self.mark_all_notifications_read_backend(cx);
         }
+        if screen == Screen::Settings {
+            self.refresh_currency_rates(false, cx);
+        }
         if self.is_mobile_viewport {
             self.state.sidebar_open = false;
         }

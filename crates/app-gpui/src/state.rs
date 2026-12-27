@@ -125,6 +125,7 @@ pub struct AppState {
     pub currency_rate_from_rwf: Decimal,
     pub currency_usd_rates: HashMap<String, Decimal>,
     pub currency_rate_loading: bool,
+    pub currency_rate_offline: bool,
     pub currency_rate_updated_at: Option<String>,
     pub theme_preference: ThemePreferenceMode,
     pub radius_preset: CornerRadiusPreset,
@@ -326,6 +327,7 @@ impl Default for AppState {
             currency_rate_from_rwf: Decimal::ONE,
             currency_usd_rates: HashMap::new(),
             currency_rate_loading: false,
+            currency_rate_offline: false,
             currency_rate_updated_at: None,
             theme_preference: ThemePreferenceMode::System,
             radius_preset,
@@ -545,6 +547,7 @@ impl AppState {
         } else {
             SyncStatus::Synced
         };
+        self.currency_rate_offline = false;
     }
 
     pub fn switch_scope(

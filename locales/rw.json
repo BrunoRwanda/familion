@@ -987,6 +987,8 @@
     "currency_default_hint": "Ifaranga fatizo ni RWF. Guhitamo irindi faranga bihindura imibare hakoreshejwe igipimo cy'ivunjisha cy'ako kanya.",
     "currency_usd_base_hint": "Igipimo cy'ako kanya kuri 1$ (USD) · Ifaranga fatizo: RWF",
     "currency_loading_rates": "Birimo gukurura ibipimo bya 1$...",
+    "currency_offline_title": "Nta Murandasi Ihari",
+    "currency_offline_desc": "Ibipimo by'ivunjisha bya 1$ bisaba murandasi. Huza na murandasi kugira ngo urebe cyangwa uhindure ifaranga.",
     "subtitle": "Ibyo uhitamo n'isura ya porogaramu",
     "theme_mode": "Umucyo n'Umwijima (Appearance Mode)",
     "color_palette": "Amabara ya Porogaramu",

@@ -1,5 +1,6 @@
 //! Currency subpage: select display currency (default: RWF) and view live `1$` exchange rates
-//! across all world countries simultaneously without requiring per-row clicks.
+//! across all world countries simultaneously when online. Hides currencies and disables
+//! currency switching whenever the device has no internet connection.
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -11,7 +12,10 @@ use super::SettingsScreenInputs;
 use crate::RootView;
 use crate::common::countries::country_flag_path;
 use crate::common::currencies::{CURRENCIES, format_usd_benchmark_line};
-use crate::common::{Button, ButtonSize, ButtonVariant, Input, Spinner};
+use crate::common::{
+    Button, ButtonSize, ButtonVariant, Empty, EmptyContent, EmptyDescription, EmptyHeader,
+    EmptyMedia, EmptyTitle, Input, Spinner,
+};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::state::AppState;
 use crate::theme::SemanticTheme;
@@ -23,6 +27,72 @@ pub(super) fn render(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let loc = state.locale;
+
+    // When offline, do not display or allow selecting currencies.
+    if state.is_currency_offline() {
+        return div()
+            .id("settings-currency-offline")
+            .w_full()
+            .py(px(16.0))
+            .child(
+                Empty::new()
+                    .bordered(true)
+                    .theme(theme)
+                    .bg(theme.bg_surface)
+                    .p(px(28.0))
+                    .child(
+                        EmptyHeader::new()
+                            .child(EmptyMedia::from_icon(AppIcon::SyncOffline).theme(theme))
+                            .child(
+                                EmptyTitle::new(t(loc, "settings.currency_offline_title"))
+                                    .theme(theme),
+                            )
+                            .child(
+                                EmptyDescription::new(t(loc, "settings.currency_offline_desc"))
+                                    .theme(theme),
+                            ),
+                    )
+                    .child(
+                        EmptyContent::new().child(
+                            Button::new("settings-currency-retry-btn")
+                                .variant(ButtonVariant::Outline)
+                                .size(ButtonSize::Sm)
+                                .icon_start(AppIcon::SyncOnline)
+                                .label(t(loc, "updater.retry"))
+                                .loading(state.currency_rate_loading)
+                                .theme(theme)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.refresh_currency_rates(true, cx);
+                                })),
+                        ),
+                    ),
+            )
+            .into_any_element();
+    }
+
+    let loading_label = t(loc, "settings.currency_loading_rates");
+
+    // Initial live check before rates arrive: wait for confirmed internet + live 1$ data
+    if state.currency_rate_loading && state.currency_usd_rates.is_empty() {
+        return div()
+            .id("settings-currency-loading")
+            .w_full()
+            .py(px(40.0))
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .gap(px(10.0))
+            .child(Spinner::new().size(IconSize::Md).theme(theme))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(theme.text_muted)
+                    .child(loading_label),
+            )
+            .into_any_element();
+    }
+
     let active_code = state.display_currency.as_str();
     let query = inputs.currency_search.read(cx).value().trim().to_lowercase();
     let has_query = !query.is_empty();
@@ -43,7 +113,6 @@ pub(super) fn render(
         })
         .collect();
 
-    let loading_label = t(loc, "settings.currency_loading_rates");
     let benchmark_hint = t(loc, "settings.currency_usd_base_hint");
 
     div()
@@ -183,13 +252,7 @@ pub(super) fn render(
                     let hover_bg = theme.bg_elevated.opacity(0.45);
                     let code = opt.code;
                     let sub_text = format_usd_benchmark_line(opt, &state.currency_usd_rates)
-                        .unwrap_or_else(|| {
-                            if state.currency_rate_loading {
-                                format!("{} · {}", opt.symbol, loading_label)
-                            } else {
-                                opt.symbol.to_string()
-                            }
-                        });
+                        .unwrap_or_else(|| opt.symbol.to_string());
 
                     div()
                         .id(format!("settings-currency-{code}"))
@@ -257,24 +320,15 @@ pub(super) fn render(
                                 ),
                         )
                         .children(selected.then(|| {
-                            div().flex_shrink_0().child(if state.currency_rate_loading
-                                && state.currency_usd_rates.is_empty()
-                            {
-                                Spinner::new()
-                                    .size(IconSize::Sm)
-                                    .theme(theme)
-                                    .into_any_element()
-                            } else {
-                                app_icon(
-                                    AppIcon::Check,
-                                    IconSize::Md,
-                                    IconTone::AccentPrimary,
-                                    theme,
-                                )
-                                .into_any_element()
-                            })
+                            div().flex_shrink_0().child(app_icon(
+                                AppIcon::Check,
+                                IconSize::Md,
+                                IconTone::AccentPrimary,
+                                theme,
+                            ))
                         }))
                 }))
                 .into_any_element()
         })
+        .into_any_element()
 }

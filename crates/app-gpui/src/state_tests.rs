@@ -833,3 +833,19 @@ fn select_screen_sets_directional_page_transition() {
     state.select_screen(Screen::Dashboard);
     assert_eq!(state.nav_transition_id, settled_id);
 }
+
+#[test]
+fn currency_is_hidden_and_locked_when_offline() {
+    let mut state = AppState::new(Uuid::new_v4(), "Tester".into());
+    assert!(!state.is_currency_offline());
+
+    state.sync_status = SyncStatus::Offline;
+    assert!(state.is_currency_offline());
+
+    state.sync_status = SyncStatus::Synced;
+    state.currency_rate_offline = true;
+    assert!(state.is_currency_offline());
+
+    state.currency_rate_offline = false;
+    assert!(!state.is_currency_offline());
+}
