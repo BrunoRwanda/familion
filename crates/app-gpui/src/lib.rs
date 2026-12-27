@@ -1,6 +1,7 @@
 mod actions_auth;
 mod actions_auth_oauth;
 mod actions_auth_web;
+mod actions_currency;
 mod actions_family_requests;
 mod actions_ledger;
 mod actions_modals;
@@ -35,6 +36,7 @@ pub mod screens;
 pub mod sms_capture;
 pub mod state;
 pub mod state_persistence;
+mod state_queries;
 pub mod state_types;
 pub mod theme;
 pub mod theme_presets;
@@ -46,7 +48,6 @@ pub mod window_state;
 pub use web::{mount_gpui_app, run};
 
 use std::sync::{Arc, Mutex};
-#[cfg(feature = "native")]
 use std::time::Duration;
 
 use api_bridge::ApiBridge;
@@ -61,7 +62,7 @@ use components::navbar::NavbarInputs;
 use components::quick_entry::{QuickEntryDialog, QuickEntryForm};
 use components::quick_entry_inputs::QuickEntryInputs;
 use gpui_kit::{
-    AnyElement, Context, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton,
+    Context, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton,
     ParentElement, Render, StatefulInteractiveElement, Styled, Subscription, Task, Window, div, px,
 };
 pub use safe_area::SafeAreaInsets;
@@ -79,15 +80,6 @@ use umuryango_core_domain::realtime::RealtimeEvent;
 
 pub const APP_ICON_256_PNG: &[u8] = include_bytes!("../assets/icons/icon-256.png");
 pub const APP_LOGO_256_PNG: &[u8] = include_bytes!("../assets/icons/logo-256.png");
-
-fn update_banner_max_width(screen: Screen) -> f32 {
-    match screen {
-        Screen::Auth | Screen::Onboarding => 520.0,
-        Screen::Settings => 720.0,
-        Screen::Terms | Screen::Notifications => 760.0,
-        _ => 1440.0,
-    }
-}
 
 pub struct RootView {
     pub state: AppState,
@@ -339,6 +331,7 @@ impl RootView {
             view.load_sms_capture_from_db();
             view.apply_pending_sms_launch_action(window, cx);
         }
+        view.init_currency_rates(cx);
         view.init_updater(window, cx);
         #[cfg(all(target_os = "android", feature = "native"))]
         {
@@ -405,6 +398,7 @@ impl RootView {
         self.state.nav_history_idx -= 1;
         if let Some(&target) = self.state.nav_history.get(self.state.nav_history_idx) {
             self.state.nav_history_traversing = true;
+            self.state.nav_transition_direction = -1;
             self.select_screen(target, cx);
             self.state.nav_history_traversing = false;
         }
@@ -417,6 +411,7 @@ impl RootView {
         self.state.nav_history_idx += 1;
         if let Some(&target) = self.state.nav_history.get(self.state.nav_history_idx) {
             self.state.nav_history_traversing = true;
+            self.state.nav_transition_direction = 1;
             self.select_screen(target, cx);
             self.state.nav_history_traversing = false;
         }
@@ -611,88 +606,6 @@ impl RootView {
         }
     }
 
-    fn render_active_screen(&self, window: &Window, cx: &Context<Self>) -> AnyElement {
-        let theme = &self.state.theme;
-        match self.state.current_screen {
-            Screen::Auth => screens::AuthScreen::render(
-                "screen-auth",
-                &self.state,
-                &self.auth_inputs,
-                theme,
-                window,
-                cx,
-            )
-            .into_any_element(),
-            Screen::Onboarding => screens::OnboardingScreen::render(
-                "screen-onboarding",
-                &self.state,
-                &self.onboarding_inputs,
-                theme,
-                window,
-                cx,
-            )
-            .into_any_element(),
-            Screen::Dashboard => screens::DashboardScreen::render(
-                "screen-dashboard",
-                &self.state,
-                self.sms_capture.pending.len(),
-                theme,
-                window,
-                cx,
-            )
-            .into_any_element(),
-            Screen::Transactions => screens::TransactionsScreen::render(
-                "screen-txs",
-                &self.state,
-                &self.money_inputs,
-                &self.money_category_inputs,
-                theme,
-                window,
-                cx,
-            )
-            .into_any_element(),
-            Screen::Reports => {
-                screens::ReportViewScreen::render("screen-reports", &self.state, theme, window, cx)
-                    .into_any_element()
-            }
-            Screen::Projects => {
-                screens::ProjectsScreen::render("screen-projects", &self.state, theme, window, cx)
-                    .into_any_element()
-            }
-            Screen::Loans => screens::LoansScreen::render("screen-loans", &self.state, theme, cx)
-                .into_any_element(),
-            Screen::Plans => {
-                screens::FuturePlansScreen::render("screen-plans", &self.state, theme, cx)
-                    .into_any_element()
-            }
-            Screen::Notifications => screens::NotificationsScreen::render(
-                "screen-notifications",
-                &self.state,
-                theme,
-                window,
-                cx,
-            )
-            .into_any_element(),
-            Screen::Members => {
-                screens::MembersScreen::render("screen-members", &self.state, theme, window, cx)
-                    .into_any_element()
-            }
-            Screen::Settings => screens::SettingsScreen::render(
-                "screen-settings",
-                &self.state,
-                &self.sms_capture,
-                &self.settings_inputs,
-                &self.onboarding_inputs,
-                theme,
-                window,
-                cx,
-            )
-            .into_any_element(),
-            Screen::Terms => screens::TermsScreen::render("screen-terms", &self.state, theme, cx)
-                .into_any_element(),
-        }
-    }
-
     fn render_mobile_sidebar_drawer(
         &self,
         theme: &theme::SemanticTheme,
@@ -812,8 +725,8 @@ impl Render for RootView {
             components::titlebar::is_desktop_titlebar_enabled() && !window.is_fullscreen();
         let is_maximized = window.is_maximized();
 
-        let screen_element = self.render_active_screen(window, cx);
-        let banner_max_w = update_banner_max_width(self.state.current_screen);
+        let animated_screen = screens::render_animated_screen(self, is_mobile, window, cx);
+        let banner_max_w = screens::update_banner_max_width(self.state.current_screen);
         let show_public_shell =
             matches!(self.state.current_screen, Screen::Auth | Screen::Onboarding)
                 || (self.state.current_screen == Screen::Terms
@@ -842,7 +755,7 @@ impl Render for RootView {
                         window,
                         cx,
                     ))
-                    .child(screen_element)
+                    .child(animated_screen)
                     .children(self.render_toast(&theme, cx))
                     .into_any_element()
             } else {
@@ -896,14 +809,7 @@ impl Render for RootView {
                                     })
                                     .flatten(),
                             )
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .w_full()
-                                    .min_h_0()
-                                    .overflow_hidden()
-                                    .child(screen_element),
-                            )
+                            .child(animated_screen)
                             .children((is_mobile && self.state.safe_area.ime_height <= 20.0).then(
                                 || {
                                     components::AppFooter::render(

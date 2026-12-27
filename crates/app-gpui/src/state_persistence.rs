@@ -29,7 +29,8 @@ use crate::state::{
     SESSION_KEY_USER_PHONE, SETTINGS_KEY_ANDROID_PUSH_PROMPTED, SETTINGS_KEY_DEVICE_FINGERPRINT,
     SETTINGS_KEY_NOTIFICATION_PREFS, SETTINGS_KEY_RADIUS_PRESET, SETTINGS_KEY_THEME_CONFIG,
     SETTINGS_KEY_THEME_PREFERENCE,
-    SETTINGS_KEY_DISPLAY_CURRENCY, SETTINGS_KEY_CURRENCY_RATE, ThemePreferenceMode,
+    SETTINGS_KEY_DISPLAY_CURRENCY, SETTINGS_KEY_CURRENCY_RATE, SETTINGS_KEY_USD_RATES_JSON,
+    SETTINGS_KEY_CURRENCY_UPDATED_AT, ThemePreferenceMode,
 };
 #[cfg(not(target_arch = "wasm32"))]
 use rust_decimal::Decimal;
@@ -684,6 +685,14 @@ impl AppState {
             SETTINGS_KEY_CURRENCY_RATE,
             &self.currency_rate_from_rwf.to_string(),
         );
+        if !self.currency_usd_rates.is_empty()
+            && let Ok(rates_json) = serde_json::to_string(&self.currency_usd_rates)
+        {
+            let _ = db.set_config(SETTINGS_KEY_USD_RATES_JSON, &rates_json);
+        }
+        if let Some(ref updated) = self.currency_rate_updated_at {
+            let _ = db.set_config(SETTINGS_KEY_CURRENCY_UPDATED_AT, updated);
+        }
         if let Ok(notif_json) = serde_json::to_string(&self.notification_prefs) {
             let _ = db.set_config(SETTINGS_KEY_NOTIFICATION_PREFS, &notif_json);
         }
@@ -740,6 +749,19 @@ impl AppState {
         if let Ok(Some(prompted)) = db.get_config(SETTINGS_KEY_ANDROID_PUSH_PROMPTED) {
             self.android_push_permission_prompted = prompted.trim().eq_ignore_ascii_case("true");
         }
+        if let Ok(Some(rates_raw)) = db.get_config(SETTINGS_KEY_USD_RATES_JSON)
+            && let Ok(parsed_rates) =
+                serde_json::from_str::<std::collections::HashMap<String, Decimal>>(&rates_raw)
+            && !parsed_rates.is_empty()
+        {
+            self.currency_usd_rates = parsed_rates;
+        }
+        if let Ok(Some(updated_raw)) = db.get_config(SETTINGS_KEY_CURRENCY_UPDATED_AT) {
+            let trimmed = updated_raw.trim();
+            if !trimmed.is_empty() {
+                self.currency_rate_updated_at = Some(trimmed.to_string());
+            }
+        }
         if let Ok(Some(curr)) = db.get_config(SETTINGS_KEY_DISPLAY_CURRENCY) {
             let trimmed = curr.trim().to_ascii_uppercase();
             if !trimmed.is_empty() {
@@ -751,6 +773,12 @@ impl AppState {
             && rate > Decimal::ZERO
         {
             self.currency_rate_from_rwf = rate;
+        }
+        if let Some(derived) = crate::common::currencies::rate_from_rwf_via_usd(
+            &self.display_currency,
+            &self.currency_usd_rates,
+        ) {
+            self.currency_rate_from_rwf = derived;
         }
         if self.display_currency == "RWF" {
             self.currency_rate_from_rwf = Decimal::ONE;

@@ -1,20 +1,18 @@
-//! Currency subpage: select display currency (default: RWF) with live FX conversion.
+//! Currency subpage: select display currency (default: RWF) and view live `1$` exchange rates
+//! across all world countries simultaneously without requiring per-row clicks.
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
     Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled, div, px,
 };
-use rust_decimal::Decimal;
-use rust_decimal::prelude::ToPrimitive;
 use umuryango_i18n::t;
 
 use super::SettingsScreenInputs;
 use crate::RootView;
 use crate::common::countries::country_flag_path;
-use crate::common::currencies::CURRENCIES;
-use crate::common::{Input, Spinner};
+use crate::common::currencies::{CURRENCIES, format_usd_benchmark_line};
+use crate::common::{Button, ButtonSize, ButtonVariant, Input, Spinner};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
-use crate::screens::dashboard::formatters::format_grouped_i128;
 use crate::state::AppState;
 use crate::theme::SemanticTheme;
 
@@ -37,36 +35,24 @@ pub(super) fn render(
                 return true;
             }
             let hay = format!(
-                "{} {} {} {}",
-                opt.code, opt.name, opt.symbol, opt.country_iso
+                "{} {} {} {} {}",
+                opt.code, opt.name, opt.symbol, opt.country_iso, opt.countries
             )
             .to_lowercase();
             query.split_whitespace().all(|tok| hay.contains(tok))
         })
         .collect();
 
-    let rate_text = if active_code == "RWF" {
-        Some(t(loc, "settings.currency_default_hint"))
-    } else if state.currency_rate_from_rwf > Decimal::ZERO {
-        let rwf_per_unit = (Decimal::ONE / state.currency_rate_from_rwf)
-            .round()
-            .to_i128()
-            .unwrap_or(0);
-        Some(format!(
-            "1 {} ≈ {} RWF",
-            active_code,
-            format_grouped_i128(rwf_per_unit)
-        ))
-    } else {
-        None
-    };
+    let loading_label = t(loc, "settings.currency_loading_rates");
+    let benchmark_hint = t(loc, "settings.currency_usd_base_hint");
 
     div()
         .id("settings-currency-view")
         .w_full()
         .flex()
         .flex_col()
-        .gap(px(12.0))
+        .gap(px(10.0))
+        // Search bar
         .child(
             div()
                 .w_full()
@@ -117,6 +103,59 @@ pub(super) fn render(
                         ))
                 })),
         )
+        // Compact live $1 benchmark strip + manual refresh trigger
+        .child(
+            div()
+                .w_full()
+                .px(px(12.0))
+                .py(px(8.0))
+                .rounded(theme.radius_md())
+                .bg(theme.bg_surface)
+                .border_1()
+                .border_color(theme.border_subtle.opacity(0.65))
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(10.0))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .text_xs()
+                        .text_color(theme.text_muted)
+                        .truncate()
+                        .child(benchmark_hint),
+                )
+                .child(
+                    div()
+                        .flex_shrink_0()
+                        .flex()
+                        .items_center()
+                        .child(if state.currency_rate_loading {
+                            Spinner::new()
+                                .size(IconSize::Sm)
+                                .theme(theme)
+                                .into_any_element()
+                        } else {
+                            Button::new("settings-currency-refresh-btn")
+                                .variant(ButtonVariant::Ghost)
+                                .size(ButtonSize::IconSm)
+                                .theme(theme)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.refresh_currency_rates(true, cx);
+                                }))
+                                .child(app_icon(
+                                    AppIcon::SyncOnline,
+                                    IconSize::Sm,
+                                    IconTone::Muted,
+                                    theme,
+                                ))
+                                .into_any_element()
+                        }),
+                ),
+        )
+        // All-country currency rows with live 1$ rate on every row simultaneously
         .child(if filtered.is_empty() {
             div()
                 .w_full()
@@ -143,14 +182,15 @@ pub(super) fn render(
                     };
                     let hover_bg = theme.bg_elevated.opacity(0.45);
                     let code = opt.code;
-                    let sub_text = if selected {
-                        match &rate_text {
-                            Some(rate) => format!("{} · {}", opt.symbol, rate),
-                            None => opt.symbol.to_string(),
-                        }
-                    } else {
-                        opt.symbol.to_string()
-                    };
+                    let sub_text = format_usd_benchmark_line(opt, &state.currency_usd_rates)
+                        .unwrap_or_else(|| {
+                            if state.currency_rate_loading {
+                                format!("{} · {}", opt.symbol, loading_label)
+                            } else {
+                                opt.symbol.to_string()
+                            }
+                        });
+
                     div()
                         .id(format!("settings-currency-{code}"))
                         .w_full()
@@ -186,11 +226,16 @@ pub(super) fn render(
                                 )
                                 .child(
                                     div()
+                                        .flex_1()
+                                        .min_w_0()
                                         .flex()
                                         .flex_col()
                                         .gap(px(2.0))
                                         .child(
                                             div()
+                                                .w_full()
+                                                .min_w_0()
+                                                .truncate()
                                                 .text_sm()
                                                 .font_weight(FontWeight::SEMIBOLD)
                                                 .text_color(theme.text_primary)
@@ -198,14 +243,23 @@ pub(super) fn render(
                                         )
                                         .child(
                                             div()
+                                                .w_full()
+                                                .min_w_0()
+                                                .truncate()
                                                 .text_xs()
-                                                .text_color(theme.text_muted)
+                                                .text_color(if selected {
+                                                    theme.text_secondary
+                                                } else {
+                                                    theme.text_muted
+                                                })
                                                 .child(sub_text),
                                         ),
                                 ),
                         )
                         .children(selected.then(|| {
-                            if state.currency_rate_loading {
+                            div().flex_shrink_0().child(if state.currency_rate_loading
+                                && state.currency_usd_rates.is_empty()
+                            {
                                 Spinner::new()
                                     .size(IconSize::Sm)
                                     .theme(theme)
@@ -218,7 +272,7 @@ pub(super) fn render(
                                     theme,
                                 )
                                 .into_any_element()
-                            }
+                            })
                         }))
                 }))
                 .into_any_element()

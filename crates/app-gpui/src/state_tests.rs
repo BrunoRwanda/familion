@@ -803,3 +803,33 @@ fn leaving_notifications_screen_marks_all_notifications_as_read() {
     assert!(state.notifications[0].is_read);
     assert!(!state.notifications_unread_only);
 }
+
+#[test]
+fn select_screen_sets_directional_page_transition() {
+    let mut state = AppState::new(Uuid::new_v4(), "Tester".into());
+    state.select_screen(Screen::Dashboard);
+    let dash_id = state.nav_transition_id;
+    assert_eq!(state.nav_transition_direction, 1);
+
+    // Home -> Money slides right-to-left (+1)
+    state.select_screen(Screen::Transactions);
+    assert_eq!(state.nav_transition_direction, 1);
+    assert!(state.nav_transition_id > dash_id);
+
+    // Money -> Projects -> Reports slides right-to-left (+1)
+    state.select_screen(Screen::Projects);
+    assert_eq!(state.nav_transition_direction, 1);
+    state.select_screen(Screen::Reports);
+    assert_eq!(state.nav_transition_direction, 1);
+
+    // Reports -> Home slides left-to-right (-1)
+    let before_back = state.nav_transition_id;
+    state.select_screen(Screen::Dashboard);
+    assert_eq!(state.nav_transition_direction, -1);
+    assert!(state.nav_transition_id > before_back);
+
+    // Re-selecting the active screen does not re-trigger animation
+    let settled_id = state.nav_transition_id;
+    state.select_screen(Screen::Dashboard);
+    assert_eq!(state.nav_transition_id, settled_id);
+}

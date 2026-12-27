@@ -985,6 +985,8 @@
     "title": "Settings",
     "currency_title": "Currency",
     "currency_default_hint": "Default currency is RWF. Selecting another currency converts displayed figures using live exchange rates.",
+    "currency_usd_base_hint": "Live rates per 1$ (USD) · Ledger default: RWF",
+    "currency_loading_rates": "Loading live 1$ exchange rates...",
     "subtitle": "Preferences and appearance",
     "theme_mode": "Appearance Mode",
     "color_palette": "Color Palette",

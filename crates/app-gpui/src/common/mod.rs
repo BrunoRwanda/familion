@@ -25,6 +25,7 @@ pub mod command;
 pub mod context_menu;
 pub mod countries;
 pub mod currencies;
+pub mod currencies_catalog;
 pub mod dialog;
 pub mod direction;
 pub mod drawer;

@@ -282,6 +282,24 @@ pub enum Screen {
 }
 
 impl Screen {
+    /// Horizontal navigation order for directional page transitions.
+    pub const fn nav_rank(self) -> u8 {
+        match self {
+            Screen::Auth => 0,
+            Screen::Onboarding => 1,
+            Screen::Dashboard => 2,
+            Screen::Transactions => 3,
+            Screen::Loans => 4,
+            Screen::Plans => 5,
+            Screen::Projects => 6,
+            Screen::Reports => 7,
+            Screen::Members => 8,
+            Screen::Notifications => 9,
+            Screen::Settings => 10,
+            Screen::Terms => 11,
+        }
+    }
+
     pub fn label(&self, locale: Locale) -> String {
         match self {
             Screen::Auth => Translator::t(locale, terms::LOGIN_TITLE, None),

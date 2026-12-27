@@ -48,6 +48,10 @@ pub(crate) const SETTINGS_KEY_DISPLAY_CURRENCY: &str = "settings.display_currenc
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SETTINGS_KEY_CURRENCY_RATE: &str = "settings.currency_rate_from_rwf";
 #[cfg(not(target_arch = "wasm32"))]
+pub(crate) const SETTINGS_KEY_USD_RATES_JSON: &str = "settings.currency_usd_rates_json";
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const SETTINGS_KEY_CURRENCY_UPDATED_AT: &str = "settings.currency_rate_updated_at";
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SETTINGS_KEY_RADIUS_PRESET: &str = "settings.radius_preset";
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SETTINGS_KEY_THEME_CONFIG: &str = "settings.theme_config_json";
@@ -85,6 +89,8 @@ pub struct AppState {
     pub nav_history: Vec<Screen>,
     pub nav_history_idx: usize,
     pub nav_history_traversing: bool,
+    pub nav_transition_direction: i8,
+    pub nav_transition_id: u64,
     pub show_command_palette: bool,
     pub command_query: String,
     pub dashboard_period: Option<DashboardPeriod>,
@@ -111,11 +117,13 @@ pub struct AppState {
     pub report_period_menu_open: bool,
     pub report_export_menu_open: bool,
     pub report_share_dialog_open: bool,
+    pub last_report_share_url: Option<String>,
     pub report_last_export_path: Option<String>,
 
     pub locale: Locale,
     pub display_currency: String,
     pub currency_rate_from_rwf: Decimal,
+    pub currency_usd_rates: HashMap<String, Decimal>,
     pub currency_rate_loading: bool,
     pub currency_rate_updated_at: Option<String>,
     pub theme_preference: ThemePreferenceMode,
@@ -283,6 +291,8 @@ impl Default for AppState {
             nav_history: Vec::new(),
             nav_history_idx: 0,
             nav_history_traversing: false,
+            nav_transition_direction: 1,
+            nav_transition_id: 0,
             show_command_palette: false,
             command_query: String::new(),
             dashboard_period: None,
@@ -308,11 +318,13 @@ impl Default for AppState {
             report_period_menu_open: false,
             report_export_menu_open: false,
             report_share_dialog_open: false,
+            last_report_share_url: None,
             report_last_export_path: None,
 
             locale: Locale::Rw,
             display_currency: "RWF".to_string(),
             currency_rate_from_rwf: Decimal::ONE,
+            currency_usd_rates: HashMap::new(),
             currency_rate_loading: false,
             currency_rate_updated_at: None,
             theme_preference: ThemePreferenceMode::System,
@@ -566,6 +578,7 @@ impl AppState {
         self.report_period_menu_open = false;
         self.report_export_menu_open = false;
         self.report_share_dialog_open = false;
+        self.last_report_share_url = None;
         self.report_last_export_path = None;
         self.wallets.clear();
         self.wallet_custodian_names.clear();
@@ -629,6 +642,7 @@ impl AppState {
         self.report_period_menu_open = false;
         self.report_export_menu_open = false;
         self.report_share_dialog_open = false;
+        self.last_report_share_url = None;
         self.selected_member_id = None;
         self.member_detail_return_screen = None;
         self.member_detail_tx_filter = MemberTxFilter::All;
@@ -647,6 +661,12 @@ impl AppState {
                 self.nav_history.push(screen);
                 self.nav_history_idx = self.nav_history.len() - 1;
             }
+        }
+        if screen != self.current_screen {
+            if !self.nav_history_traversing {
+                self.nav_transition_direction = if screen.nav_rank() < self.current_screen.nav_rank() { -1 } else { 1 };
+            }
+            self.nav_transition_id = self.nav_transition_id.wrapping_add(1).max(1);
         }
         self.current_screen = screen;
     }
@@ -796,81 +816,6 @@ impl AppState {
             )
     }
 
-    /// Resolves the custodian display name for a wallet from real PostgreSQL metadata.
-    pub fn custodian_name_for_wallet(&self, wallet: &Wallet) -> Option<String> {
-        if let Some(name) = self.wallet_custodian_names.get(&wallet.id) {
-            return Some(name.clone());
-        }
-        if let Some(cid) = wallet.custodian_id {
-            return self.actor_name(cid);
-        }
-        None
-    }
-
-    /// Resolves a wallet ID to its display name in the active scope.
-    pub fn wallet_name(&self, wallet_id: Uuid) -> String {
-        self.wallets
-            .iter()
-            .find(|w| w.id == wallet_id)
-            .map(|w| w.name.clone())
-            .unwrap_or_else(|| "\u{2014}".to_string())
-    }
-
-    /// Resolves a user ID to a real member name (or current user's name).
-    pub fn actor_name(&self, user_id: Uuid) -> Option<String> {
-        if user_id == self.user_id && !self.user_name.is_empty() {
-            return Some(self.user_name.clone());
-        }
-        self.family_members
-            .iter()
-            .find(|m| m.user_id == user_id)
-            .map(|m| {
-                m.display_name
-                    .clone()
-                    .unwrap_or_else(|| m.full_name.clone())
-            })
-    }
-
-    /// Resolves an acting member's avatar URL from current profile or cached family member lists.
-    pub fn resolve_actor_avatar(&self, actor_name: &str) -> Option<&str> {
-        let needle = actor_name.trim();
-        if needle.is_empty() {
-            return None;
-        }
-        if !self.user_name.trim().is_empty()
-            && self.user_name.trim().eq_ignore_ascii_case(needle)
-            && let Some(url) = self
-                .user_avatar_url
-                .as_deref()
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-        {
-            return Some(url);
-        }
-        for member in self
-            .family_members
-            .iter()
-            .chain(self.settings_family_members.iter())
-        {
-            let matches_full = member.full_name.trim().eq_ignore_ascii_case(needle);
-            let matches_display = member
-                .display_name
-                .as_deref()
-                .map(str::trim)
-                .is_some_and(|d| d.eq_ignore_ascii_case(needle));
-            if (matches_full || matches_display)
-                && let Some(url) = member
-                    .avatar_url
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-            {
-                return Some(url);
-            }
-        }
-        None
-    }
-
     /// Process an incoming real-time event received from the WebSocket broadcast hub.
     pub fn apply_realtime_event(&mut self, event: RealtimeEvent, db: Option<&LocalDatabase>) {
         let formatted = event.format_notification(self.locale);
@@ -955,23 +900,18 @@ impl AppState {
             .sum()
     }
 
-    /// Computes dynamic expense breakdown by category from real transactions.
-    /// Returns `(category, amount, percentage)` sorted descending by amount.
     pub fn expense_category_breakdown(&self) -> Vec<(String, Decimal, i32)> {
         let mut totals: HashMap<String, Decimal> = HashMap::new();
         let mut grand_total = Decimal::ZERO;
-
         for tx in &self.transactions {
             if tx.tx_type == TransactionType::Expense && tx.amount > Decimal::ZERO {
                 *totals.entry(tx.category.clone()).or_insert(Decimal::ZERO) += tx.amount;
                 grand_total += tx.amount;
             }
         }
-
         if grand_total <= Decimal::ZERO {
             return Vec::new();
         }
-
         let mut rows: Vec<(String, Decimal, i32)> = totals
             .into_iter()
             .map(|(cat, amt)| {
@@ -982,7 +922,6 @@ impl AppState {
                 (cat, amt, pct)
             })
             .collect();
-
         rows.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
         rows.truncate(6);
         rows

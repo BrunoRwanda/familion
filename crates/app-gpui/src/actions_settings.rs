@@ -141,6 +141,8 @@ impl RootView {
         } else if subpage == SettingsSubpage::Devices {
             self.register_current_device(cx);
             self.refresh_devices(cx);
+        } else if subpage == SettingsSubpage::Currency {
+            self.refresh_currency_rates(false, cx);
         }
         cx.notify();
     }
