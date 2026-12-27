@@ -533,6 +533,9 @@ impl RootView {
         );
         self.state.unread_notifications_count += 1;
         self.state.set_toast(msg.clone(), false);
+        if !crate::notifications_native::has_notification_permission() {
+            let _ = crate::notifications_native::request_notification_permission();
+        }
         crate::notifications_native::show_desktop_notification(
             "Familion",
             &msg,
@@ -678,92 +681,6 @@ impl RootView {
             let _ = device_id;
             self.state
                 .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
-        }
-    }
-
-    /// Switches the active display currency (default `"RWF"`) and fetches the live FX rate from RWF.
-    pub fn set_display_currency(&mut self, target_code: &str, cx: &mut Context<Self>) {
-        let code = target_code.trim().to_ascii_uppercase();
-        if code.is_empty() {
-            return;
-        }
-        let locale = self.state.locale;
-
-        if code == "RWF" {
-            self.state.display_currency = "RWF".to_string();
-            self.state.currency_rate_from_rwf = rust_decimal::Decimal::ONE;
-            self.state.currency_rate_loading = false;
-            self.state.currency_rate_updated_at = None;
-            #[cfg(not(target_arch = "wasm32"))]
-            if let Some(ref db) = self.db
-                && let Ok(locked) = db.lock()
-            {
-                self.state.save_settings_to_db(&locked);
-            }
-            cx.notify();
-            return;
-        }
-
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            use std::str::FromStr;
-
-            self.state.currency_rate_loading = true;
-            cx.notify();
-            let req_code = code.clone();
-            let fut = self.api.run(async move {
-                let resp = reqwest::get("https://open.er-api.com/v6/latest/RWF")
-                    .await
-                    .map_err(|e| e.to_string())?;
-                let body: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
-                let rate_val = body
-                    .get("rates")
-                    .and_then(|r| r.get(&req_code))
-                    .ok_or_else(|| "Currency rate not found".to_string())?;
-                let rate_str = rate_val.to_string();
-                let rate = rust_decimal::Decimal::from_str(rate_str.trim())
-                    .map_err(|e| e.to_string())?;
-                if rate <= rust_decimal::Decimal::ZERO {
-                    return Err("Invalid exchange rate".to_string());
-                }
-                let updated = body
-                    .get("time_last_update_utc")
-                    .and_then(|v| v.as_str())
-                    .map(ToOwned::to_owned);
-                Ok((rate, updated))
-            });
-
-            cx.spawn(async move |this, cx| {
-                let res = fut.await;
-                let _ = this.update(cx, |this, cx| {
-                    this.state.currency_rate_loading = false;
-                    match res {
-                        Ok((rate, updated)) => {
-                            this.state.display_currency = code;
-                            this.state.currency_rate_from_rwf = rate;
-                            this.state.currency_rate_updated_at = updated;
-                            if let Some(ref db) = this.db
-                                && let Ok(locked) = db.lock()
-                            {
-                                this.state.save_settings_to_db(&locked);
-                            }
-                        }
-                        Err(_) => {
-                            this.state.set_toast(
-                                umuryango_i18n::t(locale, "errors.network_offline"),
-                                true,
-                            );
-                        }
-                    }
-                    cx.notify();
-                });
-            })
-            .detach();
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            let _ = locale;
             cx.notify();
         }
     }

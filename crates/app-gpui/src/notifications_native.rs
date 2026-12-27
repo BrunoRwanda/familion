@@ -72,9 +72,22 @@ pub fn show_desktop_notification(
         crate::web_platform::show_web_notification(title, body, avatar_url, sound_enabled);
     }
     #[cfg(all(
+        feature = "native",
         not(target_arch = "wasm32"),
-        any(not(feature = "native"), target_os = "android")
+        target_os = "android"
     ))]
+    {
+        let _ = avatar_url;
+        show_android_system_notification(
+            "money_activity",
+            title,
+            body,
+            "notifications",
+            None,
+            sound_enabled,
+        );
+    }
+    #[cfg(all(not(target_arch = "wasm32"), not(feature = "native")))]
     {
         let _ = (title, body, avatar_url, sound_enabled);
     }
@@ -157,6 +170,46 @@ pub trait AndroidNotificationBridge: Send + Sync {
     fn sync_reminders_json(&self, reminders_json: &str) -> Result<(), String>;
     fn cancel_all_reminders(&self) -> Result<(), String>;
     fn consume_launch_deep_link(&self) -> Option<(String, Option<String>)>;
+    fn show_system_notification(
+        &self,
+        channel_id: &str,
+        notification_id: i32,
+        title: &str,
+        body: &str,
+        target_screen: &str,
+        item_id: Option<&str>,
+        high_priority: bool,
+    ) -> Result<(), String>;
+}
+
+#[cfg(all(target_os = "android", feature = "native"))]
+fn show_android_system_notification(
+    channel_id: &str,
+    title: &str,
+    body: &str,
+    target_screen: &str,
+    item_id: Option<&str>,
+    high_priority: bool,
+) {
+    use std::sync::atomic::{AtomicI32, Ordering};
+    static NEXT_NOTIFICATION_ID: AtomicI32 = AtomicI32::new(10_000);
+
+    let Some(bridge) = ANDROID_NOTIFICATION_BRIDGE.get() else {
+        warn!("Android notification bridge is unavailable");
+        return;
+    };
+    let notification_id = NEXT_NOTIFICATION_ID.fetch_add(1, Ordering::Relaxed);
+    if let Err(err) = bridge.show_system_notification(
+        channel_id,
+        notification_id,
+        title,
+        body,
+        target_screen,
+        item_id,
+        high_priority,
+    ) {
+        warn!("Failed to show Android system notification: {err}");
+    }
 }
 
 #[cfg(feature = "native")]

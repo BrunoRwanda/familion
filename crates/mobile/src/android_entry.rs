@@ -196,6 +196,45 @@ impl AndroidNotificationBridge for AndroidPlatformBridge {
             .ok()?;
         parse_notification_tap_json(&raw)
     }
+
+    fn show_system_notification(
+        &self,
+        channel_id: &str,
+        notification_id: i32,
+        title: &str,
+        body: &str,
+        target_screen: &str,
+        item_id: Option<&str>,
+        high_priority: bool,
+    ) -> Result<(), String> {
+        let channel_id = channel_id.to_owned();
+        let title = title.to_owned();
+        let body = body.to_owned();
+        let target_screen = target_screen.to_owned();
+        let item_id = item_id.unwrap_or("").to_owned();
+        self.with_env(|env, activity| {
+            let jchannel = env.new_string(channel_id)?;
+            let jtitle = env.new_string(title)?;
+            let jbody = env.new_string(body)?;
+            let jtarget = env.new_string(target_screen)?;
+            let jitem = env.new_string(item_id)?;
+            env.call_method(
+                activity,
+                "showSystemNotification",
+                "(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V",
+                &[
+                    JValue::Object(&jchannel),
+                    JValue::Int(notification_id),
+                    JValue::Object(&jtitle),
+                    JValue::Object(&jbody),
+                    JValue::Object(&jtarget),
+                    JValue::Object(&jitem),
+                    JValue::Bool(u8::from(high_priority)),
+                ],
+            )?;
+            Ok(())
+        })
+    }
 }
 
 impl AndroidSmsBridge for AndroidPlatformBridge {

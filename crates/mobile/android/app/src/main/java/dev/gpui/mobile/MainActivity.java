@@ -334,6 +334,27 @@ public class MainActivity extends GpuiActivity implements LifecycleOwner, OnBack
         return GpuiActivity.takePendingNotificationTapJson();
     }
 
+    public void showSystemNotification(
+            String channelId,
+            int notificationId,
+            String title,
+            String body,
+            String targetScreen,
+            String itemId,
+            boolean highPriority
+    ) {
+        NotificationChannels.showSystemNotification(
+                this,
+                channelId,
+                notificationId,
+                title,
+                body,
+                targetScreen,
+                itemId,
+                highPriority
+        );
+    }
+
     @Override
     protected void onStop() {
         mLifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP);
