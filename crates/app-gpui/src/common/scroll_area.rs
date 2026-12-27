@@ -283,17 +283,31 @@ impl RenderOnce for ScrollArea {
             .as_ref()
             .is_some_and(|fh| fh.is_focused(window));
 
+        let mut content = div()
+            .id(ElementId::Name(format!("{}-content", self.id).into()))
+            .flex_none()
+            .flex();
+        content = match self.orientation {
+            ScrollBarOrientation::Vertical => content.flex_col().w_full().h_auto().min_h_full(),
+            ScrollBarOrientation::Horizontal => content.flex_row().h_full().w_auto().min_w_full(),
+            ScrollBarOrientation::Both => content.flex_col().size_auto().min_size_full(),
+        };
+        content = content
+            .refine_style(&self.viewport_style)
+            .children(self.children);
+
         let mut viewport = div()
             .id(ElementId::Name(format!("{}-viewport", self.id).into()))
             .size_full()
+            .flex()
             .rounded(tokens.radius_lg)
             .font_family(FONT_FAMILY)
             .track_scroll(&handle)
             .cx_when(is_focused, |d| d.shadow(focus_ring));
 
         viewport = match self.orientation {
-            ScrollBarOrientation::Vertical => viewport.overflow_y_scroll(),
-            ScrollBarOrientation::Horizontal => viewport.overflow_x_scroll(),
+            ScrollBarOrientation::Vertical => viewport.flex_col().overflow_y_scroll(),
+            ScrollBarOrientation::Horizontal => viewport.flex_row().overflow_x_scroll(),
             ScrollBarOrientation::Both => viewport.overflow_scroll(),
         };
 
@@ -301,13 +315,13 @@ impl RenderOnce for ScrollArea {
             viewport = viewport.track_focus(fh);
         }
 
-        viewport = viewport
-            .refine_style(&self.viewport_style)
-            .children(self.children);
+        viewport = viewport.child(content);
 
         let mut root = div()
             .id(self.id)
             .relative()
+            .flex()
+            .flex_col()
             .overflow_hidden()
             .rounded(tokens.radius_lg)
             .refine_style(&self.style)
