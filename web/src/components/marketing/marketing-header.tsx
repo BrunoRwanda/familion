@@ -22,40 +22,44 @@ export function MarketingHeader({
 
   const navItems = [
     { href: "#how-it-works", label: copy.how_it_works },
-    { href: "#privacy", label: copy.privacy },
-    { href: "#start", label: copy.start },
+    { href: "#features", label: copy.features },
+    { href: "#quick-setup", label: copy.quick_setup },
+    { href: "#trust", label: copy.trust },
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-editorial-plum/12 bg-editorial-canvas/92 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-        {/* Left: Finalized Dark Purple Lion Logo + FAMILION */}
+    <header className="sticky top-0 z-40 border-b-2 border-editorial-ink/12 bg-editorial-canvas/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+        {/* Left: Geometric Lion Crest + FAMILION */}
         <a
           href="#top"
-          className="inline-flex items-center focus-visible:outline-none"
+          className="group inline-flex items-center focus-visible:outline-none"
         >
           <FamilionBrandLockup tone="light" />
         </a>
 
-        {/* Center: 3 Clean Smooth-Scroll Links */}
-        <nav aria-label="Primary" className="hidden items-center gap-8 md:flex">
+        {/* Center: Smooth-Scroll Navigation Links */}
+        <nav
+          aria-label="Primary"
+          className="hidden items-center gap-1 md:flex lg:gap-2"
+        >
           {navItems.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="text-sm font-semibold tracking-tight text-editorial-ink/72 transition-colors hover:text-editorial-ink"
+              className="rounded-full px-3.5 py-1.5 text-sm font-bold tracking-tight text-editorial-ink/80 transition-colors hover:bg-editorial-ink/8 hover:text-editorial-ink"
             >
               {item.label}
             </a>
           ))}
         </nav>
 
-        {/* Right: Quiet Locale Toggle + Flat Sunflower Gold Pill Button */}
-        <div className="flex items-center gap-3">
+        {/* Right: Bilingual Switcher + Sunflower Gold Pill CTA */}
+        <div className="flex items-center gap-2.5">
           <div
             role="group"
             aria-label="Language"
-            className="editorial-hairline-light inline-flex items-center rounded-full bg-editorial-paper/70 p-0.5 text-xs font-bold"
+            className="inline-flex items-center rounded-full border-2 border-editorial-ink bg-editorial-paper p-0.5 text-xs font-extrabold"
           >
             <button
               type="button"
@@ -64,7 +68,7 @@ export function MarketingHeader({
               className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
                 locale === "en"
                   ? "bg-editorial-plum text-editorial-paper"
-                  : "text-editorial-ink/60 hover:text-editorial-ink"
+                  : "text-editorial-ink/70 hover:text-editorial-ink"
               }`}
             >
               {copy.lang_en}
@@ -76,7 +80,7 @@ export function MarketingHeader({
               className={`cursor-pointer rounded-full px-2.5 py-1 transition-colors ${
                 locale === "rw"
                   ? "bg-editorial-plum text-editorial-paper"
-                  : "text-editorial-ink/60 hover:text-editorial-ink"
+                  : "text-editorial-ink/70 hover:text-editorial-ink"
               }`}
             >
               {copy.lang_rw}
@@ -86,7 +90,7 @@ export function MarketingHeader({
           <button
             type="button"
             onClick={onOpenQuickStart}
-            className="hidden cursor-pointer items-center justify-center rounded-full bg-editorial-gold px-5 py-2.5 text-sm font-bold tracking-tight text-editorial-ink transition-opacity hover:opacity-90 sm:inline-flex"
+            className="editorial-pill-shadow hidden cursor-pointer items-center justify-center rounded-full border-2 border-editorial-ink bg-editorial-gold px-5 py-2 text-sm font-extrabold tracking-tight text-editorial-ink transition-all sm:inline-flex"
           >
             {copy.start_free_vault}
           </button>
@@ -96,23 +100,23 @@ export function MarketingHeader({
             aria-label={copy.menu_toggle}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="editorial-hairline-light inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-editorial-paper text-editorial-ink md:hidden"
+            className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full border-2 border-editorial-ink bg-editorial-paper text-editorial-ink md:hidden"
           >
-            {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+            {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Navigation */}
+      {/* Mobile Navigation Tray */}
       {mobileOpen ? (
-        <div className="border-t border-editorial-plum/12 bg-editorial-canvas px-5 py-4 md:hidden">
-          <nav className="flex flex-col gap-1">
+        <div className="border-t-2 border-editorial-ink/12 bg-editorial-canvas px-4 py-4 md:hidden">
+          <nav className="flex flex-col gap-1.5">
             {navItems.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-2 py-2.5 text-sm font-semibold text-editorial-ink/85 hover:text-editorial-ink"
+                className="rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-editorial-ink hover:bg-editorial-ink/8"
               >
                 {item.label}
               </a>
@@ -123,7 +127,7 @@ export function MarketingHeader({
                 setMobileOpen(false);
                 onOpenQuickStart();
               }}
-              className="mt-2 inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-full bg-editorial-gold px-5 text-sm font-bold text-editorial-ink"
+              className="editorial-pill-shadow mt-2 inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-full border-2 border-editorial-ink bg-editorial-gold px-5 text-sm font-extrabold text-editorial-ink"
             >
               {copy.start_free_vault}
             </button>
