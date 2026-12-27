@@ -292,7 +292,7 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = cx;
+            self.refresh_web_active_scope(cx);
         }
     }
 

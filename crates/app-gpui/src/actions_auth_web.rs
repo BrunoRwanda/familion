@@ -2,8 +2,14 @@
 
 #![cfg(target_arch = "wasm32")]
 
+use std::collections::HashMap;
+
 use gpui_kit::Context;
-use umuryango_core_domain::models::{FamilyRole, FamilyWithRole, PendingFamilyInvite, User};
+use umuryango_core_domain::models::{
+    FamilyJoinRequestView, FamilyMemberView, FamilyRole, FamilyWithRole, FuturePlan, Loan,
+    MoneyCategory, PendingFamilyInvite, Project, Transaction, User, UserNotificationView, Wallet,
+    WalletChannel,
+};
 use umuryango_core_domain::platform::{PlatformStorage, PlatformUrlOpener};
 use umuryango_core_domain::scope::LedgerScope;
 use umuryango_i18n::Locale;
@@ -11,6 +17,7 @@ use uuid::Uuid;
 
 use crate::RootView;
 use crate::actions_auth::resolve_post_auth_gender;
+use crate::api_bridge::ScopeSnapshot;
 use crate::state::{AppState, AuthFocusField, AuthViewMode, OnboardingStep, Screen};
 use crate::web_platform::{
     WebAuthResponse, WebCheckPhoneResponse, WebGooglePollResponse, WebGoogleStartResponse,
@@ -481,6 +488,7 @@ impl RootView {
         self.state
             .set_toast(umuryango_i18n::t(self.state.locale, toast_key), false);
         cx.notify();
+        self.refresh_web_active_scope(cx);
     }
 
     pub(crate) fn save_web_session(&self) {
@@ -575,6 +583,7 @@ impl RootView {
                         this.state.settings_inputs_dirty = true;
                         this.save_web_session();
                         cx.notify();
+                        this.refresh_web_active_scope(cx);
                     });
                 }
                 Err((401, _)) => {
@@ -682,5 +691,247 @@ impl RootView {
             });
         })
         .detach();
+    }
+
+    pub(crate) fn refresh_web_active_scope(&mut self, cx: &mut Context<Self>) {
+        if !self.state.is_authenticated {
+            return;
+        }
+        let Some(token) = self.state.auth_token.clone() else {
+            return;
+        };
+        let scope = self.state.active_scope;
+        let locale = self.state.locale;
+        let (api_base, _) = crate::api_bridge::resolve_api_urls();
+
+        let scope_qs = match scope {
+            LedgerScope::Personal { .. } => "scope=personal".to_string(),
+            LedgerScope::Family { family_id } => format!("scope=family&family_id={family_id}"),
+        };
+
+        cx.spawn(async move |this, cx| {
+            let me_url = format!("{api_base}/api/v1/auth/me");
+            let me_res = web_fetch_json::<User>("GET", &me_url, None, Some(&token), locale).await;
+            if let Err((401, _)) = me_res {
+                let _ = this.update(cx, |this, cx| {
+                    clear_web_session();
+                    this.state.reset_session();
+                    this.state
+                        .set_toast(umuryango_i18n::t(locale, "auth.session_expired"), true);
+                    cx.notify();
+                });
+                return;
+            }
+
+            let wallets_url = format!("{api_base}/api/v1/wallets?{scope_qs}");
+            let wallets_res = web_fetch_json::<Vec<WebCustodyWalletView>>(
+                "GET",
+                &wallets_url,
+                None,
+                Some(&token),
+                locale,
+            )
+            .await;
+            if let Err((401, _)) = wallets_res {
+                let _ = this.update(cx, |this, cx| {
+                    clear_web_session();
+                    this.state.reset_session();
+                    this.state
+                        .set_toast(umuryango_i18n::t(locale, "auth.session_expired"), true);
+                    cx.notify();
+                });
+                return;
+            }
+
+            let mut wallets = Vec::new();
+            let mut custodian_names = HashMap::new();
+            if let Ok(views) = wallets_res {
+                wallets.reserve(views.len());
+                for view in views {
+                    let wid = view.id;
+                    let (wallet, cname) = view.into_wallet();
+                    if let Some(name) = cname {
+                        custodian_names.insert(wid, name);
+                    }
+                    wallets.push(wallet);
+                }
+            }
+
+            let categories = web_fetch_json::<Vec<MoneyCategory>>(
+                "GET",
+                &format!("{api_base}/api/v1/categories?{scope_qs}"),
+                None,
+                Some(&token),
+                locale,
+            )
+            .await
+            .unwrap_or_default();
+
+            let transactions = web_fetch_json::<Vec<Transaction>>(
+                "GET",
+                &format!("{api_base}/api/v1/transactions?{scope_qs}"),
+                None,
+                Some(&token),
+                locale,
+            )
+            .await
+            .unwrap_or_default();
+
+            let projects = web_fetch_json::<Vec<Project>>(
+                "GET",
+                &format!("{api_base}/api/v1/projects?{scope_qs}"),
+                None,
+                Some(&token),
+                locale,
+            )
+            .await
+            .unwrap_or_default();
+
+            let loans = web_fetch_json::<Vec<Loan>>(
+                "GET",
+                &format!("{api_base}/api/v1/loans?{scope_qs}"),
+                None,
+                Some(&token),
+                locale,
+            )
+            .await
+            .unwrap_or_default();
+
+            let future_plans = web_fetch_json::<Vec<FuturePlan>>(
+                "GET",
+                &format!("{api_base}/api/v1/plans?{scope_qs}"),
+                None,
+                Some(&token),
+                locale,
+            )
+            .await
+            .unwrap_or_default();
+
+            let families_res = web_fetch_json::<Vec<FamilyWithRole>>(
+                "GET",
+                &format!("{api_base}/api/v1/families"),
+                None,
+                Some(&token),
+                locale,
+            )
+            .await;
+
+            let pending_invites = web_fetch_json::<Vec<PendingFamilyInvite>>(
+                "GET",
+                &format!("{api_base}/api/v1/families/pending-invites"),
+                None,
+                Some(&token),
+                locale,
+            )
+            .await
+            .unwrap_or_default();
+
+            let my_join_requests = web_fetch_json::<Vec<FamilyJoinRequestView>>(
+                "GET",
+                &format!("{api_base}/api/v1/families/join-requests"),
+                None,
+                Some(&token),
+                locale,
+            )
+            .await
+            .unwrap_or_default();
+
+            let notifications = web_fetch_json::<Vec<UserNotificationView>>(
+                "GET",
+                &format!("{api_base}/api/v1/families/notifications"),
+                None,
+                Some(&token),
+                locale,
+            )
+            .await
+            .unwrap_or_default();
+
+            let (members, family_join_requests) = match scope {
+                LedgerScope::Family { family_id } => {
+                    let m = web_fetch_json::<Vec<FamilyMemberView>>(
+                        "GET",
+                        &format!("{api_base}/api/v1/families/{family_id}/members"),
+                        None,
+                        Some(&token),
+                        locale,
+                    )
+                    .await
+                    .unwrap_or_default();
+                    let r = web_fetch_json::<Vec<FamilyJoinRequestView>>(
+                        "GET",
+                        &format!("{api_base}/api/v1/families/{family_id}/join-requests"),
+                        None,
+                        Some(&token),
+                        locale,
+                    )
+                    .await
+                    .unwrap_or_default();
+                    (m, r)
+                }
+                LedgerScope::Personal { .. } => (Vec::new(), Vec::new()),
+            };
+
+            let _ = this.update(cx, |this, cx| {
+                let families = families_res.unwrap_or_else(|_| this.state.families.clone());
+                let snap = ScopeSnapshot {
+                    scope,
+                    current_user: me_res.ok(),
+                    wallets,
+                    custodian_names,
+                    categories,
+                    transactions,
+                    projects,
+                    loans,
+                    future_plans,
+                    members,
+                    families,
+                    pending_invites,
+                    family_join_requests,
+                    my_join_requests,
+                    notifications,
+                    pending_sync_count: 0,
+                };
+                this.state.apply_scope_snapshot(snap);
+                this.save_web_session();
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct WebCustodyWalletView {
+    id: Uuid,
+    scope: LedgerScope,
+    channel: WalletChannel,
+    name: String,
+    account_number: Option<String>,
+    currency: String,
+    balance: rust_decimal::Decimal,
+    custodian_id: Option<Uuid>,
+    custodian_name: Option<String>,
+    is_active: bool,
+    created_at: chrono::DateTime<chrono::Utc>,
+    updated_at: chrono::DateTime<chrono::Utc>,
+}
+
+impl WebCustodyWalletView {
+    fn into_wallet(self) -> (Wallet, Option<String>) {
+        let custodian_name = self.custodian_name;
+        let wallet = Wallet {
+            id: self.id,
+            scope: self.scope,
+            channel: self.channel,
+            name: self.name,
+            account_number: self.account_number,
+            currency: self.currency,
+            balance: self.balance,
+            custodian_id: self.custodian_id,
+            is_active: self.is_active,
+            created_at: self.created_at,
+            updated_at: self.updated_at,
+        };
+        (wallet, custodian_name)
     }
 }
