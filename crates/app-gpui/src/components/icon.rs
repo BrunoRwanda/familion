@@ -158,11 +158,11 @@ impl AppIcon {
             AppIcon::PersonalWallet => "wallet.svg",
             AppIcon::FamilyLedger => "people-roof.svg",
             AppIcon::Transactions => "arrow-right-arrow-left.svg",
-            AppIcon::Reports => "chart-pie.svg",
+            AppIcon::Reports => "chart-simple.svg",
             AppIcon::Handover => "hand-holding-dollar.svg",
-            AppIcon::Projects => "diagram-project.svg",
-            AppIcon::Loans => "scale-balanced.svg",
-            AppIcon::FuturePlans => "bullseye.svg",
+            AppIcon::Projects => "folder.svg",
+            AppIcon::Loans => "file-invoice-dollar.svg",
+            AppIcon::FuturePlans => "star.svg",
             AppIcon::Members => "users.svg",
             AppIcon::Settings => "gear.svg",
             AppIcon::User => "user.svg",
@@ -229,11 +229,11 @@ impl AppIcon {
             AppIcon::Transactions => {
                 "crates/app-gpui/assets/icons/fontawesome/arrow-right-arrow-left.svg"
             }
-            AppIcon::Reports => "crates/app-gpui/assets/icons/fontawesome/chart-pie.svg",
+            AppIcon::Reports => "crates/app-gpui/assets/icons/fontawesome/chart-simple.svg",
             AppIcon::Handover => "crates/app-gpui/assets/icons/fontawesome/hand-holding-dollar.svg",
-            AppIcon::Projects => "crates/app-gpui/assets/icons/fontawesome/diagram-project.svg",
-            AppIcon::Loans => "crates/app-gpui/assets/icons/fontawesome/scale-balanced.svg",
-            AppIcon::FuturePlans => "crates/app-gpui/assets/icons/fontawesome/bullseye.svg",
+            AppIcon::Projects => "crates/app-gpui/assets/icons/fontawesome/folder.svg",
+            AppIcon::Loans => "crates/app-gpui/assets/icons/fontawesome/file-invoice-dollar.svg",
+            AppIcon::FuturePlans => "crates/app-gpui/assets/icons/fontawesome/star.svg",
             AppIcon::Members => "crates/app-gpui/assets/icons/fontawesome/users.svg",
             AppIcon::Settings => "crates/app-gpui/assets/icons/fontawesome/gear.svg",
             AppIcon::User => "crates/app-gpui/assets/icons/fontawesome/user.svg",
@@ -453,7 +453,10 @@ mod tests {
             AppIcon::Transactions.file_name(),
             "arrow-right-arrow-left.svg"
         );
-        assert_eq!(AppIcon::Reports.file_name(), "chart-pie.svg");
+        assert_eq!(AppIcon::Reports.file_name(), "chart-simple.svg");
+        assert_eq!(AppIcon::Projects.file_name(), "folder.svg");
+        assert_eq!(AppIcon::Loans.file_name(), "file-invoice-dollar.svg");
+        assert_eq!(AppIcon::FuturePlans.file_name(), "star.svg");
         assert_eq!(AppIcon::Handover.file_name(), "hand-holding-dollar.svg");
         assert_eq!(AppIcon::SyncOnline.file_name(), "wifi.svg");
         assert_eq!(AppIcon::SyncOffline.file_name(), "ban.svg");

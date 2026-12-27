@@ -48,7 +48,7 @@ impl Sidebar {
 
         let mut money = div().flex().flex_col().gap(px(2.0)).child(nav_row(
             "sidebar-nav-money".to_string(),
-            AppIcon::Transactions,
+            AppIcon::PersonalWallet,
             t(loc, "nav.money"),
             NavAction::ToggleMoney,
             money_active,
