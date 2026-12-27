@@ -448,6 +448,7 @@
   },
   "transactions": {
     "title": "Transactions",
+    "detail_title": "Transaction Details",
     "subtitle": "Financial activity history",
     "income": "Income",
     "expense": "Expense",

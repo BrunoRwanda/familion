@@ -15,6 +15,7 @@ mod actions_settings_extra;
 mod actions_updater;
 pub mod api_bridge;
 pub mod assets;
+mod assets_flags;
 pub mod auth_android;
 pub mod common;
 pub mod components;

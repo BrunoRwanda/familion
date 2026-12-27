@@ -460,6 +460,7 @@ fn build_tx_display(state: &AppState, tx: &Transaction) -> RecentTxItem {
     };
 
     RecentTxItem {
+        id: tx.id,
         title,
         subtitle,
         amount_text: format_signed_amount_only(tx.tx_type, tx.amount),

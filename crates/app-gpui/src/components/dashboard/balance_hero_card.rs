@@ -1,11 +1,10 @@
 use gpui_kit::{
     App, ClickEvent, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, hsla, px, relative, svg,
+    StatefulInteractiveElement, Styled, Window, div, px, svg,
 };
 
 use super::surface::{DashboardSurface, render_capsule_bar, render_rwf_inline};
-use crate::common::PresetRadius;
-use crate::components::icon::{AppIcon, IconSize};
+use crate::components::icon::AppIcon;
 use crate::theme::SemanticTheme;
 
 /// Immutable view-model for [`BalanceHeroCard`].
@@ -77,12 +76,119 @@ impl BalanceHeroCard {
         on_income_click: Option<TileClickHandler>,
         on_expense_click: Option<TileClickHandler>,
     ) -> impl IntoElement + use<> {
+        Self::render_interactive_with_handover(
+            id_prefix,
+            data,
+            period_badge,
+            centered_tiles,
+            is_mobile,
+            theme,
+            on_income_click,
+            on_expense_click,
+            None,
+            None,
+            None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn render_interactive_with_handover(
+        id_prefix: &'static str,
+        data: &BalanceHeroData,
+        period_badge: Option<&str>,
+        centered_tiles: bool,
+        is_mobile: bool,
+        theme: &SemanticTheme,
+        on_income_click: Option<TileClickHandler>,
+        on_expense_click: Option<TileClickHandler>,
+        on_savings_click: Option<TileClickHandler>,
+        handover_label: Option<&str>,
+        on_handover_click: Option<TileClickHandler>,
+    ) -> impl IntoElement + use<> {
         let surface = DashboardSurface::from_theme(theme);
         let pad = if is_mobile { 16.0 } else { 20.0 };
         let gap = if is_mobile { 10.0 } else { 12.0 };
 
         let gold_spotlight = render_gold_spotlight(data, period_badge, is_mobile, theme, &surface);
-        let progress_banner = render_spending_progress_card(data, theme, &surface);
+
+        let has_handover = on_handover_click.is_some();
+        let grid_cols = if has_handover {
+            if is_mobile { 2 } else { 4 }
+        } else {
+            3
+        };
+
+        let mut tiles = div()
+            .w_full()
+            .grid()
+            .grid_cols(grid_cols)
+            .gap(px(if is_mobile { 8.0 } else { 10.0 }))
+            .child(render_harmonized_stat_tile(
+                Some(ElementId::Name(format!("{id_prefix}-income-tile").into())),
+                &data.income_label,
+                &data.income_value_text,
+                data.income_bar_ratio,
+                AppIcon::Add,
+                surface.emerald,
+                surface.emerald_tint,
+                centered_tiles,
+                is_mobile,
+                theme,
+                &surface,
+                on_income_click,
+            ))
+            .child(render_harmonized_stat_tile(
+                Some(ElementId::Name(format!("{id_prefix}-expense-tile").into())),
+                &data.expenses_label,
+                &data.expenses_value_text,
+                data.expenses_bar_ratio,
+                AppIcon::Minus,
+                surface.coral,
+                surface.coral_tint,
+                centered_tiles,
+                is_mobile,
+                theme,
+                &surface,
+                on_expense_click,
+            ))
+            .child(render_harmonized_stat_tile(
+                Some(ElementId::Name(format!("{id_prefix}-savings-tile").into())),
+                &data.savings_label,
+                &data.savings_value_text,
+                data.savings_bar_ratio,
+                if data.savings_is_positive {
+                    AppIcon::Success
+                } else {
+                    AppIcon::Warning
+                },
+                if data.savings_is_positive {
+                    surface.emerald
+                } else {
+                    surface.coral
+                },
+                if data.savings_is_positive {
+                    surface.emerald_tint
+                } else {
+                    surface.coral_tint
+                },
+                centered_tiles,
+                is_mobile,
+                theme,
+                &surface,
+                on_savings_click,
+            ));
+
+        if let Some(handler) = on_handover_click {
+            let label = handover_label.unwrap_or("Handover");
+            tiles = tiles.child(render_handover_action_tile(
+                ElementId::Name(format!("{id_prefix}-handover-tile").into()),
+                label,
+                is_mobile,
+                theme,
+                &surface,
+                handler,
+            ));
+        }
 
         div()
             .w_full()
@@ -96,71 +202,7 @@ impl BalanceHeroCard {
             .justify_between()
             .gap(px(gap))
             .child(gold_spotlight)
-            .child(progress_banner)
-            .child(
-                div()
-                    .w_full()
-                    .grid()
-                    .grid_cols(3)
-                    .gap(px(if is_mobile { 8.0 } else { 10.0 }))
-                    .child(render_harmonized_stat_tile(
-                        Some(ElementId::Name(format!("{id_prefix}-income-tile").into())),
-                        &data.income_label,
-                        &data.income_value_text,
-                        &data.income_sub_text,
-                        data.income_bar_ratio,
-                        AppIcon::Add,
-                        surface.emerald,
-                        surface.emerald_tint,
-                        centered_tiles,
-                        is_mobile,
-                        theme,
-                        &surface,
-                        on_income_click,
-                    ))
-                    .child(render_harmonized_stat_tile(
-                        Some(ElementId::Name(format!("{id_prefix}-expense-tile").into())),
-                        &data.expenses_label,
-                        &data.expenses_value_text,
-                        &data.expenses_sub_text,
-                        data.expenses_bar_ratio,
-                        AppIcon::Minus,
-                        surface.coral,
-                        surface.coral_tint,
-                        centered_tiles,
-                        is_mobile,
-                        theme,
-                        &surface,
-                        on_expense_click,
-                    ))
-                    .child(render_harmonized_stat_tile(
-                        None,
-                        &data.savings_label,
-                        &data.savings_value_text,
-                        &data.savings_sub_text,
-                        data.savings_bar_ratio,
-                        if data.savings_is_positive {
-                            AppIcon::Success
-                        } else {
-                            AppIcon::Warning
-                        },
-                        if data.savings_is_positive {
-                            surface.emerald
-                        } else {
-                            surface.coral
-                        },
-                        if data.savings_is_positive {
-                            surface.emerald_tint
-                        } else {
-                            surface.coral_tint
-                        },
-                        centered_tiles,
-                        is_mobile,
-                        theme,
-                        &surface,
-                        None,
-                    )),
-            )
+            .child(tiles)
     }
 }
 
@@ -227,155 +269,6 @@ fn render_gold_spotlight(
             surface.on_gold_ink,
             surface.on_gold_muted,
         ))
-        .children((!data.footer_summary_text.is_empty()).then(|| {
-            div()
-                .w_full()
-                .pt(px(2.0))
-                .flex()
-                .flex_row()
-                .items_center()
-                .justify_between()
-                .gap(px(8.0))
-                .child(
-                    div()
-                        .min_w_0()
-                        .flex_1()
-                        .truncate()
-                        .text_xs()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(surface.on_gold_muted)
-                        .child(data.footer_summary_text.clone()),
-                )
-                .children(
-                    (period_badge.is_some() && !data.wallets_badge_text.is_empty()).then(|| {
-                        div()
-                            .flex_shrink_0()
-                            .text_xs()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(surface.on_gold_muted)
-                            .child(data.wallets_badge_text.clone())
-                    }),
-                )
-        }))
-}
-
-fn render_spending_progress_card(
-    data: &BalanceHeroData,
-    theme: &SemanticTheme,
-    surface: &DashboardSurface,
-) -> impl IntoElement + use<> {
-    let pct = data.expense_ratio_pct.clamp(0, 100);
-    let ratio = (pct as f32) / 100.0;
-    let is_high = pct >= 80;
-    let status_icon = if is_high {
-        AppIcon::Warning
-    } else {
-        AppIcon::Success
-    };
-    let status_fg = if is_high {
-        surface.coral
-    } else {
-        surface.emerald
-    };
-    let status_tint = if is_high {
-        surface.coral_tint
-    } else {
-        surface.emerald_tint
-    };
-
-    let text_over_fill = pct >= 55;
-    let pill_label_fg = if text_over_fill {
-        hsla(0.0, 0.0, 1.0, 1.0)
-    } else {
-        theme.text_secondary
-    };
-
-    div()
-        .w_full()
-        .px(px(14.0))
-        .py(px(11.0))
-        .rounded(theme.radius_lg())
-        .bg(surface.tonal_bg)
-        .flex()
-        .flex_col()
-        .gap(px(8.0))
-        .child(
-            div()
-                .w_full()
-                .flex()
-                .flex_row()
-                .items_center()
-                .justify_between()
-                .gap(px(8.0))
-                .child(
-                    div()
-                        .min_w_0()
-                        .flex_1()
-                        .truncate()
-                        .text_xs()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(theme.text_primary)
-                        .child(data.progress_title.clone()),
-                )
-                .child(
-                    div()
-                        .size(px(22.0))
-                        .flex_shrink_0()
-                        .rounded(theme.radius_sm())
-                        .bg(status_tint)
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(
-                            svg()
-                                .path(status_icon.asset_path())
-                                .size(px(IconSize::Xs.px()))
-                                .text_color(status_fg),
-                        ),
-                ),
-        )
-        .child(
-            div()
-                .relative()
-                .w_full()
-                .h(px(24.0))
-                .rounded(theme.radius_md())
-                .bg(surface.track_bg)
-                .overflow_hidden()
-                .children((pct > 0).then(|| {
-                    div()
-                        .h_full()
-                        .w(relative(ratio.max(0.08)))
-                        .rounded(theme.radius_md())
-                        .bg(status_fg)
-                }))
-                .child(
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .px(px(10.0))
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .gap(px(6.0))
-                        .children((pct == 0).then(|| {
-                            div()
-                                .size(px(6.0))
-                                .flex_shrink_0()
-                                .rounded(PresetRadius::FULL)
-                                .bg(status_fg)
-                        }))
-                        .child(
-                            div()
-                                .min_w_0()
-                                .truncate()
-                                .text_xs()
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(pill_label_fg)
-                                .child(data.progress_pill_text.clone()),
-                        ),
-                ),
-        )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -383,7 +276,6 @@ fn render_harmonized_stat_tile(
     tile_id: Option<ElementId>,
     label: &str,
     value: &str,
-    sub: &str,
     bar_ratio: f32,
     badge_icon: AppIcon,
     accent_fg: Hsla,
@@ -413,7 +305,7 @@ fn render_harmonized_stat_tile(
         )
         .child(
             div()
-                .size(px(20.0))
+                .size(px(22.0))
                 .flex_shrink_0()
                 .rounded(theme.radius_sm())
                 .bg(badge_bg)
@@ -423,64 +315,139 @@ fn render_harmonized_stat_tile(
                 .child(
                     svg()
                         .path(badge_icon.asset_path())
-                        .size(px(10.0))
+                        .size(px(11.0))
                         .text_color(accent_fg),
                 ),
         );
 
     let mut value_el = div()
         .w_full()
-        .truncate()
-        .whitespace_nowrap()
-        .text_size(px(if is_mobile { 14.5 } else { 17.0 }))
-        .font_weight(FontWeight::BOLD)
-        .text_color(theme.text_primary)
-        .child(value.to_string());
+        .flex()
+        .flex_row()
+        .items_baseline()
+        .gap(px(4.0))
+        .child(render_rwf_inline(
+            &format!("{value} RWF"),
+            if is_mobile { 14.5 } else { 17.0 },
+            FontWeight::BOLD,
+            theme.text_primary,
+            theme.text_muted,
+        ));
 
     if centered {
-        value_el = value_el.text_center();
+        value_el = value_el.justify_center();
     }
 
-    let mut tile = div()
+    let tile = div()
         .min_w_0()
         .p(px(if is_mobile { 10.0 } else { 12.0 }))
         .rounded(theme.radius_lg())
         .bg(surface.tonal_bg)
+        .border_1()
+        .border_color(surface.card_border)
         .flex()
         .flex_col()
         .justify_between()
-        .gap(px(6.0))
+        .gap(px(8.0))
         .child(header_row)
-        .child(value_el);
-
-    if !sub.trim().is_empty() {
-        let mut sub_el = div()
-            .w_full()
-            .truncate()
-            .text_xs()
-            .text_color(theme.text_muted)
-            .child(sub.to_string());
-        if centered {
-            sub_el = sub_el.text_center();
-        }
-        tile = tile.child(sub_el);
-    }
-
-    tile = tile.child(render_capsule_bar(
-        bar_ratio,
-        5.0,
-        surface.track_bg,
-        accent_fg,
-    ));
+        .child(value_el)
+        .child(render_capsule_bar(
+            bar_ratio,
+            5.0,
+            surface.track_bg,
+            accent_fg,
+        ));
 
     if let (Some(tid), Some(handler)) = (tile_id, on_click) {
         let hover_bg = surface.tonal_hover_bg;
+        let hover_border = accent_fg.opacity(0.45);
         tile.id(tid)
             .cursor_pointer()
-            .hover(move |s| s.bg(hover_bg))
+            .hover(move |s| s.bg(hover_bg).border_color(hover_border))
             .on_click(move |ev, win, cx| handler(ev, win, cx))
             .into_any_element()
     } else {
         tile.into_any_element()
     }
+}
+
+fn render_handover_action_tile(
+    tile_id: ElementId,
+    label: &str,
+    is_mobile: bool,
+    theme: &SemanticTheme,
+    surface: &DashboardSurface,
+    on_click: TileClickHandler,
+) -> impl IntoElement + use<> {
+    let hover_bg = surface.gold_footer_bg;
+
+    div()
+        .id(tile_id)
+        .min_w_0()
+        .p(px(if is_mobile { 10.0 } else { 12.0 }))
+        .rounded(theme.radius_lg())
+        .bg(surface.gold_card_bg)
+        .cursor_pointer()
+        .hover(move |s| s.bg(hover_bg))
+        .on_click(move |ev, win, cx| on_click(ev, win, cx))
+        .flex()
+        .flex_col()
+        .justify_between()
+        .gap(px(8.0))
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(4.0))
+                .child(
+                    div()
+                        .min_w_0()
+                        .flex_1()
+                        .truncate()
+                        .text_xs()
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(surface.on_gold_ink)
+                        .child(label.to_string()),
+                )
+                .child(
+                    div()
+                        .size(px(22.0))
+                        .flex_shrink_0()
+                        .rounded(theme.radius_sm())
+                        .bg(surface.on_gold_ink.opacity(0.12))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(
+                            svg()
+                                .path(AppIcon::Handover.asset_path())
+                                .size(px(12.0))
+                                .text_color(surface.on_gold_ink),
+                        ),
+                ),
+        )
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(surface.on_gold_muted)
+                        .child("RWF"),
+                )
+                .child(
+                    svg()
+                        .path(AppIcon::ArrowRight.asset_path())
+                        .size(px(12.0))
+                        .text_color(surface.on_gold_ink),
+                ),
+        )
 }

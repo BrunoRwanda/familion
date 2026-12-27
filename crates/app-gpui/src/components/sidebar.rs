@@ -21,7 +21,6 @@ pub struct Sidebar;
 #[derive(Clone, Copy)]
 enum NavAction {
     Go(Screen),
-    ToggleMoney,
 }
 
 impl Sidebar {
@@ -33,47 +32,19 @@ impl Sidebar {
     ) -> impl IntoElement {
         let loc = state.locale;
         let current = state.current_screen;
+        let money_active = matches!(current, Screen::Transactions | Screen::Loans | Screen::Plans);
 
-        let money_children = [
-            (
-                Screen::Transactions,
-                AppIcon::Transactions,
-                "nav.transactions",
-            ),
-            (Screen::Loans, AppIcon::Loans, "nav.loans"),
-            (Screen::Plans, AppIcon::FuturePlans, "nav.plans"),
-        ];
-        let money_active = money_children.iter().any(|(s, _, _)| *s == current);
-        let money_open = state.money_expanded;
-
-        let mut money = div().flex().flex_col().gap(px(2.0)).child(nav_row(
+        let money = nav_row(
             "sidebar-nav-money".to_string(),
             AppIcon::PersonalWallet,
             t(loc, "nav.money"),
-            NavAction::ToggleMoney,
+            NavAction::Go(Screen::Transactions),
             money_active,
-            Some(if money_open {
-                AppIcon::ChevronDown
-            } else {
-                AppIcon::ChevronRight
-            }),
+            None,
             None,
             theme,
             cx,
-        ));
-
-        if money_open {
-            for (screen, icon, key) in money_children {
-                money = money.child(div().pl(px(14.0)).child(go_row(
-                    icon,
-                    t(loc, key),
-                    screen,
-                    current,
-                    theme,
-                    cx,
-                )));
-            }
-        }
+        );
 
         let family = div()
             .flex()
@@ -337,7 +308,6 @@ fn nav_row(
         .hover(move |s| s.bg(hover_bg))
         .on_click(cx.listener(move |this, _, _, cx| match action {
             NavAction::Go(screen) => this.select_screen(screen, cx),
-            NavAction::ToggleMoney => this.toggle_money_group(cx),
         }))
         .child(
             div()

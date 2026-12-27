@@ -205,6 +205,12 @@ impl AssetSource for AppAssets {
         if let Some((_, bytes)) = EMBEDDED_ASSETS.iter().find(|(p, _)| *p == path) {
             return Ok(Some(Cow::Borrowed(bytes)));
         }
+        if let Some((_, bytes)) = crate::assets_flags::COUNTRY_FLAG_ASSETS
+            .iter()
+            .find(|(p, _)| *p == path)
+        {
+            return Ok(Some(Cow::Borrowed(bytes)));
+        }
         kit_assets().load(path)
     }
 
@@ -214,6 +220,12 @@ impl AssetSource for AppAssets {
             .filter(|(p, _)| p.starts_with(path))
             .map(|(p, _)| SharedString::from(*p))
             .collect();
+        results.extend(
+            crate::assets_flags::COUNTRY_FLAG_ASSETS
+                .iter()
+                .filter(|(p, _)| p.starts_with(path))
+                .map(|(p, _)| SharedString::from(*p)),
+        );
         results.extend(kit_assets().list(path)?);
         Ok(results)
     }

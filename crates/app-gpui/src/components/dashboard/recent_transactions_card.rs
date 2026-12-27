@@ -9,7 +9,7 @@ use super::surface::{DashboardSurface, render_icon_well};
 use crate::RootView;
 use crate::common::{Avatar, AvatarSize, Button, ButtonSize, ButtonVariant};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
-use crate::state::{DashboardTxFilter, Screen};
+use crate::state::{ActiveModal, DashboardTxFilter, Screen};
 use crate::theme::SemanticTheme;
 
 /// Display mode for [`RecentTransactionsCard`].
@@ -31,6 +31,7 @@ pub enum RecentTxFooterAction {
 /// Pre-formatted item rendered by [`RecentTransactionsCard`].
 #[derive(Debug, Clone)]
 pub struct RecentTxItem {
+    pub id: uuid::Uuid,
     pub title: String,
     pub subtitle: String,
     pub amount_text: String,
@@ -219,7 +220,18 @@ impl RecentTransactionsCard {
             let total = items.len();
             let mut list = div().w_full().flex().flex_col();
             for (idx, item) in items.iter().enumerate() {
-                let mut row_wrap = div().w_full().px(px(4.0));
+                let tx_id = item.id;
+                let hover_bg = surface.tonal_hover_bg;
+                let mut row_wrap = div()
+                    .id(format!("{id}-tx-row-{tx_id}"))
+                    .w_full()
+                    .px(px(6.0))
+                    .rounded(theme.radius_md())
+                    .cursor_pointer()
+                    .hover(move |s| s.bg(hover_bg))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.open_modal(ActiveModal::ViewTransaction { transaction_id: tx_id }, window, cx);
+                    }));
                 if idx + 1 < total {
                     row_wrap = row_wrap.border_b_1().border_color(surface.divider);
                 }

@@ -413,6 +413,7 @@ fn build_member_tx_item(
     };
 
     RecentTxItem {
+        id: tx.id,
         title,
         subtitle,
         amount_text: format_signed_amount_only(tx.tx_type, tx.amount),

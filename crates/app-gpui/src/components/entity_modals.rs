@@ -6,22 +6,23 @@ use gpui_kit::{
     Context, ElementId, Entity, IntoElement, ParentElement, SharedString, Styled, div, px,
 };
 use rust_decimal::prelude::ToPrimitive;
-use umuryango_core_domain::models::LoanDirection;
+use umuryango_core_domain::models::{LoanDirection, TransactionType};
 use umuryango_i18n::{Locale, Translator, terms};
 
 use crate::RootView;
 use crate::common::{
-    Alert, AlertDescription, Button, DialogContent, DialogFooter, DialogHeader, DialogOverlay,
-    DialogPortal, DialogTitle, Field, FloatingInput, InputState, Label, MoneyInput, PhoneInput,
-    RadioGroupContainer, RadioGroupItem, Textarea, TextareaState,
+    Alert, AlertDescription, Badge, BadgeVariant, Button, DialogContent, DialogFooter, DialogHeader,
+    DialogOverlay, DialogPortal, DialogTitle, Field, FloatingInput, InputState, Label, MoneyInput,
+    PhoneInput, RadioGroupContainer, RadioGroupItem, Textarea, TextareaState,
 };
+use crate::components::dashboard::surface::{DashboardSurface, render_rwf_inline};
 use crate::components::entity_modal_inputs::EntityModalInputs;
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::components::project_form::ProjectForm;
 use crate::components::recurring_form::RecurringForm;
 use crate::components::recurring_pay_form::RecurringPayForm;
 use crate::components::wallet_form::WalletForm;
-use crate::screens::dashboard::formatters::format_grouped_i128;
+use crate::screens::dashboard::formatters::{format_grouped_i128, format_signed_rwf};
 use crate::state::{ActiveModal, AppState};
 use crate::theme::{SemanticTheme, ThemeMode};
 
@@ -91,7 +92,13 @@ impl EntityModalDialog {
                 umuryango_i18n::t(locale, "money_page.recurring_pay_modal_title"),
                 AppIcon::Check,
             ),
+            ActiveModal::ViewTransaction { .. } => (
+                umuryango_i18n::t(locale, "transactions.detail_title"),
+                AppIcon::Transactions,
+            ),
         };
+
+        let is_view_only = matches!(modal, ActiveModal::ViewTransaction { .. });
 
         let submit_label = if state.is_busy {
             umuryango_i18n::t(locale, "common.loading")
@@ -147,7 +154,21 @@ impl EntityModalDialog {
                                 .child(Self::render_body(modal, state, inputs, locale, theme, cx)),
                         )
                         // Footer buttons
-                        .child(
+                        .child(if is_view_only {
+                            DialogFooter::new()
+                                .mt(px(4.0))
+                                .theme(theme)
+                                .child(
+                                    Button::new("entity-modal-close-btn")
+                                        .outline()
+                                        .label(umuryango_i18n::t(locale, "common.close"))
+                                        .w_full()
+                                        .theme(theme)
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.close_modal(cx);
+                                        })),
+                                )
+                        } else {
                             DialogFooter::new()
                                 .mt(px(4.0))
                                 .theme(theme)
@@ -171,8 +192,8 @@ impl EntityModalDialog {
                                         .on_click(cx.listener(|this, _, _, cx| {
                                             this.submit_entity_modal(cx);
                                         })),
-                                ),
-                        ),
+                                )
+                        }),
                 ),
         )
     }
@@ -335,6 +356,14 @@ impl EntityModalDialog {
                     *rule_id, state, inputs, locale, theme, cx,
                 ));
             }
+            ActiveModal::ViewTransaction { transaction_id } => {
+                container = container.child(render_transaction_detail(
+                    *transaction_id,
+                    state,
+                    locale,
+                    theme,
+                ));
+            }
         }
 
         container
@@ -434,4 +463,174 @@ impl EntityModalDialog {
                     }),
             )
     }
+}
+
+fn render_transaction_detail(
+    tx_id: uuid::Uuid,
+    state: &AppState,
+    locale: Locale,
+    theme: &SemanticTheme,
+) -> impl IntoElement {
+    let surface = DashboardSurface::from_theme(theme);
+    let Some(tx) = state.transactions.iter().find(|t| t.id == tx_id) else {
+        return div()
+            .py(px(12.0))
+            .text_xs()
+            .text_color(theme.text_muted)
+            .child(umuryango_i18n::t(locale, "common.no_results"))
+            .into_any_element();
+    };
+
+    let (type_label, type_color, type_bg, type_icon) = match tx.tx_type {
+        TransactionType::Income => (
+            umuryango_i18n::t(locale, "transactions.income"),
+            surface.emerald,
+            surface.emerald_tint,
+            AppIcon::Income,
+        ),
+        TransactionType::Expense => (
+            umuryango_i18n::t(locale, "transactions.expense"),
+            surface.coral,
+            surface.coral_tint,
+            AppIcon::Expense,
+        ),
+        TransactionType::Handover => (
+            umuryango_i18n::t(locale, "transactions.handover"),
+            if surface.is_dark {
+                theme.accent_secondary
+            } else {
+                theme.accent_primary
+            },
+            theme.accent_primary.opacity(0.12),
+            AppIcon::Handover,
+        ),
+    };
+
+    let amount_str = format_signed_rwf(tx.tx_type, tx.amount);
+    let category_str = if tx.category.trim().is_empty() {
+        umuryango_i18n::t(locale, "transactions.general")
+    } else {
+        tx.category.clone()
+    };
+    let source_wallet = state.wallet_name(tx.source_wallet_id);
+    let dest_wallet = tx.destination_wallet_id.map(|id| state.wallet_name(id));
+    let actor = state
+        .actor_name(tx.authorized_by)
+        .unwrap_or_else(|| umuryango_i18n::t(locale, "wallets.unassigned_custodian"));
+    let date_str = tx.tx_date.format("%Y-%m-%d · %H:%M").to_string();
+
+    let detail_row = |label: String, value: String| {
+        div()
+            .w_full()
+            .py(px(8.0))
+            .border_b_1()
+            .border_color(surface.divider)
+            .flex()
+            .flex_row()
+            .items_start()
+            .justify_between()
+            .gap(px(12.0))
+            .child(
+                div()
+                    .flex_shrink_0()
+                    .text_xs()
+                    .text_color(theme.text_muted)
+                    .child(label),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .text_right()
+                    .text_xs()
+                    .font_weight(gpui_kit::FontWeight::MEDIUM)
+                    .text_color(theme.text_primary)
+                    .child(value),
+            )
+    };
+
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap(px(12.0))
+        // Highlighted amount + type badge header
+        .child(
+            div()
+                .w_full()
+                .p(px(14.0))
+                .rounded(theme.radius_lg())
+                .bg(surface.tonal_bg)
+                .flex()
+                .flex_col()
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            Badge::new(type_label)
+                                .variant(BadgeVariant::Outline)
+                                .icon_start(type_icon)
+                                .bg(type_bg)
+                                .text_color(type_color)
+                                .theme(theme),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(theme.text_muted)
+                                .child(date_str),
+                        ),
+                )
+                .child(render_rwf_inline(
+                    &amount_str,
+                    22.0,
+                    gpui_kit::FontWeight::BOLD,
+                    type_color,
+                    theme.text_muted,
+                )),
+        )
+        // Structured metadata rows
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .child(detail_row(
+                    umuryango_i18n::t(locale, "transactions.category"),
+                    category_str,
+                ))
+                .children(tx.description.as_deref().filter(|s| !s.trim().is_empty()).map(
+                    |desc| {
+                        detail_row(
+                            umuryango_i18n::t(locale, "transactions.description"),
+                            desc.to_string(),
+                        )
+                    },
+                ))
+                .child(detail_row(
+                    umuryango_i18n::t(locale, "transactions.from_wallet"),
+                    source_wallet,
+                ))
+                .children(dest_wallet.map(|to_w| {
+                    detail_row(umuryango_i18n::t(locale, "transactions.to_wallet"), to_w)
+                }))
+                .children(tx.paid_to.as_deref().filter(|s| !s.trim().is_empty()).map(
+                    |paid| {
+                        detail_row(
+                            umuryango_i18n::t(locale, "transactions.paid_to"),
+                            paid.to_string(),
+                        )
+                    },
+                ))
+                .child(detail_row(
+                    umuryango_i18n::t(locale, "transactions.authorized_by"),
+                    actor,
+                )),
+        )
+        .into_any_element()
 }

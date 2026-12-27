@@ -71,7 +71,10 @@ impl DashboardScreen {
 
         let view_income = cx.entity().clone();
         let view_expense = cx.entity().clone();
-        let balance_card = BalanceHeroCard::render_interactive(
+        let view_savings = cx.entity().clone();
+        let view_handover = cx.entity().clone();
+        let handover_label = t(locale, "dashboard.quick_handover_short");
+        let balance_card = BalanceHeroCard::render_interactive_with_handover(
             "dash-hero",
             &snap.balance_hero,
             None,
@@ -88,6 +91,21 @@ impl DashboardScreen {
                     this.open_money_entry(QuickEntryMode::Expense, window, cx);
                 });
             })),
+            Some(Box::new(move |_, window, cx| {
+                view_savings.update(cx, |this, cx| {
+                    this.open_modal(crate::state::ActiveModal::AddPlan, window, cx);
+                });
+            })),
+            Some(&handover_label),
+            if snap.is_family {
+                Some(Box::new(move |_, window, cx| {
+                    view_handover.update(cx, |this, cx| {
+                        this.open_quick_handover(window, cx);
+                    });
+                }))
+            } else {
+                None
+            },
         );
         let cashflow_card = WeeklyCashflowCard::render_with_empty(
             &t(locale, "dashboard.income_vs_expense_title"),
@@ -187,12 +205,6 @@ impl DashboardScreen {
         if is_mobile {
             content = content
                 .child(balance_card)
-                .child(Self::render_mobile_quick_actions(
-                    snap.is_family,
-                    locale,
-                    theme,
-                    cx,
-                ))
                 .child(cashflow_card)
                 .child(recent_txs_card)
                 .child(wallet_strip);
@@ -536,69 +548,6 @@ impl DashboardScreen {
                             .text_color(theme.text_muted),
                     ),
             )
-    }
-
-    fn render_mobile_quick_actions(
-        is_family: bool,
-        locale: Locale,
-        theme: &SemanticTheme,
-        cx: &Context<RootView>,
-    ) -> impl IntoElement {
-        let surface = DashboardSurface::from_theme(theme);
-        let cols = if is_family { 3 } else { 2 };
-
-        div()
-            .w_full()
-            .grid()
-            .grid_cols(cols)
-            .gap(px(8.0))
-            .child(render_quick_action_pill(
-                "dash-mob-quick-income-btn",
-                AppIcon::Add,
-                t(locale, "dashboard.quick_income_btn"),
-                surface.secondary_btn_bg,
-                surface.secondary_btn_hover,
-                Some(surface.secondary_btn_border),
-                surface.emerald,
-                theme.text_primary,
-                true,
-                theme,
-                cx.listener(|this, _, window, cx| {
-                    this.open_money_entry(QuickEntryMode::Income, window, cx);
-                }),
-            ))
-            .child(render_quick_action_pill(
-                "dash-mob-quick-expense-btn",
-                AppIcon::Minus,
-                t(locale, "dashboard.quick_expense_btn"),
-                surface.secondary_btn_bg,
-                surface.secondary_btn_hover,
-                Some(surface.secondary_btn_border),
-                surface.coral,
-                theme.text_primary,
-                true,
-                theme,
-                cx.listener(|this, _, window, cx| {
-                    this.open_money_entry(QuickEntryMode::Expense, window, cx);
-                }),
-            ))
-            .children(is_family.then(|| {
-                render_quick_action_pill(
-                    "dash-mob-quick-handover-btn",
-                    AppIcon::Handover,
-                    t(locale, "dashboard.quick_handover_short"),
-                    surface.gold_card_bg,
-                    surface.gold_footer_bg,
-                    None,
-                    surface.on_gold_ink,
-                    surface.on_gold_ink,
-                    true,
-                    theme,
-                    cx.listener(|this, _, window, cx| {
-                        this.open_quick_handover(window, cx);
-                    }),
-                )
-            }))
     }
 }
 

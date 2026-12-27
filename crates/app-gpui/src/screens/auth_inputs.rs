@@ -19,21 +19,25 @@ use crate::state::{AppState, AuthFocusField, AuthViewMode};
 pub struct AuthInputs {
     pub full_name: Entity<InputState>,
     pub phone: Entity<InputState>,
+    pub country_search: Entity<InputState>,
     pub password: Entity<InputState>,
     pub confirm_password: Entity<InputState>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl AuthInputs {
-    pub fn new(_locale: Locale, window: &mut Window, cx: &mut Context<RootView>) -> Self {
+    pub fn new(locale: Locale, window: &mut Window, cx: &mut Context<RootView>) -> Self {
+        let search_ph = umuryango_i18n::t(locale, "nav.search_placeholder");
         let full_name = cx.new(|cx| InputState::new(window, cx));
         let phone = cx.new(|cx| phone_input_state("788 000 000", window, cx));
+        let country_search = cx.new(|cx| InputState::new(window, cx).placeholder(search_ph));
         let password = cx.new(|cx| InputState::new(window, cx).masked(true));
         let confirm_password = cx.new(|cx| InputState::new(window, cx).masked(true));
 
         let subscriptions = vec![
             bind(&full_name, |s, v| s.auth_full_name = v, cx),
             bind_phone(&phone, cx),
+            bind_country_search(&country_search, cx),
             bind(&password, |s, v| s.auth_password = v, cx),
             bind(&confirm_password, |s, v| s.auth_confirm_password = v, cx),
         ];
@@ -41,6 +45,7 @@ impl AuthInputs {
         Self {
             full_name,
             phone,
+            country_search,
             password,
             confirm_password,
             _subscriptions: subscriptions,
@@ -86,6 +91,21 @@ impl AuthInputs {
             .update(cx, |input, cx| input.set_value("", window, cx));
         self.clear_passwords(window, cx);
     }
+}
+
+fn bind_country_search(input: &Entity<InputState>, cx: &mut Context<RootView>) -> Subscription {
+    cx.subscribe(
+        input,
+        move |this, input, event: &InputEvent, cx| match event {
+            InputEvent::Change => {
+                this.state.auth_phone_country_query = input.read(cx).value().to_string();
+                cx.notify();
+            }
+            InputEvent::Focus | InputEvent::Blur | InputEvent::PressEnter { .. } => {
+                cx.notify();
+            }
+        },
+    )
 }
 
 /// Mirrors phone input into `AppState`, auto-normalizing leading `0` for `+250` and clearing errors.

@@ -328,6 +328,9 @@ pub enum ActiveModal {
     PayRecurring {
         rule_id: Uuid,
     },
+    ViewTransaction {
+        transaction_id: Uuid,
+    },
 }
 
 #[derive(Debug, Clone)]

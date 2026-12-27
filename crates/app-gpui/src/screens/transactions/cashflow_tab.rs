@@ -273,6 +273,19 @@ fn render_cashflow_row(
     let mut wrapper = div()
         .id(format!("cf-tx-row-{tx_id}"))
         .w_full()
+        .px(px(6.0))
+        .rounded(theme.radius_md())
+        .cursor_pointer()
+        .hover(|s| s.bg(theme.bg_canvas.opacity(0.45)))
+        .on_click(cx.listener(move |this, _, window, cx| {
+            this.open_modal(
+                crate::state::ActiveModal::ViewTransaction {
+                    transaction_id: tx_id,
+                },
+                window,
+                cx,
+            );
+        }))
         .flex()
         .flex_col()
         .child(render_tx_item(&row.item, is_family, theme));
@@ -297,6 +310,7 @@ fn render_cashflow_row(
                     .text_color(theme.text_muted)
                     .hover(|s| s.text_color(theme.text_primary))
                     .on_click(cx.listener(move |this, _, window, cx| {
+                        cx.stop_propagation();
                         this.open_edit_money_entry(tx_id, window, cx);
                     }))
                     .child(t(locale, "money_page.action_update")),
@@ -313,6 +327,7 @@ fn render_cashflow_row(
                     .text_color(theme.expense_color.opacity(0.85))
                     .hover(|s| s.text_color(theme.expense_color))
                     .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
                         this.delete_money_entry(tx_id, cx);
                     }))
                     .child(t(locale, "money_page.action_remove")),

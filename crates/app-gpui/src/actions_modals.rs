@@ -295,6 +295,10 @@ impl RootView {
                 self.submit_pay_recurring_modal(rule_id, cx);
                 return;
             }
+            ActiveModal::ViewTransaction { .. } => {
+                self.close_modal(cx);
+                return;
+            }
             _ => {}
         }
 
@@ -678,7 +682,8 @@ impl RootView {
             | ActiveModal::AllocateProject { .. }
             | ActiveModal::AddRecurring
             | ActiveModal::EditRecurring { .. }
-            | ActiveModal::PayRecurring { .. } => {
+            | ActiveModal::PayRecurring { .. }
+            | ActiveModal::ViewTransaction { .. } => {
                 unreachable!("handled above")
             }
         }

@@ -12,13 +12,13 @@ use super::auth::AuthResponsiveLayout;
 use super::auth_inputs::AuthInputs;
 use crate::RootView;
 use crate::assets::AppAssets;
+use crate::common::countries::{COUNTRIES, country_flag_path, find_country_by_iso};
 use crate::common::{
-    DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger,
-    FloatingInput, InputState, PhoneInput, PopoverAlign, PopoverSide, Separator, Spinner,
-    text_mask_toggle,
+    FloatingInput, Input, InputState, PhoneInput, Popover, PopoverAlign, PopoverContent,
+    PopoverSide, PopoverTrigger, Separator, Spinner, text_mask_toggle,
 };
 use crate::components::icon::{
-    AppIcon, BrandMark, IconSize, IconTone, app_icon, brand_mark, brand_wordmark, locale_flag,
+    AppIcon, BrandMark, IconSize, IconTone, app_icon, brand_mark, brand_wordmark,
 };
 use crate::state::AppState;
 use crate::theme::{SemanticTheme, ThemeMode, hex_to_hsla};
@@ -26,74 +26,14 @@ use crate::theme::{SemanticTheme, ThemeMode, hex_to_hsla};
 pub(crate) const CONTROL_HEIGHT_PX: f32 = 48.0;
 pub(crate) const CONTROL_RADIUS_PX: f32 = 12.0;
 
-struct CountryPreset {
-    code: &'static str,
-    name: &'static str,
-    placeholder: &'static str,
-    min_digits: usize,
-}
-
-const COUNTRY_PRESETS: [CountryPreset; 8] = [
-    CountryPreset {
-        code: "+250",
-        name: "Rwanda (+250)",
-        placeholder: "788 000 000",
-        min_digits: 9,
-    },
-    CountryPreset {
-        code: "+254",
-        name: "Kenya (+254)",
-        placeholder: "712 000 000",
-        min_digits: 9,
-    },
-    CountryPreset {
-        code: "+256",
-        name: "Uganda (+256)",
-        placeholder: "772 000 000",
-        min_digits: 9,
-    },
-    CountryPreset {
-        code: "+1",
-        name: "US / Canada (+1)",
-        placeholder: "202 555 0100",
-        min_digits: 10,
-    },
-    CountryPreset {
-        code: "+44",
-        name: "UK (+44)",
-        placeholder: "7700 900077",
-        min_digits: 9,
-    },
-    CountryPreset {
-        code: "+32",
-        name: "Belgium (+32)",
-        placeholder: "470 00 00 00",
-        min_digits: 8,
-    },
-    CountryPreset {
-        code: "+33",
-        name: "France (+33)",
-        placeholder: "6 12 34 56 78",
-        min_digits: 9,
-    },
-    CountryPreset {
-        code: "+49",
-        name: "Germany (+49)",
-        placeholder: "151 12345678",
-        min_digits: 8,
-    },
-];
-
-fn is_phone_ready(country_code: &str, raw_phone: &str) -> bool {
+fn is_phone_ready(country_iso: &str, country_code: &str, raw_phone: &str) -> bool {
     let digits: String = raw_phone.chars().filter(char::is_ascii_digit).collect();
     let trimmed = if country_code == "+250" {
         digits.trim_start_matches('0')
     } else {
         digits.as_str()
     };
-    let min_len = COUNTRY_PRESETS
-        .iter()
-        .find(|p| p.code == country_code)
+    let min_len = find_country_by_iso(country_iso)
         .map(|p| p.min_digits)
         .unwrap_or(7);
     trimmed.len() >= min_len
@@ -123,7 +63,11 @@ pub(crate) fn render_welcome_view(
     let tagline = umuryango_i18n::t(state.locale, "auth.welcome_tagline");
     let otp_helper = umuryango_i18n::t(state.locale, "auth.welcome_otp_helper");
     let divider_color = divider_stroke(theme);
-    let phone_ready = is_phone_ready(&state.auth_phone_country_code, &state.auth_phone);
+    let phone_ready = is_phone_ready(
+        &state.auth_phone_country_iso,
+        &state.auth_phone_country_code,
+        &state.auth_phone,
+    );
     let has_phone_error = state.auth_phone_error.is_some();
 
     let country_prefix = render_welcome_country_picker(state, inputs, theme, cx);
@@ -252,11 +196,15 @@ fn render_welcome_country_picker(
     } else {
         theme.bg_elevated.opacity(0.55)
     };
+    let active_iso = state.auth_phone_country_iso.clone();
     let active_code = state.auth_phone_country_code.clone();
     let phone_entity = inputs.phone.clone();
+    let search_entity = inputs.country_search.clone();
+    let query = state.auth_phone_country_query.trim().to_lowercase();
 
-    let trigger = DropdownMenuTrigger::new("auth-phone-country-trigger").child(
+    let trigger = PopoverTrigger::new("auth-phone-country-trigger").child(
         div()
+            .id("auth-phone-country-trigger-btn")
             .h(px(CONTROL_HEIGHT_PX))
             .px(px(12.0))
             .flex()
@@ -267,14 +215,13 @@ fn render_welcome_country_picker(
             .border_color(divider_color)
             .cursor_pointer()
             .hover(move |s| s.bg(hover_bg))
-            .children((active_code == "+250").then(|| {
-                div()
-                    .size(px(20.0))
-                    .rounded_full()
-                    .overflow_hidden()
-                    .flex_shrink_0()
-                    .child(locale_flag(Locale::Rw, 20.0))
-            }))
+            .child(
+                gpui_kit::img(country_flag_path(&active_iso))
+                    .w(px(21.0))
+                    .h(px(14.0))
+                    .rounded(px(2.0))
+                    .flex_shrink_0(),
+            )
             .child(
                 div()
                     .text_sm()
@@ -290,48 +237,171 @@ fn render_welcome_country_picker(
             )),
     );
 
-    let mut group = DropdownMenuGroup::new();
-    for preset in COUNTRY_PRESETS {
-        let is_selected = preset.code == active_code;
-        let code = preset.code;
-        let ph = preset.placeholder;
-        let phone_ent = phone_entity.clone();
-        let mut item = DropdownMenuItem::new(
-            format!("auth-country-{}", code.trim_start_matches('+')),
-            preset.name,
-        )
-        .uppercase(false)
-        .theme(theme)
-        .on_click(cx.listener(move |this, _, window, cx| {
-            this.state.auth_phone_country_code = code.to_string();
-            this.state.auth_phone_country_open = false;
-            this.state.auth_phone_error = None;
-            phone_ent.update(cx, |inp, cx| inp.set_placeholder(ph, window, cx));
-            cx.notify();
-        }));
-        if is_selected {
-            item = item.child(div().ml_auto().child(app_icon(
-                AppIcon::Check,
-                IconSize::Xs,
-                IconTone::AccentPrimary,
-                theme,
-            )));
+    let filtered: Vec<_> = COUNTRIES
+        .iter()
+        .filter(|c| {
+            query.is_empty()
+                || c.name.to_lowercase().contains(&query)
+                || c.iso.to_lowercase().contains(&query)
+                || c.dial_code.contains(&query)
+        })
+        .collect();
+
+    let mut list = div()
+        .id("auth-country-list-scroll")
+        .w_full()
+        .max_h(px(240.0))
+        .overflow_y_scroll()
+        .flex()
+        .flex_col()
+        .gap(px(2.0));
+
+    if filtered.is_empty() {
+        list = list.child(
+            div()
+                .w_full()
+                .py(px(14.0))
+                .text_xs()
+                .text_center()
+                .text_color(theme.text_muted)
+                .child(umuryango_i18n::t(state.locale, "nav.command_empty")),
+        );
+    } else {
+        for preset in filtered {
+            let is_selected = preset.iso.eq_ignore_ascii_case(&active_iso);
+            let iso = preset.iso;
+            let code = preset.dial_code;
+            let ph = preset.placeholder;
+            let phone_ent = phone_entity.clone();
+            let search_ent = search_entity.clone();
+            let row_bg = if is_selected {
+                theme.accent_primary.opacity(if is_dark { 0.18 } else { 0.10 })
+            } else {
+                gpui_kit::transparent_black()
+            };
+
+            list = list.child(
+                div()
+                    .id(format!("auth-country-opt-{iso}"))
+                    .w_full()
+                    .px(px(8.0))
+                    .py(px(6.0))
+                    .rounded(px(8.0))
+                    .bg(row_bg)
+                    .cursor_pointer()
+                    .hover(move |s| s.bg(hover_bg))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.state.auth_phone_country_iso = iso.to_string();
+                        this.state.auth_phone_country_code = code.to_string();
+                        this.state.auth_phone_country_open = false;
+                        this.state.auth_phone_country_query.clear();
+                        this.state.auth_phone_error = None;
+                        phone_ent.update(cx, |inp, cx| inp.set_placeholder(ph, window, cx));
+                        search_ent.update(cx, |inp, cx| inp.set_value("", window, cx));
+                        cx.notify();
+                    }))
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(8.0))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(8.0))
+                            .child(
+                                gpui_kit::img(country_flag_path(iso))
+                                    .w(px(21.0))
+                                    .h(px(14.0))
+                                    .rounded(px(2.0))
+                                    .flex_shrink_0(),
+                            )
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .flex_1()
+                                    .truncate()
+                                    .text_xs()
+                                    .font_weight(if is_selected {
+                                        FontWeight::SEMIBOLD
+                                    } else {
+                                        FontWeight::MEDIUM
+                                    })
+                                    .text_color(theme.text_primary)
+                                    .child(preset.name),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex_shrink_0()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(6.0))
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(theme.text_muted)
+                                    .child(preset.dial_code),
+                            )
+                            .children(is_selected.then(|| {
+                                app_icon(
+                                    AppIcon::Check,
+                                    IconSize::Xs,
+                                    IconTone::AccentPrimary,
+                                    theme,
+                                )
+                            })),
+                    ),
+            );
         }
-        group = group.child(item);
     }
 
-    let content = DropdownMenuContent::new()
+    let search_bar = div()
+        .w_full()
+        .px(px(8.0))
+        .h(px(34.0))
+        .rounded(px(8.0))
+        .bg(theme.bg_canvas)
+        .border_1()
+        .border_color(divider_color)
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(6.0))
+        .child(app_icon(AppIcon::Search, IconSize::Xs, IconTone::Muted, theme))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(Input::new(&inputs.country_search).borderless(true).theme(theme)),
+        );
+
+    let content = PopoverContent::new()
         .side(PopoverSide::Bottom)
         .align(PopoverAlign::Start)
         .side_offset(6.0)
-        .w(px(210.0))
+        .w(px(280.0))
+        .p(px(8.0))
+        .gap(px(8.0))
+        .rounded(px(12.0))
+        .border_1()
+        .border_color(divider_color)
         .theme(theme)
-        .child(group);
+        .child(search_bar)
+        .child(list);
 
-    DropdownMenu::new("auth-phone-country-dropdown")
+    Popover::new("auth-phone-country-dropdown")
         .open(state.auth_phone_country_open)
         .on_open_change(cx.listener(|this, open: &bool, _, cx| {
             this.state.auth_phone_country_open = *open;
+            if !*open {
+                this.state.auth_phone_country_query.clear();
+            }
             cx.notify();
         }))
         .trigger(trigger)
