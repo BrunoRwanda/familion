@@ -40,7 +40,9 @@ public final class GoogleAuthBridge {
                 nativeOnGoogleSignInCancelled();
                 return;
             }
-            launchCredentialRequest(activity, clientId, true);
+            // Explicit button tap must use GetSignInWithGoogleOption (not One Tap GetGoogleIdOption),
+            // avoiding Play Services' 24h One Tap cooldown and silent cancellation after account pick.
+            launchCredentialRequest(activity, clientId, false);
         });
     }
 
@@ -138,7 +140,22 @@ public final class GoogleAuthBridge {
             boolean allowSignInWithGoogleFallback
     ) {
         if (error instanceof GetCredentialCancellationException) {
-            nativeOnGoogleSignInCancelled();
+            CharSequence rawMsg = error.getErrorMessage();
+            String msg = rawMsg != null ? rawMsg.toString() : error.getMessage();
+            String lower = msg != null ? msg.toLowerCase(java.util.Locale.ROOT) : "";
+            Log.w(TAG, "Google Credential Manager cancellation: " + msg, error);
+            if (lower.contains("blocked")
+                    || lower.contains("developer")
+                    || lower.contains("28444")
+                    || lower.contains("cannot find")
+                    || lower.contains("failed")
+                    || lower.contains("reauth")
+                    || lower.contains("network")
+                    || lower.contains("unavailable")) {
+                nativeOnGoogleSignInError(msg);
+            } else {
+                nativeOnGoogleSignInCancelled();
+            }
             return;
         }
         if (error instanceof NoCredentialException) {
