@@ -308,6 +308,13 @@ fn render_loan_row(
     div()
         .id(format!("money-loan-row-{idx}-{loan_id}"))
         .w_full()
+        .p(px(6.0))
+        .rounded(theme.radius_md())
+        .cursor_pointer()
+        .hover(|s| s.bg(theme.bg_canvas.opacity(0.45)))
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.open_loan_detail(loan_id, cx);
+        }))
         .flex()
         .flex_col()
         .gap(px(6.0))
@@ -416,6 +423,7 @@ fn render_loan_row(
                         .text_color(theme.text_primary)
                         .hover(|s| s.border_color(theme.primary.opacity(0.75)))
                         .on_click(cx.listener(move |this, _, window, cx| {
+                            cx.stop_propagation();
                             this.open_modal(
                                 ActiveModal::RepayLoan {
                                     loan_id,

@@ -11,9 +11,9 @@ use umuryango_core_domain::next_birthday_occurrence;
 use umuryango_i18n::{Locale, t};
 use uuid::Uuid;
 
+use crate::common::currencies::{format_display_compact_short, format_display_money};
 use crate::screens::dashboard::formatters::{
-    format_compact_short, format_month_year_short, format_rwf, format_short_month_day,
-    month_short_name,
+    format_month_year_short, format_short_month_day, month_short_name,
 };
 use crate::state::AppState;
 use crate::theme::SemanticTheme;
@@ -112,7 +112,9 @@ impl ProjectsBoardSnapshot {
         };
         let funded_pct_text =
             t(locale, "projects.funded_pct_label").replace("{pct}", &format!("{funded_tenths:.1}"));
-        let target_rwf = format_rwf(total_target);
+        let code = &state.display_currency;
+        let rate = state.currency_rate_from_rwf;
+        let target_rwf = format_display_money(total_target, code, rate);
 
         let upcoming_label = if upcoming_count == 1 {
             t(locale, "projects.item_single")
@@ -123,11 +125,11 @@ impl ProjectsBoardSnapshot {
         let hero = ProjectsHeroViewModel {
             caption_caps: t(locale, "projects.hero_committed_caps"),
             funded_pct_text,
-            saved_total_text: format_rwf(total_saved),
+            saved_total_text: format_display_money(total_saved, code, rate),
             target_sub_text: t(locale, "projects.combined_target_sub")
                 .replace("{target}", &target_rwf),
-            saved_compact: format_compact_short(total_saved),
-            remaining_compact: format_compact_short(remaining_total),
+            saved_compact: format_display_compact_short(total_saved, code, rate),
+            remaining_compact: format_display_compact_short(remaining_total, code, rate),
             upcoming_label,
             has_savings_targets: total_target > Decimal::ZERO,
         };
@@ -161,9 +163,10 @@ impl ProjectsBoardSnapshot {
                 let subtitle =
                     build_savings_subtitle(state, p, wallet_name.as_deref(), locale, today);
                 let progress_text = format!(
-                    "{} / {} RWF",
-                    format_compact_short(p.allocated_amount),
-                    format_compact_short(p.target_amount)
+                    "{} / {} {}",
+                    format_display_compact_short(p.allocated_amount, code, rate),
+                    format_display_compact_short(p.target_amount, code, rate),
+                    code,
                 );
 
                 SavingsCardItem {

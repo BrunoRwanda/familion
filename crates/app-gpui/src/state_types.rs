@@ -332,6 +332,17 @@ pub enum ActiveModal {
     ViewTransaction {
         transaction_id: Uuid,
     },
+    ViewLoanPayment {
+        loan_id: Uuid,
+        amount: Decimal,
+        paid_at: DateTime<Utc>,
+        actor_name: String,
+        wallet_name: Option<String>,
+        notes: Option<String>,
+    },
+    ViewProject {
+        project_id: Uuid,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -420,4 +431,13 @@ pub struct NotificationItem {
     pub message: String,
     pub timestamp: DateTime<Utc>,
     pub is_read: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LoanPaymentRecord {
+    pub id: Uuid,
+    pub loan_id: Uuid,
+    pub amount: Decimal,
+    pub paid_at: DateTime<Utc>,
+    pub actor_name: String,
 }

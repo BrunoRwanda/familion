@@ -1354,6 +1354,19 @@
     "recurring_record_payment_btn": "Andika Kwishyura",
     "recurring_edit_btn": "Vugurura",
     "recurring_back_to_list": "Subira ku Bihoraho",
+    "loan_back_to_list": "Subira ku Madeni",
+    "loan_detail_title": "Amakuru y'Ideni",
+    "loan_principal": "Umubare Wose",
+    "loan_paid_so_far": "Ayishyuwe",
+    "loan_payment_history": "Amateka y'Ubwishyu",
+    "loan_payment_history_empty": "Nta bwishyu bujyanye n'iri deni burandikwa.",
+    "loan_handled_by": "Byakiriwe / Byishyuwe na",
+    "loan_paid_by": "Byishyuwe na",
+    "loan_received_by": "Byakiriwe na",
+    "loan_paid_to": "Byishyuwe kuri",
+    "loan_prior_repaid_note": "Ubwishyu bwanditswe",
+    "loan_created_at": "Ryanditswe",
+    "loan_interest_rate": "Inyungu",
     "recurring_detail_title": "Gahunda Ihoraho",
     "recurring_not_found": "Igikorwa gihoraho ntikibonetse.",
     "recurring_recipient_person_label": "Uwoherejweho (Umuntu)",
@@ -1470,7 +1483,8 @@
       "start_free_vault": "Fungura Ububiko",
       "menu_toggle": "Fungura ibikubiyemo",
       "lang_en": "EN",
-      "lang_rw": "RW"
+      "lang_rw": "RW",
+      "open_app": "Fungura App"
     },
     "hero": {
       "eyebrow": "UBUBIKO BW'UMURYANGO • INGENGO BWITE",
@@ -1688,7 +1702,8 @@
       "edit_details_btn": "Hindura Nimero",
       "done_btn": "Byarangiye",
       "toast_ready_title": "Ububiko bwa Familion Bwiteguye",
-      "toast_code_copied": "Ikode {code} yakopewe."
+      "toast_code_copied": "Ikode {code} yakopewe.",
+      "open_web_app": "Fungura App kuri Web"
     }
   }
 }

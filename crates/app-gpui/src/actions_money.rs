@@ -14,6 +14,7 @@ impl RootView {
             self.state.money_tab = tab;
             self.state.money_filter_menu_open = false;
             self.state.selected_recurring_rule_id = None;
+            self.state.selected_loan_id = None;
             cx.notify();
         }
     }
@@ -61,6 +62,32 @@ impl RootView {
         cx.notify();
     }
 
+    pub fn open_loan_detail(&mut self, loan_id: uuid::Uuid, cx: &mut Context<Self>) {
+        self.select_screen(Screen::Transactions, cx);
+        self.state.selected_loan_id = Some(loan_id);
+        self.state.selected_recurring_rule_id = None;
+        self.state.money_tab = MoneyTab::Commit;
+        self.state.commit_sub_tab = CommitSubTab::Loans;
+        self.state.money_filter_menu_open = false;
+        cx.notify();
+    }
+
+    pub fn close_loan_detail(&mut self, cx: &mut Context<Self>) {
+        self.state.selected_loan_id = None;
+        cx.notify();
+    }
+
+    pub fn open_project_detail(&mut self, project_id: uuid::Uuid, cx: &mut Context<Self>) {
+        self.select_screen(Screen::Projects, cx);
+        self.state.selected_project_id = Some(project_id);
+        cx.notify();
+    }
+
+    pub fn close_project_detail(&mut self, cx: &mut Context<Self>) {
+        self.state.selected_project_id = None;
+        cx.notify();
+    }
+
     pub fn open_money_loans_tab(
         &mut self,
         filter: MoneyLoanFilter,
@@ -71,6 +98,7 @@ impl RootView {
         self.state.money_loan_filter = filter;
         self.state.money_filter_menu_open = false;
         self.state.selected_recurring_rule_id = None;
+        self.state.selected_loan_id = None;
         self.select_screen(Screen::Transactions, cx);
     }
 

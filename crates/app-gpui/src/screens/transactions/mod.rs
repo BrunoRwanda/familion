@@ -9,6 +9,7 @@ pub mod cashflow_tab;
 pub mod categories;
 pub mod commit_tab;
 pub mod inputs;
+pub mod loan_detail;
 pub mod metrics;
 pub mod overview_tab;
 pub mod recurring_detail;
@@ -54,6 +55,17 @@ impl TransactionsScreen {
         window: &Window,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
+        if let Some(loan_id) = state.selected_loan_id {
+            return loan_detail::LoanDetailView::render(
+                "screen-loan-detail",
+                state,
+                loan_id,
+                theme,
+                window,
+                cx,
+            )
+            .into_any_element();
+        }
         if let Some(rule_id) = state.selected_recurring_rule_id {
             return RecurringDetailView::render(
                 "screen-recurring-detail",

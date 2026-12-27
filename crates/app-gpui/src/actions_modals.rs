@@ -295,7 +295,9 @@ impl RootView {
                 self.submit_pay_recurring_modal(rule_id, cx);
                 return;
             }
-            ActiveModal::ViewTransaction { .. } => {
+            ActiveModal::ViewTransaction { .. }
+            | ActiveModal::ViewLoanPayment { .. }
+            | ActiveModal::ViewProject { .. } => {
                 self.close_modal(cx);
                 return;
             }
@@ -501,6 +503,15 @@ impl RootView {
                         this.state.is_busy = false;
                         match res {
                             Ok(_) => {
+                                this.state.loan_payments.push(
+                                    crate::state_types::LoanPaymentRecord {
+                                        id: Uuid::new_v4(),
+                                        loan_id,
+                                        amount,
+                                        paid_at: chrono::Utc::now(),
+                                        actor_name: this.state.user_name.clone(),
+                                    },
+                                );
                                 this.state.active_modal = None;
                                 this.state.set_toast(
                                     umuryango_i18n::t(locale, "loans.repayment_recorded"),
@@ -683,7 +694,9 @@ impl RootView {
             | ActiveModal::AddRecurring
             | ActiveModal::EditRecurring { .. }
             | ActiveModal::PayRecurring { .. }
-            | ActiveModal::ViewTransaction { .. } => {
+            | ActiveModal::ViewTransaction { .. }
+            | ActiveModal::ViewLoanPayment { .. }
+            | ActiveModal::ViewProject { .. } => {
                 unreachable!("handled above")
             }
         }

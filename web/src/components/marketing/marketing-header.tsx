@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import type { Locale, MarketingCopy } from "@/lib/i18n";
 import { FamilionBrandLockup } from "./brand-logo";
@@ -87,6 +88,13 @@ export function MarketingHeader({
             </button>
           </div>
 
+          <Link
+            href="/app"
+            className="hidden cursor-pointer items-center justify-center rounded-full border-2 border-editorial-ink bg-editorial-paper px-4 py-2 text-sm font-extrabold tracking-tight text-editorial-ink transition-colors hover:bg-editorial-plum hover:text-editorial-paper md:inline-flex"
+          >
+            {copy.open_app}
+          </Link>
+
           <button
             type="button"
             onClick={onOpenQuickStart}
@@ -121,6 +129,13 @@ export function MarketingHeader({
                 {item.label}
               </a>
             ))}
+            <Link
+              href="/app"
+              onClick={() => setMobileOpen(false)}
+              className="mt-2 inline-flex h-11 w-full items-center justify-center rounded-full border-2 border-editorial-ink bg-editorial-paper px-5 text-sm font-extrabold text-editorial-ink"
+            >
+              {copy.open_app}
+            </Link>
             <button
               type="button"
               onClick={() => {

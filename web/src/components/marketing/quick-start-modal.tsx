@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   ArrowRight,
   Check,
@@ -351,13 +352,14 @@ export function QuickStartModal({
               >
                 {copy.edit_details_btn}
               </button>
-              <button
-                type="button"
+              <Link
+                href="/app"
                 onClick={() => onOpenChange(false)}
-                className="editorial-pill-shadow inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-full border-2 border-editorial-ink bg-editorial-gold px-5 text-xs font-extrabold text-editorial-ink transition-all"
+                className="editorial-pill-shadow inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 border-editorial-ink bg-editorial-gold px-5 text-xs font-extrabold text-editorial-ink transition-all"
               >
-                {copy.done_btn}
-              </button>
+                {copy.open_web_app}
+                <ArrowRight className="size-3.5" />
+              </Link>
             </div>
           </div>
         )}

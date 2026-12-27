@@ -174,6 +174,11 @@ fn render_savings_card(
         .bg(theme.bg_surface)
         .border_1()
         .border_color(theme.border_subtle)
+        .cursor_pointer()
+        .hover(|s| s.border_color(theme.primary.opacity(0.6)))
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.open_project_detail(project_id, cx);
+        }))
         .flex()
         .flex_col()
         .gap(px(10.0))
@@ -231,6 +236,7 @@ fn render_savings_card(
                         .items_center()
                         .gap(px(4.0))
                         .on_click(cx.listener(move |this, _, window, cx| {
+                            cx.stop_propagation();
                             this.open_modal(
                                 ActiveModal::AllocateProject {
                                     project_id,

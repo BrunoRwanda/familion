@@ -189,10 +189,15 @@ impl LoansScreen {
         let remaining = loan.balance_remaining;
 
         Item::new()
+            .id(format!("loans-screen-row-{loan_id}"))
             .outline()
             .size(ItemSize::Sm)
             .bg(theme.bg_surface)
             .justify_between()
+            .cursor_pointer()
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.open_loan_detail(loan_id, cx);
+            }))
             .theme(theme)
             .child(ItemMedia::new().theme(theme).child(app_icon(
                 AppIcon::Loans,
@@ -254,6 +259,7 @@ impl LoansScreen {
                             .label(umuryango_i18n::t(locale, "loans.repay_btn"))
                             .theme(theme)
                             .on_click(cx.listener(move |this, _, window, cx| {
+                                cx.stop_propagation();
                                 this.open_modal(
                                     ActiveModal::RepayLoan {
                                         loan_id,

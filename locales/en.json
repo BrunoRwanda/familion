@@ -1354,6 +1354,19 @@
     "recurring_record_payment_btn": "Record Payment",
     "recurring_edit_btn": "Edit",
     "recurring_back_to_list": "Back to Recurring",
+    "loan_back_to_list": "Back to Loans & Debts",
+    "loan_detail_title": "Loan & Debt Details",
+    "loan_principal": "Total Amount",
+    "loan_paid_so_far": "Paid So Far",
+    "loan_payment_history": "Payment History",
+    "loan_payment_history_empty": "No installment payments recorded yet.",
+    "loan_handled_by": "Handled by",
+    "loan_paid_by": "Paid by",
+    "loan_received_by": "Received by",
+    "loan_paid_to": "Paid to",
+    "loan_prior_repaid_note": "Repayment recorded",
+    "loan_created_at": "Created",
+    "loan_interest_rate": "Interest",
     "recurring_detail_title": "Recurring Schedule",
     "recurring_not_found": "Recurring rule not found.",
     "recurring_recipient_person_label": "Recipient (Person)",
@@ -1470,7 +1483,8 @@
       "start_free_vault": "Start Free Vault",
       "menu_toggle": "Toggle navigation",
       "lang_en": "EN",
-      "lang_rw": "RW"
+      "lang_rw": "RW",
+      "open_app": "Open App"
     },
     "hero": {
       "eyebrow": "FAMILY VAULTS • PRIVATE BUDGETS",
@@ -1688,7 +1702,8 @@
       "edit_details_btn": "Change Phone Number",
       "done_btn": "Done",
       "toast_ready_title": "Familion Vault Ready",
-      "toast_code_copied": "Invite code {code} copied to clipboard."
+      "toast_code_copied": "Invite code {code} copied to clipboard.",
+      "open_web_app": "Launch Web App"
     }
   }
 }

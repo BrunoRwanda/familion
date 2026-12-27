@@ -3,6 +3,7 @@
 pub mod hero_card;
 pub mod item_cards;
 pub mod metrics;
+pub mod project_detail;
 
 use chrono::Utc;
 use gpui_kit::{
@@ -37,6 +38,17 @@ impl ProjectsScreen {
         window: &Window,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
+        if let Some(project_id) = state.selected_project_id {
+            return project_detail::ProjectDetailView::render(
+                "screen-project-detail",
+                state,
+                project_id,
+                theme,
+                window,
+                cx,
+            )
+            .into_any_element();
+        }
         let mobile = is_mobile(window);
         let locale = state.locale;
         let now = Utc::now();
@@ -182,6 +194,7 @@ impl ProjectsScreen {
             .bg(theme.bg_canvas)
             .font_family(theme.font_family)
             .child(content)
+            .into_any_element()
     }
 }
 

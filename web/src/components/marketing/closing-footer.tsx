@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { ArrowRight, Check, Globe, Link2, Share2 } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 import { interpolate, type Locale, type MarketingCopy } from "@/lib/i18n";
@@ -162,10 +163,18 @@ export function ClosingFooter({
                     </a>
                   </li>
                   <li>
+                    <Link
+                      href="/app"
+                      className="font-bold text-editorial-gold hover:underline"
+                    >
+                      {navCopy.open_app}
+                    </Link>
+                  </li>
+                  <li>
                     <button
                       type="button"
                       onClick={onOpenQuickStart}
-                      className="cursor-pointer text-left font-bold text-editorial-gold hover:underline"
+                      className="cursor-pointer text-left font-bold text-editorial-paper hover:text-editorial-gold"
                     >
                       {navCopy.start_free_vault}
                     </button>

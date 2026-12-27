@@ -45,16 +45,20 @@ pub(super) fn render(
         })
         .collect();
 
-    let rate_summary = if active_code == "RWF" {
-        t(loc, "settings.currency_default_hint")
+    let rate_text = if active_code == "RWF" {
+        Some(t(loc, "settings.currency_default_hint"))
     } else if state.currency_rate_from_rwf > Decimal::ZERO {
         let rwf_per_unit = (Decimal::ONE / state.currency_rate_from_rwf)
             .round()
             .to_i128()
             .unwrap_or(0);
-        format!("1 {} ≈ {} RWF", active_code, format_grouped_i128(rwf_per_unit))
+        Some(format!(
+            "1 {} ≈ {} RWF",
+            active_code,
+            format_grouped_i128(rwf_per_unit)
+        ))
     } else {
-        t(loc, "settings.currency_default_hint")
+        None
     };
 
     div()
@@ -63,26 +67,6 @@ pub(super) fn render(
         .flex()
         .flex_col()
         .gap(px(12.0))
-        .child(
-            div()
-                .w_full()
-                .flex()
-                .flex_row()
-                .items_center()
-                .justify_between()
-                .gap(px(8.0))
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(theme.text_muted)
-                        .child(rate_summary),
-                )
-                .children(
-                    state
-                        .currency_rate_loading
-                        .then(|| Spinner::new().size(IconSize::Sm).theme(theme)),
-                ),
-        )
         .child(
             div()
                 .w_full()
@@ -159,6 +143,14 @@ pub(super) fn render(
                     };
                     let hover_bg = theme.bg_elevated.opacity(0.45);
                     let code = opt.code;
+                    let sub_text = if selected {
+                        match &rate_text {
+                            Some(rate) => format!("{} · {}", opt.symbol, rate),
+                            None => opt.symbol.to_string(),
+                        }
+                    } else {
+                        opt.symbol.to_string()
+                    };
                     div()
                         .id(format!("settings-currency-{code}"))
                         .w_full()
@@ -208,17 +200,25 @@ pub(super) fn render(
                                             div()
                                                 .text_xs()
                                                 .text_color(theme.text_muted)
-                                                .child(opt.symbol),
+                                                .child(sub_text),
                                         ),
                                 ),
                         )
                         .children(selected.then(|| {
-                            app_icon(
-                                AppIcon::Check,
-                                IconSize::Md,
-                                IconTone::AccentPrimary,
-                                theme,
-                            )
+                            if state.currency_rate_loading {
+                                Spinner::new()
+                                    .size(IconSize::Sm)
+                                    .theme(theme)
+                                    .into_any_element()
+                            } else {
+                                app_icon(
+                                    AppIcon::Check,
+                                    IconSize::Md,
+                                    IconTone::AccentPrimary,
+                                    theme,
+                                )
+                                .into_any_element()
+                            }
                         }))
                 }))
                 .into_any_element()

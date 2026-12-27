@@ -156,6 +156,9 @@ pub struct AppState {
     pub recurring_payments: Vec<RecurringPaymentRecord>,
     pub selected_recurring_rule_id: Option<Uuid>,
     pub recurring_detail_return_screen: Option<Screen>,
+    pub selected_loan_id: Option<Uuid>,
+    pub selected_project_id: Option<Uuid>,
+    pub loan_payments: Vec<crate::state_types::LoanPaymentRecord>,
     pub projects: Vec<Project>,
     pub loans: Vec<Loan>,
     pub future_plans: Vec<FuturePlan>,
@@ -351,6 +354,9 @@ impl Default for AppState {
             recurring_payments: Vec::new(),
             selected_recurring_rule_id: None,
             recurring_detail_return_screen: None,
+            selected_loan_id: None,
+            selected_project_id: None,
+            loan_payments: Vec::new(),
             projects: Vec::new(),
             loans: Vec::new(),
             future_plans: Vec::new(),
@@ -568,6 +574,9 @@ impl AppState {
         self.recurring_payments.clear();
         self.selected_recurring_rule_id = None;
         self.recurring_detail_return_screen = None;
+        self.selected_loan_id = None;
+        self.selected_project_id = None;
+        self.loan_payments.clear();
         self.projects.clear();
         self.loans.clear();
         self.future_plans.clear();
@@ -623,6 +632,8 @@ impl AppState {
         self.member_detail_tx_filter = MemberTxFilter::All;
         self.selected_recurring_rule_id = None;
         self.recurring_detail_return_screen = None;
+        self.selected_loan_id = None;
+        self.selected_project_id = None;
         self.auth_prefs_open = false;
         self.show_command_palette = false;
         if !self.nav_history_traversing && !matches!(screen, Screen::Auth | Screen::Onboarding | Screen::Terms) {
