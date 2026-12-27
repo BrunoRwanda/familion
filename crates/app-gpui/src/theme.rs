@@ -3,12 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use umuryango_core_domain::UserThemePrefs;
 
-#[cfg(target_os = "macos")]
-pub const FONT_FAMILY: &str = ".AppleSystemUIFont";
-#[cfg(target_os = "windows")]
-pub const FONT_FAMILY: &str = "Segoe UI";
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
-pub const FONT_FAMILY: &str = "Arial";
+pub const FONT_FAMILY: &str = "Inter";
 
 pub const RADIUS_SM: f32 = 6.0;
 pub const RADIUS_MD: f32 = 8.0;
@@ -440,12 +435,12 @@ pub fn hex_to_hsla(hex: &str) -> Hsla {
     }
 }
 
-/// Bundles the 4 Archivo TrueType font weights at compile time
+/// Bundles the 4 Inter TrueType font weights (400..700) at compile time
 pub fn archivo_font_bytes() -> Vec<Cow<'static, [u8]>> {
     vec![
-        Cow::Borrowed(include_bytes!("../assets/fonts/Archivo-Regular.ttf")),
-        Cow::Borrowed(include_bytes!("../assets/fonts/Archivo-Medium.ttf")),
-        Cow::Borrowed(include_bytes!("../assets/fonts/Archivo-SemiBold.ttf")),
-        Cow::Borrowed(include_bytes!("../assets/fonts/Archivo-Bold.ttf")),
+        Cow::Borrowed(include_bytes!("../assets/fonts/Inter-Regular.ttf")),
+        Cow::Borrowed(include_bytes!("../assets/fonts/Inter-Medium.ttf")),
+        Cow::Borrowed(include_bytes!("../assets/fonts/Inter-SemiBold.ttf")),
+        Cow::Borrowed(include_bytes!("../assets/fonts/Inter-Bold.ttf")),
     ]
 }
