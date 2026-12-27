@@ -393,6 +393,7 @@ impl RootView {
 
         let mut storage = WebStorage::new();
         let _ = storage.set("familion_token", &auth.token);
+        crate::web_platform::request_web_notification_permission();
 
         let toast_key = if is_new_account {
             "auth.account_created"

@@ -67,11 +67,14 @@ pub fn show_desktop_notification(
             }
         });
     }
-    #[cfg(not(all(
-        feature = "native",
+    #[cfg(target_arch = "wasm32")]
+    {
+        crate::web_platform::show_web_notification(title, body, avatar_url, sound_enabled);
+    }
+    #[cfg(all(
         not(target_arch = "wasm32"),
-        not(target_os = "android")
-    )))]
+        any(not(feature = "native"), target_os = "android")
+    ))]
     {
         let _ = (title, body, avatar_url, sound_enabled);
     }

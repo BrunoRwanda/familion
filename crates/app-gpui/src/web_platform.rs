@@ -309,3 +309,62 @@ pub async fn web_fetch_json<T: serde::de::DeserializeOwned>(
 
     serde_json::from_str::<T>(&text).map_err(|e| (status, format!("Invalid server response: {e}")))
 }
+
+fn build_web_notification(
+    title: &str,
+    body: &str,
+    icon_url: Option<&str>,
+    sound_enabled: bool,
+) {
+    let opts = web_sys::NotificationOptions::new();
+    opts.set_body(body);
+    let resolved_icon = icon_url
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && (s.starts_with("http://") || s.starts_with("https://") || s.starts_with('/')))
+        .unwrap_or("/branding/icon.png");
+    opts.set_icon(resolved_icon);
+    opts.set_silent(Some(!sound_enabled));
+    let _ = web_sys::Notification::new_with_options(title, &opts);
+}
+
+/// Requests browser notification permission if not yet decided (`Default`).
+pub fn request_web_notification_permission() {
+    if web_sys::Notification::permission() != web_sys::NotificationPermission::Default {
+        return;
+    }
+    if let Ok(promise) = web_sys::Notification::request_permission() {
+        spawn_local(async move {
+            let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+        });
+    }
+}
+
+/// Displays a native browser notification via the Web Notifications API.
+/// If permission is `Default`, requests permission first and displays on grant.
+pub fn show_web_notification(
+    title: &str,
+    body: &str,
+    icon_url: Option<&str>,
+    sound_enabled: bool,
+) {
+    match web_sys::Notification::permission() {
+        web_sys::NotificationPermission::Granted => {
+            build_web_notification(title, body, icon_url, sound_enabled);
+        }
+        web_sys::NotificationPermission::Default => {
+            let title = title.to_string();
+            let body = body.to_string();
+            let icon_url = icon_url.map(ToOwned::to_owned);
+            if let Ok(promise) = web_sys::Notification::request_permission() {
+                spawn_local(async move {
+                    if let Ok(val) = wasm_bindgen_futures::JsFuture::from(promise).await
+                        && val.as_string().as_deref() == Some("granted")
+                    {
+                        build_web_notification(&title, &body, icon_url.as_deref(), sound_enabled);
+                    }
+                });
+            }
+        }
+        web_sys::NotificationPermission::Denied | _ => {}
+    }
+}
