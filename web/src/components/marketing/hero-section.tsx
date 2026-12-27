@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDownRight, ArrowRight, CheckCircle2, Lock, Wallet } from "lucide-react";
+import { ArrowDownRight, ArrowRight } from "lucide-react";
 import type { MarketingCopy } from "@/lib/i18n";
 import { HeroVaultLionIllustration } from "./illustrations/hero-illustration";
 import { PeekingLionPaw } from "./illustrations/peeking-mascots";
@@ -14,25 +14,14 @@ interface HeroSectionProps {
 
 export function HeroSection({ copy, onOpenQuickStart }: HeroSectionProps) {
   return (
-    <section className="relative overflow-hidden pt-8 pb-14 sm:pt-12 sm:pb-20 lg:pt-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Eyebrow Pill */}
-        <Reveal className="mb-5 flex justify-start">
-          <span className="inline-flex items-center gap-2 rounded-full border-2 border-editorial-ink bg-editorial-plum px-4 py-1 text-xs font-extrabold tracking-widest text-editorial-paper uppercase shadow-[0_3px_0_0_var(--editorial-ink)]">
-            <span className="size-2 rounded-full bg-editorial-gold" />
-            {copy.eyebrow}
-          </span>
-        </Reveal>
-
-        {/* Editorial Headline + Tucked Side Copy */}
-        <Reveal
-          delayMs={60}
-          className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-8"
-        >
-          <div className="relative lg:col-span-7">
-            <h1 className="font-display-condensed text-[clamp(4.1rem,12.5vw,9.4rem)] leading-[0.86] tracking-[-0.025em] text-editorial-ink select-none">
+    <section className="relative overflow-hidden pt-6 pb-10 sm:pt-10 sm:pb-14">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* Stacked Massive Headline + Tucked Top-Right Subcopy & CTA */}
+        <Reveal className="relative grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+          <div className="relative text-center lg:col-span-8 lg:col-start-2">
+            <h1 className="font-display-condensed text-[clamp(4.4rem,13vw,9.8rem)] leading-[0.84] tracking-[-0.03em] text-editorial-ink select-none">
               <span className="block">{copy.headline_top}</span>
-              <span className="relative mt-1 inline-block -rotate-1">
+              <span className="relative mt-0.5 inline-block -rotate-1">
                 <span
                   aria-hidden="true"
                   className="absolute inset-x-1 bottom-1.5 -z-10 h-4 rounded-md bg-editorial-gold sm:bottom-2.5 sm:h-7"
@@ -43,53 +32,34 @@ export function HeroSection({ copy, onOpenQuickStart }: HeroSectionProps) {
             </h1>
           </div>
 
-          <div className="flex flex-col items-start gap-5 lg:col-span-5 lg:pb-3">
-            <p className="max-w-md text-base leading-relaxed font-semibold text-editorial-ink/82 sm:text-lg">
+          {/* Tucked Side Subcopy & CTA */}
+          <div className="flex flex-col items-center gap-3.5 text-center lg:col-span-3 lg:items-start lg:pt-3 lg:text-left">
+            <p className="max-w-xs text-sm leading-snug font-semibold text-editorial-ink/82">
               {copy.subcopy}
             </p>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
               <button
                 type="button"
                 onClick={onOpenQuickStart}
-                className="editorial-pill-shadow inline-flex h-12 cursor-pointer items-center gap-2 rounded-full border-2 border-editorial-ink bg-editorial-gold px-7 text-sm font-extrabold tracking-tight text-editorial-ink transition-all sm:text-base"
+                className="editorial-pill-shadow inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border-2 border-editorial-ink bg-editorial-gold px-5 text-xs font-extrabold tracking-tight text-editorial-ink transition-all"
               >
                 {copy.cta_primary}
-                <ArrowRight className="size-4" />
+                <ArrowRight className="size-3.5" />
               </button>
               <a
                 href="#how-it-works"
-                className="inline-flex h-12 items-center gap-1.5 rounded-full border-2 border-editorial-ink bg-editorial-paper px-5 text-sm font-extrabold text-editorial-ink transition-colors hover:bg-editorial-ink hover:text-editorial-paper"
+                className="inline-flex h-10 items-center gap-1 rounded-full border-2 border-editorial-ink bg-editorial-paper px-4 text-xs font-extrabold text-editorial-ink transition-colors hover:bg-editorial-ink hover:text-editorial-paper"
               >
                 {copy.cta_secondary}
-                <ArrowDownRight className="size-4" />
+                <ArrowDownRight className="size-3.5" />
               </a>
             </div>
           </div>
         </Reveal>
 
-        {/* Centerpiece Royal Purple & Gold Lion Mascot Guarding Overflowing Vault */}
-        <Reveal delayMs={140} className="relative mx-auto mt-6 max-w-5xl sm:mt-4">
-          {/* Floating Live Callout Pills */}
-          <div className="mb-4 flex flex-wrap items-center justify-center gap-2.5 sm:mb-0 sm:justify-between">
-            <span className="animate-float-slow inline-flex items-center gap-2 rounded-full border-2 border-editorial-ink bg-editorial-gold px-4 py-1.5 text-xs font-extrabold text-editorial-ink tabular-nums shadow-[0_3px_0_0_var(--editorial-ink)]">
-              <Wallet className="size-3.5" />
-              {copy.chip_vault}
-            </span>
-
-            <span className="inline-flex items-center gap-2 rounded-full border-2 border-editorial-ink bg-editorial-aubergine px-4 py-1.5 text-xs font-bold text-editorial-paper shadow-[0_3px_0_0_var(--editorial-ink)]">
-              <CheckCircle2 className="size-3.5 text-editorial-emerald" />
-              {copy.chip_receipt}
-            </span>
-
-            <span className="animate-float-delayed inline-flex items-center gap-2 rounded-full border-2 border-editorial-ink bg-editorial-paper px-4 py-1.5 text-xs font-extrabold text-editorial-ink shadow-[0_3px_0_0_var(--editorial-ink)]">
-              <Lock className="size-3.5 text-editorial-plum" />
-              {copy.chip_private}
-            </span>
-          </div>
-
-          <div className="mx-auto max-w-4xl">
-            <HeroVaultLionIllustration />
-          </div>
+        {/* Centerpiece Lion Mascot & Overflowing Vault Tucked Directly Below Headline */}
+        <Reveal className="relative mx-auto -mt-2 max-w-4xl sm:-mt-6">
+          <HeroVaultLionIllustration />
         </Reveal>
       </div>
     </section>

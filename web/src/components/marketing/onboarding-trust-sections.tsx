@@ -184,20 +184,20 @@ export function OnboardingTrustSections({
             </Reveal>
           </div>
 
-          {/* Horizontal Row of 5 Monochrome Trust Badges */}
-          <Reveal delayMs={150} className="mt-12">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {/* Clean Borderless Row of 5 Monochrome Trust Badges */}
+          <Reveal className="mt-14">
+            <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-5 border-t border-editorial-ink/12 pt-10">
               {trustBadges.map((badge) => {
                 const Icon = badge.icon;
                 return (
                   <div
                     key={badge.label}
-                    className="flex items-center gap-3 rounded-2xl border-2 border-editorial-ink bg-editorial-paper px-4 py-3.5 shadow-[0_4px_0_0_var(--editorial-ink)]"
+                    className="flex items-center gap-2.5 text-editorial-ink/85"
                   >
-                    <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-editorial-ink bg-editorial-canvas text-editorial-ink">
-                      <Icon className="size-4" />
+                    <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-editorial-ink text-editorial-ink">
+                      <Icon className="size-4" strokeWidth={2.2} />
                     </span>
-                    <span className="text-xs font-extrabold tracking-tight text-editorial-ink sm:text-sm">
+                    <span className="text-xs font-extrabold tracking-tight uppercase sm:text-sm">
                       {badge.label}
                     </span>
                   </div>

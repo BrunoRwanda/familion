@@ -184,10 +184,7 @@ export function ShowcaseRows({
             </div>
 
             <div className="space-y-4 lg:col-span-6">
-              <span className="inline-flex items-center rounded-full border-2 border-editorial-ink bg-editorial-paper px-3.5 py-1 text-xs font-extrabold tracking-widest text-editorial-plum uppercase">
-                {copy.row1_eyebrow}
-              </span>
-              <h3 className="font-display-condensed text-4xl leading-[0.92] text-editorial-ink sm:text-5xl">
+              <h3 className="font-display-condensed text-3xl leading-[0.94] text-editorial-ink sm:text-5xl">
                 {copy.row1_title}
               </h3>
               <p className="max-w-lg text-base leading-relaxed font-medium text-editorial-ink/80 sm:text-lg">
@@ -209,10 +206,7 @@ export function ShowcaseRows({
           {/* ---------- ROW 2 (Copy Left / UI Right) — Informal Loans & Handover Audit Trail ---------- */}
           <Reveal className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
             <div className="order-2 space-y-4 lg:order-1 lg:col-span-6">
-              <span className="inline-flex items-center rounded-full border-2 border-editorial-ink bg-editorial-paper px-3.5 py-1 text-xs font-extrabold tracking-widest text-editorial-plum uppercase">
-                {copy.row2_eyebrow}
-              </span>
-              <h3 className="font-display-condensed text-4xl leading-[0.92] text-editorial-ink sm:text-5xl">
+              <h3 className="font-display-condensed text-3xl leading-[0.94] text-editorial-ink sm:text-5xl">
                 {copy.row2_title}
               </h3>
               <p className="max-w-lg text-base leading-relaxed font-medium text-editorial-ink/80 sm:text-lg">
@@ -412,10 +406,7 @@ export function ShowcaseRows({
             </div>
 
             <div className="space-y-4 lg:col-span-6">
-              <span className="inline-flex items-center rounded-full border-2 border-editorial-ink bg-editorial-paper px-3.5 py-1 text-xs font-extrabold tracking-widest text-editorial-plum uppercase">
-                {copy.row3_eyebrow}
-              </span>
-              <h3 className="font-display-condensed text-4xl leading-[0.92] text-editorial-ink sm:text-5xl">
+              <h3 className="font-display-condensed text-3xl leading-[0.94] text-editorial-ink sm:text-5xl">
                 {copy.row3_title}
               </h3>
               <p className="max-w-lg text-base leading-relaxed font-medium text-editorial-ink/80 sm:text-lg">

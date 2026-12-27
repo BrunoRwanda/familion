@@ -142,106 +142,94 @@ export function StepsCarousel({ copy }: StepsCarouselProps) {
   return (
     <section
       id="how-it-works"
-      className="scroll-mt-20 overflow-hidden py-16 sm:py-24"
+      className="scroll-mt-20 overflow-hidden py-14 sm:py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Eyebrow */}
-        <Reveal className="mb-4 flex justify-center">
-          <span className="inline-flex items-center gap-2 rounded-full border-2 border-editorial-ink bg-editorial-paper px-4 py-1 text-xs font-extrabold tracking-widest text-editorial-ink uppercase">
-            {copy.eyebrow}
-          </span>
-        </Reveal>
-
         {/* Giant Interactive Display Header Row: POOL IT.  TRACK IT.  SETTLE IT. */}
-        <Reveal delayMs={60}>
-          <div className="flex items-center justify-between gap-2 sm:gap-4">
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label={copy.prev_aria}
-              className="editorial-pill-shadow inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-editorial-ink bg-editorial-gold text-editorial-ink transition-all sm:size-13"
-            >
-              <ChevronLeft className="size-6 stroke-[2.6]" />
-            </button>
-
-            <div
-              role="tablist"
-              aria-label={copy.eyebrow}
-              className="flex flex-1 flex-wrap items-center justify-center gap-3 sm:gap-7 md:gap-12"
-            >
-              {steps.map((step) => {
-                const isActive = step.index === activeIndex;
-                return (
-                  <button
-                    key={step.index}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setActiveIndex(step.index)}
-                    className={`font-display-condensed relative cursor-pointer text-3xl transition-all duration-250 sm:text-5xl md:text-6xl lg:text-7xl ${
-                      isActive
-                        ? "scale-105 text-editorial-ink"
-                        : "text-editorial-ink/24 hover:text-editorial-ink/55"
-                    }`}
-                  >
-                    {step.word}
-                    {isActive ? (
-                      <span
-                        aria-hidden="true"
-                        className="mt-1 block h-2 w-full rounded-full bg-editorial-gold"
-                      />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label={copy.next_aria}
-              className="editorial-pill-shadow inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-editorial-ink bg-editorial-gold text-editorial-ink transition-all sm:size-13"
-            >
-              <ChevronRight className="size-6 stroke-[2.6]" />
-            </button>
+        <Reveal>
+          <div
+            role="tablist"
+            aria-label={copy.eyebrow}
+            className="flex flex-wrap items-center justify-center gap-4 sm:gap-10 md:gap-14"
+          >
+            {steps.map((step) => {
+              const isActive = step.index === activeIndex;
+              return (
+                <button
+                  key={step.index}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveIndex(step.index)}
+                  className={`font-display-condensed cursor-pointer text-4xl transition-all duration-250 sm:text-6xl md:text-7xl ${
+                    isActive
+                      ? "scale-105 text-editorial-ink"
+                      : "text-editorial-ink/18 hover:text-editorial-ink/45"
+                  }`}
+                >
+                  {step.word}
+                </button>
+              );
+            })}
           </div>
         </Reveal>
 
-        {/* 3 Framed Dark-Purple Familion App UI Preview Cards */}
-        <Reveal delayMs={120} className="mt-10 sm:mt-14">
-          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+        {/* 3 Framed Dark-Purple Cards with Prev/Next Arrows Flanking Center Frame */}
+        <Reveal className="relative mt-8 sm:mt-12">
+          <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-12">
             {orderedSlots.map(({ step, position }) => {
               const isCenter = position === "center";
               return (
                 <div
                   key={step.index}
-                  onClick={() => {
-                    if (!isCenter) setActiveIndex(step.index);
-                  }}
-                  role={isCenter ? undefined : "button"}
-                  tabIndex={isCenter ? undefined : 0}
-                  onKeyDown={(e) => {
-                    if (!isCenter && (e.key === "Enter" || e.key === " ")) {
-                      e.preventDefault();
-                      setActiveIndex(step.index);
-                    }
-                  }}
-                  className={`transition-all duration-300 ${
+                  className={`relative transition-all duration-300 ${
                     isCenter
                       ? "z-20 lg:col-span-6"
                       : position === "left"
-                        ? "hidden cursor-pointer opacity-78 hover:opacity-95 lg:col-span-3 lg:block lg:-rotate-3 lg:scale-95"
-                        : "hidden cursor-pointer opacity-78 hover:opacity-95 lg:col-span-3 lg:block lg:rotate-3 lg:scale-95"
+                        ? "hidden opacity-85 lg:col-span-3 lg:block lg:-rotate-3 lg:scale-95"
+                        : "hidden opacity-85 lg:col-span-3 lg:block lg:rotate-3 lg:scale-95"
                   }`}
                 >
+                  {/* Prev/Next Arrows Seated Between Center and Side Cards */}
+                  {isCenter ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={goPrev}
+                        aria-label={copy.prev_aria}
+                        className="editorial-pill-shadow absolute top-1/2 -left-4 z-30 inline-flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-2 border-editorial-ink bg-editorial-paper text-editorial-ink transition-all hover:bg-editorial-gold sm:-left-6"
+                      >
+                        <ChevronLeft className="size-5 stroke-[2.5]" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={goNext}
+                        aria-label={copy.next_aria}
+                        className="editorial-pill-shadow absolute top-1/2 -right-4 z-30 inline-flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-2 border-editorial-ink bg-editorial-paper text-editorial-ink transition-all hover:bg-editorial-gold sm:-right-6"
+                      >
+                        <ChevronRight className="size-5 stroke-[2.5]" />
+                      </button>
+                    </>
+                  ) : null}
+
                   <div
+                    onClick={() => {
+                      if (!isCenter) setActiveIndex(step.index);
+                    }}
+                    role={isCenter ? undefined : "button"}
+                    tabIndex={isCenter ? undefined : 0}
+                    onKeyDown={(e) => {
+                      if (!isCenter && (e.key === "Enter" || e.key === " ")) {
+                        e.preventDefault();
+                        setActiveIndex(step.index);
+                      }
+                    }}
                     className={`rounded-3xl p-5 text-editorial-paper sm:p-6 ${
                       isCenter
-                        ? "editorial-card-shadow border-[3px] border-editorial-ink bg-editorial-plum ring-4 ring-editorial-gold"
-                        : "border-2 border-editorial-violet bg-editorial-plum/95 shadow-xl"
+                        ? "editorial-card-shadow border-[3px] border-editorial-ink bg-editorial-plum ring-4 ring-editorial-violet"
+                        : "cursor-pointer border-2 border-editorial-violet bg-editorial-plum/95 shadow-xl hover:opacity-100"
                     }`}
                   >
-                    {/* Card Header */}
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center rounded-full border border-editorial-violet bg-editorial-aubergine px-3 py-1 text-[11px] font-extrabold tracking-wider text-editorial-gold uppercase">
                         {step.badge}
@@ -251,7 +239,6 @@ export function StepsCarousel({ copy }: StepsCarouselProps) {
                       </span>
                     </div>
 
-                    {/* Hero Metric Strip Inside Preview */}
                     <div className="mt-4 rounded-2xl border border-editorial-violet/75 bg-editorial-aubergine p-4">
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="text-xs font-bold text-editorial-paper/75">
@@ -275,7 +262,6 @@ export function StepsCarousel({ copy }: StepsCarouselProps) {
                       </div>
                     </div>
 
-                    {/* Ledger Rows */}
                     <div className="mt-3.5 space-y-2">
                       {step.rows.map((row) => {
                         const RowIcon = row.icon;
@@ -297,7 +283,7 @@ export function StepsCarousel({ copy }: StepsCarouselProps) {
                                 </p>
                               </div>
                             </div>
-                            <div className=" shrink-0 text-right">
+                            <div className="shrink-0 text-right">
                               <p className="text-xs font-extrabold text-editorial-paper tabular-nums">
                                 {row.amount}
                               </p>
@@ -315,26 +301,34 @@ export function StepsCarousel({ copy }: StepsCarouselProps) {
             })}
           </div>
 
-          {/* Active Step Caption & Indicator Dots */}
-          <div className="mx-auto mt-8 max-w-2xl text-center">
-            <p className="text-base leading-relaxed font-semibold text-editorial-ink/82 sm:text-lg">
-              {activeStep.caption}
-            </p>
-            <div className="mt-4 flex items-center justify-center gap-2">
-              {steps.map((step) => (
-                <button
-                  key={step.index}
-                  type="button"
-                  aria-label={step.word}
-                  onClick={() => setActiveIndex(step.index)}
-                  className={`h-2.5 cursor-pointer rounded-full border border-editorial-ink transition-all ${
-                    step.index === activeIndex
-                      ? "w-9 bg-editorial-gold"
-                      : "w-2.5 bg-editorial-ink/25 hover:bg-editorial-ink/50"
-                  }`}
-                />
-              ))}
+          {/* Reference-Style 2-Column Caption + 3 Dots */}
+          <div className="mx-auto mt-8 grid max-w-3xl grid-cols-1 items-center gap-4 text-center sm:grid-cols-12 sm:text-left">
+            <div className="sm:col-span-5">
+              <p className="font-display-condensed text-xl text-editorial-ink sm:text-2xl">
+                {activeStep.cardTitle}
+              </p>
             </div>
+            <div className="sm:col-span-7">
+              <p className="text-sm leading-relaxed font-semibold text-editorial-ink/78">
+                {activeStep.caption}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 flex items-center justify-center gap-2">
+            {steps.map((step) => (
+              <button
+                key={step.index}
+                type="button"
+                aria-label={step.word}
+                onClick={() => setActiveIndex(step.index)}
+                className={`h-2.5 cursor-pointer rounded-full border border-editorial-ink transition-all ${
+                  step.index === activeIndex
+                    ? "w-8 bg-editorial-gold"
+                    : "w-2.5 bg-editorial-ink/25 hover:bg-editorial-ink/50"
+                }`}
+              />
+            ))}
           </div>
         </Reveal>
       </div>

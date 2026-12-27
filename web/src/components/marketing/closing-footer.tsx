@@ -44,26 +44,26 @@ export function ClosingFooter({
 
   return (
     <div className="pt-8">
-      {/* ==================== FLOATING SUNFLOWER GOLD CTA BANNER + GIANT "OWN IT." ==================== */}
-      <section className="relative overflow-hidden px-4 pt-6 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-5xl">
+      {/* ==================== FLOATING TILTED SUNFLOWER GOLD CTA BANNER + GIANT "OWN IT." ==================== */}
+      <section className="relative overflow-hidden px-4 pt-10 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl">
           <Reveal>
-            <div className="relative z-20 flex flex-col items-center justify-between gap-6 rounded-3xl border-[3px] border-editorial-ink bg-editorial-gold p-7 text-center text-editorial-ink shadow-[0_10px_0_0_var(--editorial-ink)] sm:p-10 md:flex-row md:text-left">
-              <div className="space-y-1.5">
-                <h2 className="font-display-condensed text-3xl leading-none text-editorial-ink sm:text-4xl">
+            <div className="relative z-20 -mb-6 flex -rotate-1 flex-col items-center justify-between gap-4 rounded-2xl border-[3px] border-editorial-ink bg-editorial-gold px-6 py-5 text-center text-editorial-ink shadow-[0_8px_0_0_var(--editorial-ink)] sm:-mb-10 sm:flex-row sm:px-8 sm:text-left">
+              <div className="space-y-0.5">
+                <h2 className="text-base font-extrabold tracking-tight text-editorial-ink sm:text-lg">
                   {closingCopy.banner_title}
                 </h2>
-                <p className="text-sm font-bold text-editorial-ink/80 sm:text-base">
+                <p className="text-xs font-bold text-editorial-ink/80">
                   {closingCopy.banner_sub}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onOpenQuickStart}
-                className="inline-flex h-13 shrink-0 cursor-pointer items-center gap-2 rounded-full border-2 border-editorial-ink bg-editorial-ink px-7 text-sm font-extrabold text-editorial-gold transition-transform hover:-translate-y-0.5 sm:text-base"
+                className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-2 border-editorial-ink bg-editorial-ink px-5 text-xs font-extrabold text-editorial-gold transition-transform hover:-translate-y-0.5"
               >
                 {closingCopy.banner_cta}
-                <ArrowRight className="size-4" />
+                <ArrowRight className="size-3.5" />
               </button>
             </div>
           </Reveal>
@@ -72,7 +72,7 @@ export function ClosingFooter({
         {/* Edge-to-Edge Giant Ultra-Bold Display Wordmark Overlapping Into Footer */}
         <div
           aria-hidden="true"
-          className="pointer-events-none relative z-10 -mt-5 flex justify-center overflow-hidden sm:-mt-8"
+          className="pointer-events-none relative z-10 flex justify-center overflow-hidden"
         >
           <span className="font-display-condensed block translate-y-[10%] text-center text-[clamp(5.4rem,22vw,18.5rem)] leading-[0.82] tracking-[-0.03em] whitespace-nowrap text-editorial-ink select-none">
             {closingCopy.giant_word}
