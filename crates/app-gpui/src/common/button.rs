@@ -16,7 +16,7 @@ use gpui_kit::{
 };
 
 use crate::common::spinner::Spinner;
-use crate::common::utils::{PresetTokens, StyleComposeExt, to_preset_uppercase};
+use crate::common::utils::{PresetTokens, StyleComposeExt};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::theme::{FONT_FAMILY, SemanticTheme};
 
@@ -384,7 +384,7 @@ impl RenderOnce for Button {
 
         if !self.size.is_icon_only() {
             if let Some(label) = self.label {
-                el = el.child(to_preset_uppercase(label.as_ref()));
+                el = el.child(label);
             }
         }
 

@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use super::surface::{DashboardSurface, render_capsule_bar, render_icon_well};
 use crate::RootView;
-use crate::common::{Button, ButtonSize, PresetRadius};
+use crate::common::{Button, ButtonSize};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::state::{ActiveModal, MoneyTab, Screen};
 use crate::theme::SemanticTheme;
@@ -133,7 +133,7 @@ impl GoalsProgressCard {
             .w_full()
             .h_full()
             .p(px(pad))
-            .rounded(px(20.0))
+            .rounded(theme.radius_xl())
             .bg(surface.card_bg)
             .border_1()
             .border_color(surface.card_border)
@@ -157,7 +157,7 @@ impl GoalsProgressCard {
                     .w_full()
                     .flex_1()
                     .p(px(20.0))
-                    .rounded(px(16.0))
+                    .rounded(theme.radius_lg())
                     .bg(surface.well_bg)
                     .border_1()
                     .border_color(surface.well_border)
@@ -265,7 +265,7 @@ fn render_goal_row(
     div()
         .w_full()
         .p(px(12.0))
-        .rounded(px(15.0))
+        .rounded(theme.radius_lg())
         .bg(surface.tile_bg)
         .border_1()
         .border_color(surface.tile_border)
@@ -312,7 +312,7 @@ fn render_goal_row(
                         .flex_shrink_0()
                         .px(px(13.0))
                         .py(px(5.0))
-                        .rounded(PresetRadius::FULL)
+                        .rounded(theme.radius_md())
                         .bg(theme.primary)
                         .cursor_pointer()
                         .text_xs()

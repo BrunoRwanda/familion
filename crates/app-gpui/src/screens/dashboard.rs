@@ -19,7 +19,6 @@ use gpui_kit::{
 use umuryango_i18n::{Locale, t};
 
 use crate::RootView;
-use crate::common::PresetRadius;
 use crate::components::dashboard::{
     BalanceHeroCard, CategorySpendingCard, DashboardSurface, GoalsProgressCard,
     LoansPlansOverviewCard, RecentTransactionsCard, RecentTxMode, ScopeNetworkCard, WalletStrip,
@@ -360,6 +359,7 @@ impl DashboardScreen {
                         surface.purple_card_hover,
                         surface.on_purple_ink,
                         false,
+                        theme,
                         cx.listener(|this, _, window, cx| {
                             this.open_money_entry(QuickEntryMode::Income, window, cx);
                         }),
@@ -372,6 +372,7 @@ impl DashboardScreen {
                         surface.tile_hover_bg,
                         theme.text_primary,
                         false,
+                        theme,
                         cx.listener(|this, _, window, cx| {
                             this.open_money_entry(QuickEntryMode::Expense, window, cx);
                         }),
@@ -385,6 +386,7 @@ impl DashboardScreen {
                             surface.gold_footer_bg,
                             surface.on_gold_ink,
                             false,
+                            theme,
                             cx.listener(|this, _, window, cx| {
                                 this.open_quick_handover(window, cx);
                             }),
@@ -415,6 +417,7 @@ impl DashboardScreen {
                 surface.purple_card_hover,
                 surface.on_purple_ink,
                 true,
+                theme,
                 cx.listener(|this, _, window, cx| {
                     this.open_money_entry(QuickEntryMode::Income, window, cx);
                 }),
@@ -427,6 +430,7 @@ impl DashboardScreen {
                 surface.tile_hover_bg,
                 theme.text_primary,
                 true,
+                theme,
                 cx.listener(|this, _, window, cx| {
                     this.open_money_entry(QuickEntryMode::Expense, window, cx);
                 }),
@@ -440,6 +444,7 @@ impl DashboardScreen {
                     surface.gold_footer_bg,
                     surface.on_gold_ink,
                     true,
+                    theme,
                     cx.listener(|this, _, window, cx| {
                         this.open_quick_handover(window, cx);
                     }),
@@ -457,13 +462,14 @@ fn render_quick_action_pill(
     hover_bg: Hsla,
     fg: Hsla,
     full_width: bool,
+    theme: &SemanticTheme,
     on_click: impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut gpui_kit::App) + 'static,
 ) -> impl IntoElement {
     let mut btn = div()
         .id(id)
-        .h(px(36.0))
-        .px(px(14.0))
-        .rounded(PresetRadius::FULL)
+        .h(px(34.0))
+        .px(px(13.0))
+        .rounded(theme.radius_md())
         .bg(bg)
         .cursor_pointer()
         .hover(move |s| s.bg(hover_bg))
@@ -483,7 +489,7 @@ fn render_quick_action_pill(
             div()
                 .truncate()
                 .text_xs()
-                .font_weight(FontWeight::BOLD)
+                .font_weight(FontWeight::SEMIBOLD)
                 .text_color(fg)
                 .child(label),
         );

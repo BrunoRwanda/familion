@@ -81,13 +81,13 @@ impl BalanceHeroCard {
         let pad = if is_mobile { 14.0 } else { 18.0 };
         let gap = if is_mobile { 10.0 } else { 12.0 };
 
-        let gold_spotlight = render_gold_spotlight(data, period_badge, is_mobile, &surface);
-        let progress_banner = render_spending_progress_card(data, &surface);
+        let gold_spotlight = render_gold_spotlight(data, period_badge, is_mobile, theme, &surface);
+        let progress_banner = render_spending_progress_card(data, theme, &surface);
 
         div()
             .w_full()
             .p(px(pad))
-            .rounded(px(20.0))
+            .rounded(theme.radius_xl())
             .bg(surface.card_bg)
             .border_1()
             .border_color(surface.card_border)
@@ -112,6 +112,7 @@ impl BalanceHeroCard {
                         AppIcon::Add,
                         centered_tiles,
                         is_mobile,
+                        theme,
                         &surface,
                         on_income_click,
                     ))
@@ -124,6 +125,7 @@ impl BalanceHeroCard {
                         AppIcon::Minus,
                         centered_tiles,
                         is_mobile,
+                        theme,
                         &surface,
                         on_expense_click,
                     ))
@@ -140,6 +142,7 @@ impl BalanceHeroCard {
                         },
                         centered_tiles,
                         is_mobile,
+                        theme,
                         &surface,
                         None,
                     )),
@@ -151,6 +154,7 @@ fn render_gold_spotlight(
     data: &BalanceHeroData,
     period_badge: Option<&str>,
     is_mobile: bool,
+    theme: &SemanticTheme,
     surface: &DashboardSurface,
 ) -> impl IntoElement + use<> {
     let inner_px = if is_mobile { 16.0 } else { 20.0 };
@@ -163,7 +167,7 @@ fn render_gold_spotlight(
 
     div()
         .w_full()
-        .rounded(px(16.0))
+        .rounded(theme.radius_lg())
         .bg(surface.gold_card_bg)
         .overflow_hidden()
         .flex()
@@ -198,12 +202,12 @@ fn render_gold_spotlight(
                         .children(right_badge_text.map(|badge| {
                             div()
                                 .flex_shrink_0()
-                                .px(px(9.0))
+                                .px(px(8.0))
                                 .py(px(3.0))
-                                .rounded(PresetRadius::FULL)
+                                .rounded(theme.radius_sm())
                                 .bg(pill_bg)
                                 .text_size(px(10.5))
-                                .font_weight(FontWeight::BOLD)
+                                .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(surface.on_gold_ink)
                                 .child(badge)
                         })),
@@ -256,6 +260,7 @@ fn render_gold_spotlight(
 
 fn render_spending_progress_card(
     data: &BalanceHeroData,
+    theme: &SemanticTheme,
     surface: &DashboardSurface,
 ) -> impl IntoElement + use<> {
     let pct = data.expense_ratio_pct.clamp(0, 100);
@@ -279,7 +284,7 @@ fn render_spending_progress_card(
         .w_full()
         .px(px(14.0))
         .py(px(11.0))
-        .rounded(px(15.0))
+        .rounded(theme.radius_lg())
         .bg(surface.purple_card_bg)
         .flex()
         .flex_col()
@@ -306,7 +311,7 @@ fn render_spending_progress_card(
                     div()
                         .size(px(22.0))
                         .flex_shrink_0()
-                        .rounded(PresetRadius::FULL)
+                        .rounded(theme.radius_sm())
                         .bg(surface.gold_card_bg)
                         .flex()
                         .items_center()
@@ -324,14 +329,14 @@ fn render_spending_progress_card(
                 .relative()
                 .w_full()
                 .h(px(24.0))
-                .rounded(PresetRadius::FULL)
+                .rounded(theme.radius_md())
                 .bg(surface.purple_card_deep)
                 .overflow_hidden()
                 .children((pct > 0).then(|| {
                     div()
                         .h_full()
                         .w(relative(ratio.max(0.08)))
-                        .rounded(PresetRadius::FULL)
+                        .rounded(theme.radius_md())
                         .bg(surface.gold_card_bg)
                 }))
                 .child(
@@ -373,6 +378,7 @@ fn render_purple_stat_tile(
     badge_icon: AppIcon,
     centered: bool,
     is_mobile: bool,
+    theme: &SemanticTheme,
     surface: &DashboardSurface,
     on_click: Option<TileClickHandler>,
 ) -> impl IntoElement + use<> {
@@ -409,7 +415,7 @@ fn render_purple_stat_tile(
             div()
                 .size(px(20.0))
                 .flex_shrink_0()
-                .rounded(PresetRadius::FULL)
+                .rounded(theme.radius_sm())
                 .bg(badge_bg)
                 .flex()
                 .items_center()
@@ -437,7 +443,7 @@ fn render_purple_stat_tile(
     let mut tile = div()
         .min_w_0()
         .p(px(if is_mobile { 10.0 } else { 12.0 }))
-        .rounded(px(15.0))
+        .rounded(theme.radius_lg())
         .bg(surface.purple_card_bg)
         .flex()
         .flex_col()

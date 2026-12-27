@@ -6,7 +6,6 @@ use umuryango_i18n::{Locale, t};
 
 use super::surface::{DashboardSurface, render_capsule_bar, render_icon_well};
 use crate::RootView;
-use crate::common::PresetRadius;
 use crate::components::icon::{AppIcon, IconSize};
 use crate::state::Screen;
 use crate::theme::SemanticTheme;
@@ -48,7 +47,7 @@ impl LoansPlansOverviewCard {
             .w_full()
             .h_full()
             .p(px(pad))
-            .rounded(px(20.0))
+            .rounded(theme.radius_xl())
             .bg(surface.card_bg)
             .border_1()
             .border_color(surface.card_border)
@@ -99,7 +98,7 @@ impl LoansPlansOverviewCard {
                 div()
                     .w_full()
                     .p(px(12.0))
-                    .rounded(px(14.0))
+                    .rounded(theme.radius_lg())
                     .bg(surface.well_bg)
                     .border_1()
                     .border_color(surface.well_border)
@@ -142,7 +141,7 @@ fn render_summary_box(
         .id(id)
         .min_w_0()
         .p(px(14.0))
-        .rounded(px(16.0))
+        .rounded(theme.radius_lg())
         .bg(surface.tile_bg)
         .border_1()
         .border_color(surface.tile_border)
@@ -238,7 +237,7 @@ fn render_ratio_bar(
                         .flex_shrink_0()
                         .px(px(7.0))
                         .py(px(2.0))
-                        .rounded(PresetRadius::FULL)
+                        .rounded(theme.radius_sm())
                         .bg(surface.track_bg)
                         .text_size(px(10.0))
                         .font_weight(FontWeight::BOLD)

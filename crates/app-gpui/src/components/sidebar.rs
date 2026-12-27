@@ -302,9 +302,18 @@ fn nav_row(
         theme.text_muted
     };
     let bg = if active {
-        theme.bg_surface
+        theme
+            .primary
+            .opacity(if theme.mode.is_dark() { 0.20 } else { 0.12 })
     } else {
         theme.bg_canvas
+    };
+    let hover_bg = if active {
+        theme
+            .primary
+            .opacity(if theme.mode.is_dark() { 0.26 } else { 0.16 })
+    } else {
+        theme.bg_surface
     };
 
     div()
@@ -315,16 +324,17 @@ fn nav_row(
         .justify_between()
         .h(px(36.0))
         .px(px(10.0))
+        .rounded(theme.radius_md())
         .bg(bg)
         .text_color(text)
         .text_sm()
         .font_weight(if active {
-            FontWeight::MEDIUM
+            FontWeight::SEMIBOLD
         } else {
-            FontWeight::NORMAL
+            FontWeight::MEDIUM
         })
         .cursor_pointer()
-        .hover(|s| s.bg(theme.bg_surface))
+        .hover(move |s| s.bg(hover_bg))
         .on_click(cx.listener(move |this, _, _, cx| match action {
             NavAction::Go(screen) => this.select_screen(screen, cx),
             NavAction::ToggleMoney => this.toggle_money_group(cx),
@@ -379,6 +389,7 @@ fn user_footer(
         .items_center()
         .gap(px(10.0))
         .p(px(8.0))
+        .rounded(theme.radius_md())
         .bg(if menu_open {
             theme.bg_surface
         } else {

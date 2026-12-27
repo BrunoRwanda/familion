@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use super::surface::{DashboardSurface, render_capsule_bar, render_icon_well};
 use crate::RootView;
-use crate::common::{Avatar, AvatarSize, Button, ButtonSize, ButtonVariant, PresetRadius};
+use crate::common::{Avatar, AvatarSize, Button, ButtonSize, ButtonVariant};
 use crate::components::icon::{AppIcon, IconSize};
 use crate::screens::dashboard::formatters::DashboardLayoutTier;
 use crate::state::{ActiveModal, Screen};
@@ -132,7 +132,7 @@ impl WalletStrip {
             div()
                 .w_full()
                 .p(px(18.0))
-                .rounded(px(18.0))
+                .rounded(theme.radius_xl())
                 .bg(surface.card_bg)
                 .border_1()
                 .border_color(surface.card_border)
@@ -389,7 +389,7 @@ fn render_wallet_tile(
     let mut card = div()
         .id(format!("dash-wallet-{}", item.id))
         .p(px(14.0))
-        .rounded(px(18.0))
+        .rounded(theme.radius_xl())
         .bg(surface.card_bg)
         .border_1()
         .border_color(surface.card_border)
@@ -422,7 +422,7 @@ fn render_wallet_tile(
         .flex_shrink_0()
         .px(px(8.0))
         .py(px(3.0))
-        .rounded(PresetRadius::FULL)
+        .rounded(theme.radius_sm())
         .bg(surface.well_bg)
         .text_size(px(10.0))
         .font_weight(FontWeight::MEDIUM)

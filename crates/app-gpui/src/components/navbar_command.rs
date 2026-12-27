@@ -300,15 +300,16 @@ pub(crate) fn render_search_trigger(
         .h(px(34.0))
         .w(px(260.0))
         .px(px(12.0))
+        .rounded(theme.radius_md())
         .flex()
         .flex_row()
         .items_center()
         .gap(px(8.0))
         .border_1()
         .border_color(theme.border_subtle)
-        .bg(theme.bg_canvas)
+        .bg(theme.bg_surface)
         .cursor_pointer()
-        .hover(|s| s.bg(theme.bg_surface))
+        .hover(|s| s.border_color(theme.primary.opacity(0.45)))
         .on_click(cx.listener(|this, _, window, cx| {
             this.open_command_palette(window, cx);
         }))

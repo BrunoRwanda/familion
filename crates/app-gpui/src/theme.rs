@@ -3,7 +3,12 @@ use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use umuryango_core_domain::UserThemePrefs;
 
-pub const FONT_FAMILY: &str = "Inter";
+#[cfg(target_os = "macos")]
+pub const FONT_FAMILY: &str = ".AppleSystemUIFont";
+#[cfg(target_os = "windows")]
+pub const FONT_FAMILY: &str = "Segoe UI";
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+pub const FONT_FAMILY: &str = "Arial";
 
 pub const RADIUS_SM: f32 = 6.0;
 pub const RADIUS_MD: f32 = 8.0;

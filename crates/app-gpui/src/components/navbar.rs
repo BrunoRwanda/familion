@@ -576,6 +576,7 @@ fn render_families_dropdown(
         div()
             .h(px(34.0))
             .px(px(10.0))
+            .rounded(theme.radius_md())
             .flex()
             .flex_row()
             .items_center()
