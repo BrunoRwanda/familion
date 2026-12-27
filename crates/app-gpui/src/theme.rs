@@ -42,8 +42,8 @@ pub struct ThemeConfig {
     pub primary_hover: String, // #7862b0 (Bright Royal Purple — hover states, active highlights)
     pub primary_pressed: String, // #4e3d7a (Deep Royal Purple — pressed button states, strong badges)
     pub primary_deep: String, // #362958 (Imperial Purple — deep containers, dark-tinted active pills)
-    pub dark_canvas: String,  // #0a0a0a (Dark Mode main app background)
-    pub dark_surface: String, // #171717 (Dark Mode cards, sidebar, modals, inputs)
+    pub dark_canvas: String,  // #120d20 (Dark Mode midnight Royal Purple app background)
+    pub dark_surface: String, // #1c1530 (Dark Mode deep velvet purple cards, sidebar, modals, inputs)
     pub text_muted: String,   // #a1a1a1 (Dark Mode muted text; Light Mode defaults to #737373)
     pub light_border: String, // #e5e5e5 (Light Mode input/card borders)
     pub light_canvas: String, // #ffffff (Light Mode main app background)
@@ -57,8 +57,8 @@ impl Default for ThemeConfig {
             primary_hover: "#7862b0".to_string(),
             primary_pressed: "#4e3d7a".to_string(),
             primary_deep: "#362958".to_string(),
-            dark_canvas: "#0a0a0a".to_string(),
-            dark_surface: "#171717".to_string(),
+            dark_canvas: "#120d20".to_string(),
+            dark_surface: "#1c1530".to_string(),
             text_muted: "#a1a1a1".to_string(),
             light_border: "#e5e5e5".to_string(),
             light_canvas: "#ffffff".to_string(),
@@ -232,7 +232,7 @@ impl SemanticTheme {
                     radius_base,
                     bg_canvas: hex_to_hsla(&config.dark_canvas),
                     bg_surface: hex_to_hsla(&config.dark_surface),
-                    bg_elevated: hex_to_hsla("#262626"),
+                    bg_elevated: hex_to_hsla("#281e44"),
                     text_primary: hex_to_hsla(dark_fg_hex),
                     text_secondary: hex_to_hsla(dark_fg_hex),
                     text_muted: hex_to_hsla(&config.text_muted),
@@ -252,7 +252,7 @@ impl SemanticTheme {
 
                     bg_canvas_hex: config.dark_canvas.clone(),
                     bg_surface_hex: config.dark_surface.clone(),
-                    bg_elevated_hex: "#262626".to_string(),
+                    bg_elevated_hex: "#281e44".to_string(),
                     text_primary_hex: dark_fg_hex.to_string(),
                     text_secondary_hex: dark_fg_hex.to_string(),
                     text_muted_hex: config.text_muted.clone(),

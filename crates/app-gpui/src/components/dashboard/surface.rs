@@ -46,12 +46,12 @@ impl DashboardSurface {
         if is_dark {
             Self {
                 is_dark,
-                card_bg: hsla(theme.primary.h, 0.26, 0.125, 1.0),
+                card_bg: theme.bg_surface,
                 card_border: theme.primary_hover.opacity(0.24),
-                tile_bg: hsla(theme.primary.h, 0.32, 0.185, 1.0),
-                tile_hover_bg: hsla(theme.primary.h, 0.35, 0.235, 1.0),
+                tile_bg: hsla(theme.primary.h, 0.34, 0.19, 1.0),
+                tile_hover_bg: hsla(theme.primary.h, 0.36, 0.24, 1.0),
                 tile_border: theme.primary_hover.opacity(0.28),
-                well_bg: theme.primary_deep.opacity(0.48),
+                well_bg: theme.primary_deep.opacity(0.45),
                 well_border: theme.primary_hover.opacity(0.20),
                 track_bg: theme.primary_deep.opacity(0.88),
                 purple_card_bg: theme.primary,
