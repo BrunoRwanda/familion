@@ -387,9 +387,13 @@ impl RootView {
         let locale = self.state.locale;
         match self.state.auth_register_step {
             1 => {
+                self.state.auth_full_name_error = None;
+                self.state.auth_phone_error = None;
+                self.state.auth_terms_error = None;
+
                 if self.state.auth_full_name.trim().is_empty() {
-                    self.state
-                        .set_toast(umuryango_i18n::t(locale, "auth.full_name_required"), true);
+                    self.state.auth_full_name_error =
+                        Some(umuryango_i18n::t(locale, "auth.full_name_required"));
                     cx.notify();
                     return;
                 }
@@ -397,13 +401,13 @@ impl RootView {
                     &self.state.auth_phone_country_code,
                     &self.state.auth_phone,
                 ) {
-                    self.state.set_toast(umuryango_i18n::t(locale, key), true);
+                    self.state.auth_phone_error = Some(umuryango_i18n::t(locale, key));
                     cx.notify();
                     return;
                 }
                 if !self.state.auth_terms_accepted {
-                    self.state
-                        .set_toast(umuryango_i18n::t(locale, "legal.consent_required"), true);
+                    self.state.auth_terms_error =
+                        Some(umuryango_i18n::t(locale, "legal.consent_required"));
                     cx.notify();
                     return;
                 }
@@ -414,13 +418,14 @@ impl RootView {
                 cx.notify();
             }
             2 => {
+                self.state.auth_birth_date_error = None;
                 if let Err(key) = validate_birth_date(
                     self.state.auth_birth_day,
                     self.state.auth_birth_month,
                     self.state.auth_birth_year,
                     Utc::now().date_naive(),
                 ) {
-                    self.state.set_toast(umuryango_i18n::t(locale, key), true);
+                    self.state.auth_birth_date_error = Some(umuryango_i18n::t(locale, key));
                     cx.notify();
                     return;
                 }

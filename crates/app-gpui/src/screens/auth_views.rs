@@ -15,11 +15,10 @@ use crate::RootView;
 use crate::assets::AppAssets;
 use crate::common::countries::find_country_by_iso;
 use crate::common::{FloatingInput, InputState, PhoneInput, Separator, Spinner, text_mask_toggle};
-use crate::components::icon::{
-    AppIcon, BrandMark, IconSize, IconTone, app_icon, brand_mark, brand_wordmark,
-};
+use crate::components::icon::{AppIcon, BrandMark, IconSize, IconTone, app_icon, brand_wordmark};
 use crate::state::AppState;
 use crate::theme::{SemanticTheme, ThemeMode, hex_to_hsla};
+use crate::theme_presets::is_light_hsla;
 
 pub(crate) const CONTROL_HEIGHT_PX: f32 = 48.0;
 pub(crate) const CONTROL_RADIUS_PX: f32 = 12.0;
@@ -74,14 +73,13 @@ pub(crate) fn render_welcome_view(
         .flex_col()
         .items_center()
         .gap(px(layout.section_gap))
-        // Brand emblem + FAMILION wordmark + concise tagline
+        // FAMILION wordmark + concise tagline
         .child(
             div()
                 .flex()
                 .flex_col()
                 .items_center()
                 .gap(px(10.0))
-                .child(brand_mark(BrandMark::Logo, layout.logo_size))
                 .child(brand_wordmark(wordmark, layout.wordmark_width))
                 .child(
                     div()
@@ -201,23 +199,17 @@ pub(crate) fn render_login_view(
         .flex_col()
         .items_center()
         .gap(px(header_gap))
-        // Lion mark + WELCOME BACK
+        // WELCOME BACK header
         .child(
-            div()
-                .flex()
-                .flex_col()
-                .items_center()
-                .gap(px(14.0))
-                .child(brand_mark(BrandMark::Logo, layout.logo_size))
-                .child(
-                    div()
-                        .w_full()
-                        .text_center()
-                        .text_xl()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(theme.text_primary)
-                        .child(title),
-                ),
+            div().flex().flex_col().items_center().gap(px(14.0)).child(
+                div()
+                    .w_full()
+                    .text_center()
+                    .text_xl()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(theme.text_primary)
+                    .child(title),
+            ),
         )
         // Login fields + Login button
         .child(
@@ -227,27 +219,53 @@ pub(crate) fn render_login_view(
                 .flex_col()
                 .gap(px(layout.form_gap))
                 .child(
-                    PhoneInput::new("auth-login-phone", &inputs.phone)
-                        .country_code(state.auth_phone_country_code.clone())
-                        .country_prefix(render_auth_country_trigger(
-                            "auth-login-country-trigger",
-                            state,
-                            inputs,
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap(px(6.0))
+                        .child(
+                            PhoneInput::new("auth-login-phone", &inputs.phone)
+                                .country_code(state.auth_phone_country_code.clone())
+                                .country_prefix(render_auth_country_trigger(
+                                    "auth-login-country-trigger",
+                                    state,
+                                    inputs,
+                                    theme,
+                                    cx,
+                                ))
+                                .disabled(state.is_busy)
+                                .invalid(state.auth_phone_error.is_some())
+                                .theme(theme),
+                        )
+                        .children(render_inline_field_error(
+                            state.auth_phone_error.as_deref(),
                             theme,
-                            cx,
-                        ))
-                        .disabled(state.is_busy)
-                        .theme(theme),
+                        )),
                 )
-                .child(render_floating_password_input(
-                    "auth-login-password",
-                    umuryango_i18n::t(state.locale, "auth.password"),
-                    &inputs.password,
-                    state.is_busy,
-                    state.locale,
-                    theme,
-                    cx,
-                ))
+                .child(
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap(px(6.0))
+                        .child(
+                            render_floating_password_input(
+                                "auth-login-password",
+                                umuryango_i18n::t(state.locale, "auth.password"),
+                                &inputs.password,
+                                state.is_busy,
+                                state.locale,
+                                theme,
+                                cx,
+                            )
+                            .invalid(state.auth_password_error.is_some()),
+                        )
+                        .children(render_inline_field_error(
+                            state.auth_password_error.as_deref(),
+                            theme,
+                        )),
+                )
                 .child(render_primary_cta(
                     "auth-login-submit-btn",
                     submit_label,
@@ -325,17 +343,21 @@ fn render_smart_gold_cta(
     theme: &SemanticTheme,
     on_click: impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut gpui_kit::App) + 'static,
 ) -> impl IntoElement {
-    let gold = hex_to_hsla("#FFC700");
-    let gold_hover = hex_to_hsla("#D1A00A");
-    let dark_ink = hex_to_hsla("#09090B");
+    let accent = theme.accent_secondary;
+    let accent_hover = accent.opacity(0.88);
+    let contrast_ink = if is_light_hsla(accent) {
+        hex_to_hsla("#09090B")
+    } else {
+        gpui_kit::white()
+    };
     let is_dark = theme.mode == ThemeMode::Dark;
 
     let (bg, fg) = if enabled || loading {
-        (gold, dark_ink)
+        (accent, contrast_ink)
     } else if is_dark {
-        (gold.opacity(0.22), gpui_kit::white().opacity(0.45))
+        (accent.opacity(0.24), gpui_kit::white().opacity(0.55))
     } else {
-        (gold.opacity(0.32), dark_ink.opacity(0.45))
+        (accent.opacity(0.32), contrast_ink.opacity(0.55))
     };
 
     let mut btn = div()
@@ -358,11 +380,11 @@ fn render_smart_gold_cta(
     if loading {
         btn = btn
             .opacity(0.82)
-            .child(Spinner::new().size(IconSize::Sm).color(dark_ink));
+            .child(Spinner::new().size(IconSize::Sm).color(contrast_ink));
     } else if enabled {
         btn = btn
             .cursor_pointer()
-            .hover(move |s| s.bg(gold_hover))
+            .hover(move |s| s.bg(accent_hover))
             .on_click(on_click);
     }
 
@@ -376,9 +398,13 @@ pub(crate) fn render_primary_cta(
     theme: &SemanticTheme,
     on_click: impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut gpui_kit::App) + 'static,
 ) -> impl IntoElement {
-    let gold = hex_to_hsla("#FFC700");
-    let gold_hover = hex_to_hsla("#D1A00A");
-    let dark_ink = hex_to_hsla("#09090B");
+    let accent = theme.accent_secondary;
+    let accent_hover = accent.opacity(0.88);
+    let contrast_ink = if is_light_hsla(accent) {
+        hex_to_hsla("#09090B")
+    } else {
+        gpui_kit::white()
+    };
 
     let mut btn = div()
         .id(id)
@@ -386,7 +412,7 @@ pub(crate) fn render_primary_cta(
         .h(px(CONTROL_HEIGHT_PX))
         .px(px(16.0))
         .rounded(px(CONTROL_RADIUS_PX))
-        .bg(gold)
+        .bg(accent)
         .flex()
         .flex_row()
         .items_center()
@@ -395,16 +421,16 @@ pub(crate) fn render_primary_cta(
         .font_family(theme.font_family)
         .text_sm()
         .font_weight(FontWeight::BOLD)
-        .text_color(dark_ink);
+        .text_color(contrast_ink);
 
     if loading {
         btn = btn
             .opacity(0.75)
-            .child(Spinner::new().size(IconSize::Sm).color(dark_ink));
+            .child(Spinner::new().size(IconSize::Sm).color(contrast_ink));
     } else {
         btn = btn
             .cursor_pointer()
-            .hover(move |s| s.bg(gold_hover))
+            .hover(move |s| s.bg(accent_hover))
             .on_click(on_click);
     }
 
@@ -503,6 +529,25 @@ pub(super) fn render_mode_switch_link(
             .hover(move |s| s.text_color(hover_color))
             .on_click(on_click)
             .child(label),
+    )
+}
+
+pub(crate) fn render_inline_field_error(
+    error: Option<&str>,
+    theme: &SemanticTheme,
+) -> Option<impl IntoElement> {
+    let err = error?;
+    let color = if theme.mode == ThemeMode::Dark {
+        hex_to_hsla("#F87171")
+    } else {
+        theme.expense_color
+    };
+    Some(
+        div()
+            .px(px(4.0))
+            .text_xs()
+            .text_color(color)
+            .child(err.to_string()),
     )
 }
 

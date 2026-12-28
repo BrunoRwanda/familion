@@ -179,9 +179,9 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--font-jakarta), var(--font-archivo), system-ui, -apple-system, sans-serif;
-  --font-heading: var(--font-archivo), system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-anton), var(--font-archivo), Impact, sans-serif;
+  --font-sans: var(--font-bai-jamjuree), var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-bai-jamjuree), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-anton), var(--font-bai-jamjuree), Impact, sans-serif;
   --animate-caret-blink: caret-blink 1.15s ease-out infinite;
   --animate-float-slow: float-slow 5.5s ease-in-out infinite;
   --animate-float-delayed: float-slow 6.5s ease-in-out 1.4s infinite;
@@ -223,7 +223,7 @@
   body {
     background-color: var(--editorial-canvas);
     color: var(--editorial-ink);
-    font-family: var(--font-jakarta), var(--font-archivo), system-ui, -apple-system, sans-serif;
+    font-family: var(--font-bai-jamjuree), var(--font-jakarta), system-ui, -apple-system, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
@@ -245,7 +245,7 @@
 }
 
 .font-display-condensed {
-  font-family: var(--font-anton), var(--font-archivo), Impact, sans-serif;
+  font-family: var(--font-anton), var(--font-bai-jamjuree), Impact, sans-serif;
   letter-spacing: -0.02em;
   line-height: 0.9;
   text-transform: uppercase;

@@ -32,7 +32,7 @@ pub const DEFAULT_EXPENSE_CATEGORIES: &[&str] = &[
     "Transport & Other",
 ];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum QuickEntryMode {
     Income,
     Expense,

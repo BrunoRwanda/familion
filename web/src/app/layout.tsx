@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Anton, Archivo, Plus_Jakarta_Sans } from "next/font/google";
+import { Anton, Bai_Jamjuree, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "@/components/ui/toast";
 import "./globals.css";
 
@@ -17,10 +17,10 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
-const archivo = Archivo({
+const baiJamjuree = Bai_Jamjuree({
   subsets: ["latin"],
-  weight: ["400", "600", "700", "900"],
-  variable: "--font-archivo",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-bai-jamjuree",
   display: "swap",
 });
 
@@ -38,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${anton.variable} ${jakarta.variable} ${archivo.variable}`}
+      className={`${anton.variable} ${jakarta.variable} ${baiJamjuree.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-editorial-canvas text-editorial-ink antialiased">

@@ -19,7 +19,7 @@ use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::hooks::use_mobile::{MOBILE_BREAKPOINT, viewport_height, viewport_width};
 use crate::safe_area::SafeAreaInsets;
 use crate::state::{AppState, AuthViewMode};
-use crate::theme::{SemanticTheme, ThemeMode, hex_to_hsla};
+use crate::theme::{SemanticTheme, ThemeMode};
 use crate::updater::ui::UpdateBanner;
 
 const AUTH_MAX_WIDTH_PX: f32 = 380.0;
@@ -185,9 +185,9 @@ impl AuthScreen {
             if layout.is_split_card {
                 let is_dark = theme.mode == ThemeMode::Dark;
                 let card_bg = if is_dark {
-                    hex_to_hsla("#171126").opacity(0.84)
+                    theme.bg_surface.opacity(0.88)
                 } else {
-                    theme.bg_surface.opacity(0.90)
+                    theme.bg_surface.opacity(0.92)
                 };
                 let card_border = if is_dark {
                     theme.primary_hover.opacity(0.28)
@@ -293,9 +293,9 @@ impl AuthScreen {
         if layout.is_split_card {
             let is_dark = theme.mode == ThemeMode::Dark;
             let card_bg = if is_dark {
-                hex_to_hsla("#171126").opacity(0.84)
+                theme.bg_surface.opacity(0.88)
             } else {
-                theme.bg_surface.opacity(0.90)
+                theme.bg_surface.opacity(0.92)
             };
             let card_border = if is_dark {
                 theme.primary_hover.opacity(0.28)

@@ -318,7 +318,7 @@ impl Screen {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ActiveModal {
     AddWallet,
     AddProject,

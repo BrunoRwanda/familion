@@ -40,6 +40,7 @@ mod state_queries;
 pub mod state_types;
 pub mod theme;
 pub mod theme_presets;
+mod ui_session;
 pub mod updater;
 pub mod web;
 #[cfg(target_arch = "wasm32")]
@@ -327,6 +328,7 @@ impl RootView {
             if let Some(token) = restored_token {
                 view.verify_restored_session(token, cx);
             }
+            view.restore_ui_session(window, cx);
             view.apply_pending_notification_deep_link(cx);
             view.load_sms_capture_from_db();
             view.apply_pending_sms_launch_action(window, cx);

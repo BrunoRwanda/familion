@@ -18,7 +18,7 @@ use super::auth_inputs::AuthInputs;
 use super::auth_views::{
     CONTROL_HEIGHT_PX, CONTROL_RADIUS_PX, field_bg_color, field_border_color,
     render_back_square_button, render_floating_password_input, render_floating_text_input,
-    render_mode_switch_link, render_primary_cta,
+    render_inline_field_error, render_mode_switch_link, render_primary_cta,
 };
 use crate::RootView;
 use crate::actions_auth_oauth::days_in_month;
@@ -26,6 +26,7 @@ use crate::common::{
     Avatar, AvatarSize, Checkbox, Label, PhoneInput, RadioGroupContainer, RadioGroupItem, Select,
     SelectItem,
 };
+use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::state::{AppState, AuthViewMode};
 use crate::theme::{SemanticTheme, ThemeMode};
 
@@ -186,58 +187,96 @@ fn render_register_step_1(
         .flex_col()
         .gap(px(form_gap))
         .children(google_chip)
-        .child(render_floating_text_input(
-            "auth-register-full-name",
-            umuryango_i18n::t(state.locale, "auth.full_name"),
-            &inputs.full_name,
-            state.is_busy,
-            theme,
-        ))
         .child(
-            PhoneInput::new("auth-register-phone", &inputs.phone)
-                .country_code(state.auth_phone_country_code.clone())
-                .country_prefix(render_auth_country_trigger(
-                    "auth-register-country-trigger",
-                    state,
-                    inputs,
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(6.0))
+                .child(
+                    render_floating_text_input(
+                        "auth-register-full-name",
+                        umuryango_i18n::t(state.locale, "auth.full_name"),
+                        &inputs.full_name,
+                        state.is_busy,
+                        theme,
+                    )
+                    .invalid(state.auth_full_name_error.is_some()),
+                )
+                .children(render_inline_field_error(
+                    state.auth_full_name_error.as_deref(),
                     theme,
-                    cx,
-                ))
-                .disabled(state.is_busy)
-                .theme(theme),
+                )),
         )
         .child(
             div()
                 .w_full()
                 .flex()
-                .flex_row()
-                .items_center()
-                .justify_between()
-                .gap(px(8.0))
-                .px(px(2.0))
+                .flex_col()
+                .gap(px(6.0))
                 .child(
-                    Checkbox::new("auth-register-terms-checkbox")
-                        .box_radius(px(5.0))
-                        .checked(state.auth_terms_accepted)
-                        .label(umuryango_i18n::t(state.locale, "legal.consent_checkbox"))
-                        .theme(theme)
-                        .on_change(cx.listener(|this, checked: &bool, _, cx| {
-                            this.state.auth_terms_accepted = *checked;
-                            cx.notify();
-                        })),
+                    PhoneInput::new("auth-register-phone", &inputs.phone)
+                        .country_code(state.auth_phone_country_code.clone())
+                        .country_prefix(render_auth_country_trigger(
+                            "auth-register-country-trigger",
+                            state,
+                            inputs,
+                            theme,
+                            cx,
+                        ))
+                        .disabled(state.is_busy)
+                        .invalid(state.auth_phone_error.is_some())
+                        .theme(theme),
                 )
+                .children(render_inline_field_error(
+                    state.auth_phone_error.as_deref(),
+                    theme,
+                )),
+        )
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(4.0))
                 .child(
                     div()
-                        .id("auth-step1-terms-preview")
-                        .text_xs()
-                        .text_color(theme.accent_primary)
-                        .underline()
-                        .cursor_pointer()
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.open_terms_screen(cx);
-                        }))
-                        .child(umuryango_i18n::t(state.locale, "legal.read_terms")),
-                ),
+                        .w_full()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(8.0))
+                        .px(px(2.0))
+                        .child(
+                            Checkbox::new("auth-register-terms-checkbox")
+                                .box_radius(px(5.0))
+                                .checked(state.auth_terms_accepted)
+                                .label(umuryango_i18n::t(state.locale, "legal.consent_checkbox"))
+                                .theme(theme)
+                                .on_change(cx.listener(|this, checked: &bool, _, cx| {
+                                    this.state.auth_terms_accepted = *checked;
+                                    this.state.auth_terms_error = None;
+                                    cx.notify();
+                                })),
+                        )
+                        .child(
+                            div()
+                                .id("auth-step1-terms-preview")
+                                .text_xs()
+                                .text_color(theme.accent_primary)
+                                .underline()
+                                .cursor_pointer()
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.open_terms_screen(cx);
+                                }))
+                                .child(umuryango_i18n::t(state.locale, "legal.read_terms")),
+                        ),
+                )
+                .children(render_inline_field_error(
+                    state.auth_terms_error.as_deref(),
+                    theme,
+                )),
         )
         .child(render_primary_cta(
             "auth-register-step1-next-btn",
@@ -407,7 +446,11 @@ fn render_register_step_2(
                         .child(day_select)
                         .child(month_select)
                         .child(year_select),
-                ),
+                )
+                .children(render_inline_field_error(
+                    state.auth_birth_date_error.as_deref(),
+                    theme,
+                )),
         )
         .child(
             div()
@@ -466,6 +509,43 @@ fn render_register_step_2(
         )
 }
 
+pub(crate) struct PasswordChecks {
+    pub has_length: bool,
+    pub has_case: bool,
+    pub has_digit: bool,
+    pub has_symbol: bool,
+}
+
+impl PasswordChecks {
+    pub fn evaluate(password: &str) -> Self {
+        let has_length = password.chars().count() >= 8;
+        let has_upper = password.chars().any(char::is_uppercase);
+        let has_lower = password.chars().any(char::is_lowercase);
+        let has_digit = password.chars().any(|c| c.is_ascii_digit());
+        let has_symbol = password
+            .chars()
+            .any(|c| !c.is_alphanumeric() && !c.is_whitespace());
+        Self {
+            has_length,
+            has_case: has_upper && has_lower,
+            has_digit,
+            has_symbol,
+        }
+    }
+
+    pub fn score(&self) -> u8 {
+        self.has_length as u8 + self.has_case as u8 + self.has_digit as u8 + self.has_symbol as u8
+    }
+
+    pub fn is_strong(&self) -> bool {
+        self.has_length && self.has_case && self.has_digit && self.has_symbol
+    }
+}
+
+pub(crate) fn is_strong_password(password: &str) -> bool {
+    PasswordChecks::evaluate(password).is_strong()
+}
+
 fn render_register_step_3(
     state: &AppState,
     inputs: &AuthInputs,
@@ -485,24 +565,57 @@ fn render_register_step_3(
         .flex()
         .flex_col()
         .gap(px(form_gap))
-        .child(render_floating_password_input(
-            "auth-register-password",
-            umuryango_i18n::t(state.locale, "auth.password"),
-            &inputs.password,
-            state.is_busy,
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(6.0))
+                .child(
+                    render_floating_password_input(
+                        "auth-register-password",
+                        umuryango_i18n::t(state.locale, "auth.password"),
+                        &inputs.password,
+                        state.is_busy,
+                        state.locale,
+                        theme,
+                        cx,
+                    )
+                    .invalid(state.auth_password_error.is_some()),
+                )
+                .children(render_inline_field_error(
+                    state.auth_password_error.as_deref(),
+                    theme,
+                )),
+        )
+        .child(render_password_strength_meter(
+            &state.auth_password,
             state.locale,
             theme,
-            cx,
         ))
-        .child(render_floating_password_input(
-            "auth-register-confirm-password",
-            umuryango_i18n::t(state.locale, "auth.confirm_password"),
-            &inputs.confirm_password,
-            state.is_busy,
-            state.locale,
-            theme,
-            cx,
-        ))
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(6.0))
+                .child(
+                    render_floating_password_input(
+                        "auth-register-confirm-password",
+                        umuryango_i18n::t(state.locale, "auth.confirm_password"),
+                        &inputs.confirm_password,
+                        state.is_busy,
+                        state.locale,
+                        theme,
+                        cx,
+                    )
+                    .invalid(state.auth_confirm_password_error.is_some()),
+                )
+                .children(render_inline_field_error(
+                    state.auth_confirm_password_error.as_deref(),
+                    theme,
+                )),
+        )
         .child(
             div()
                 .w_full()
@@ -524,6 +637,103 @@ fn render_register_step_3(
                     theme,
                     cx.listener(|this, _, _, cx| this.handle_register_submit(cx)),
                 ))),
+        )
+}
+
+fn render_password_strength_meter(
+    password: &str,
+    locale: umuryango_i18n::Locale,
+    theme: &SemanticTheme,
+) -> impl IntoElement {
+    let checks = PasswordChecks::evaluate(password);
+    let score = checks.score();
+    let is_empty = password.is_empty();
+    let (label_key, active_color) = match score {
+        0 | 1 => ("auth.pw_strength_weak", theme.expense_color),
+        2 => ("auth.pw_strength_fair", theme.warning_color),
+        3 => ("auth.pw_strength_good", theme.accent_secondary),
+        _ => ("auth.pw_strength_strong", theme.income_color),
+    };
+    let inactive_bar = theme.border_subtle.opacity(0.6);
+
+    let reqs = [
+        (checks.has_length, "auth.pw_req_length"),
+        (checks.has_case, "auth.pw_req_case"),
+        (checks.has_digit, "auth.pw_req_number"),
+        (checks.has_symbol, "auth.pw_req_symbol"),
+    ];
+
+    div()
+        .w_full()
+        .px(px(2.0))
+        .flex()
+        .flex_col()
+        .gap(px(6.0))
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(6.0))
+                .child(
+                    div()
+                        .flex_1()
+                        .flex()
+                        .flex_row()
+                        .gap(px(4.0))
+                        .children((1u8..=4u8).map(|idx| {
+                            let filled = !is_empty && idx <= score;
+                            div().flex_1().h(px(4.0)).rounded(px(2.0)).bg(if filled {
+                                active_color
+                            } else {
+                                inactive_bar
+                            })
+                        })),
+                )
+                .children((!is_empty).then(|| {
+                    div()
+                        .text_size(px(11.0))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(active_color)
+                        .child(umuryango_i18n::t(locale, label_key))
+                })),
+        )
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .gap_x(px(10.0))
+                .gap_y(px(4.0))
+                .children(reqs.into_iter().map(|(met, key)| {
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap(px(4.0))
+                        .child(app_icon(
+                            if met { AppIcon::Check } else { AppIcon::Circle },
+                            IconSize::Xs,
+                            if met {
+                                IconTone::Income
+                            } else {
+                                IconTone::Muted
+                            },
+                            theme,
+                        ))
+                        .child(
+                            div()
+                                .text_size(px(11.0))
+                                .text_color(if met {
+                                    theme.text_primary
+                                } else {
+                                    theme.text_muted
+                                })
+                                .child(umuryango_i18n::t(locale, key)),
+                        )
+                })),
         )
 }
 

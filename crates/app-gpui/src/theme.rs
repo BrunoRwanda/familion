@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use umuryango_core_domain::UserThemePrefs;
 
-pub const FONT_FAMILY: &str = "Inter";
+pub const FONT_FAMILY: &str = "Bai Jamjuree";
 
 pub const RADIUS_SM: f32 = 6.0;
 pub const RADIUS_MD: f32 = 8.0;
@@ -497,12 +497,12 @@ pub fn hex_to_hsla(hex: &str) -> Hsla {
     }
 }
 
-/// Bundles the 4 Inter TrueType font weights (400..700) at compile time
+/// Bundles the 4 Bai Jamjuree TrueType font weights (400..700) at compile time
 pub fn archivo_font_bytes() -> Vec<Cow<'static, [u8]>> {
     vec![
-        Cow::Borrowed(include_bytes!("../assets/fonts/Inter-Regular.ttf")),
-        Cow::Borrowed(include_bytes!("../assets/fonts/Inter-Medium.ttf")),
-        Cow::Borrowed(include_bytes!("../assets/fonts/Inter-SemiBold.ttf")),
-        Cow::Borrowed(include_bytes!("../assets/fonts/Inter-Bold.ttf")),
+        Cow::Borrowed(include_bytes!("../assets/fonts/BaiJamjuree-Regular.ttf")),
+        Cow::Borrowed(include_bytes!("../assets/fonts/BaiJamjuree-Medium.ttf")),
+        Cow::Borrowed(include_bytes!("../assets/fonts/BaiJamjuree-SemiBold.ttf")),
+        Cow::Borrowed(include_bytes!("../assets/fonts/BaiJamjuree-Bold.ttf")),
     ]
 }

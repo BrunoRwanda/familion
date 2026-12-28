@@ -10,8 +10,8 @@ use umuryango_i18n::t;
 
 use crate::RootView;
 use crate::common::{
-    Button, ButtonSize, ButtonVariant, DialogContent, DialogDescription, DialogHeader,
-    DialogOverlay, DialogPortal, DialogTitle,
+    Button, ButtonSize, ButtonVariant, DialogContent, DialogHeader, DialogOverlay, DialogPortal,
+    DialogTitle,
 };
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::state::AppState;
@@ -196,25 +196,12 @@ pub(crate) fn render_auth_theme_dialog(
                                     .gap(px(8.0))
                                     .child(
                                         div()
-                                            .flex()
-                                            .flex_col()
-                                            .gap(px(2.0))
+                                            .text_xs()
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(theme.text_muted)
                                             .child(
-                                                div()
-                                                    .text_xs()
-                                                    .font_weight(FontWeight::SEMIBOLD)
-                                                    .text_color(theme.text_muted)
-                                                    .child(
-                                                        t(loc, "settings.theme_presets_title")
-                                                            .to_uppercase(),
-                                                    ),
-                                            )
-                                            .child(
-                                                DialogDescription::new(t(
-                                                    loc,
-                                                    "settings.theme_presets_desc",
-                                                ))
-                                                .theme(theme),
+                                                t(loc, "settings.theme_presets_title")
+                                                    .to_uppercase(),
                                             ),
                                     )
                                     .child(

@@ -35,11 +35,33 @@ impl AuthInputs {
         let confirm_password = cx.new(|cx| InputState::new(window, cx).masked(true));
 
         let subscriptions = vec![
-            bind(&full_name, |s, v| s.auth_full_name = v, cx),
+            bind(
+                &full_name,
+                |s, v| {
+                    s.auth_full_name = v;
+                    s.auth_full_name_error = None;
+                },
+                cx,
+            ),
             bind_phone(&phone, cx),
             bind_country_search(&country_search, &phone, window, cx),
-            bind(&password, |s, v| s.auth_password = v, cx),
-            bind(&confirm_password, |s, v| s.auth_confirm_password = v, cx),
+            bind(
+                &password,
+                |s, v| {
+                    s.auth_password = v;
+                    s.auth_password_error = None;
+                    s.auth_confirm_password_error = None;
+                },
+                cx,
+            ),
+            bind(
+                &confirm_password,
+                |s, v| {
+                    s.auth_confirm_password = v;
+                    s.auth_confirm_password_error = None;
+                },
+                cx,
+            ),
         ];
 
         Self {

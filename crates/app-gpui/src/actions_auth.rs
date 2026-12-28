@@ -184,6 +184,7 @@ impl RootView {
                 crate::state::AppState::clear_session_in_db(&locked);
                 self.state.save_navigation_to_db(&locked);
             }
+            self.clear_ui_session();
             let client = self.api.client.clone();
             let fut = self.api.run(async move {
                 #[cfg(all(target_os = "android", feature = "native"))]
@@ -229,6 +230,7 @@ impl RootView {
             crate::state::AppState::clear_session_in_db(&locked);
             self.state.save_navigation_to_db(&locked);
         }
+        self.clear_ui_session();
         let client = self.api.client.clone();
         let fut = self.api.run(async move {
             client.set_token(None).await;
@@ -350,21 +352,24 @@ impl RootView {
             return;
         }
         let locale = self.state.locale;
+        self.state.auth_phone_error = None;
+        self.state.auth_password_error = None;
+
         let phone = match normalize_auth_phone_with_country(
             &self.state.auth_phone_country_code,
             &self.state.auth_phone,
         ) {
             Ok(p) => p,
             Err(key) => {
-                self.state.set_toast(umuryango_i18n::t(locale, key), true);
+                self.state.auth_phone_error = Some(umuryango_i18n::t(locale, key));
                 cx.notify();
                 return;
             }
         };
         let password = self.state.auth_password.clone();
         if password.is_empty() {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "auth.password_required"), true);
+            self.state.auth_password_error =
+                Some(umuryango_i18n::t(locale, "auth.password_required"));
             cx.notify();
             return;
         }
@@ -420,9 +425,16 @@ impl RootView {
         let gender = normalize_registration_gender(&self.state.auth_gender);
         self.state.auth_gender = gender.clone();
 
+        self.state.auth_full_name_error = None;
+        self.state.auth_phone_error = None;
+        self.state.auth_terms_error = None;
+        self.state.auth_birth_date_error = None;
+        self.state.auth_password_error = None;
+        self.state.auth_confirm_password_error = None;
+
         if full_name.is_empty() {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "auth.full_name_required"), true);
+            self.state.auth_full_name_error =
+                Some(umuryango_i18n::t(locale, "auth.full_name_required"));
             cx.notify();
             return;
         }
@@ -432,14 +444,13 @@ impl RootView {
         ) {
             Ok(p) => p,
             Err(key) => {
-                self.state.set_toast(umuryango_i18n::t(locale, key), true);
+                self.state.auth_phone_error = Some(umuryango_i18n::t(locale, key));
                 cx.notify();
                 return;
             }
         };
         if !self.state.auth_terms_accepted {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "legal.consent_required"), true);
+            self.state.auth_terms_error = Some(umuryango_i18n::t(locale, "legal.consent_required"));
             cx.notify();
             return;
         }
@@ -452,20 +463,19 @@ impl RootView {
         ) {
             Ok(d) => d,
             Err(key) => {
-                self.state.set_toast(umuryango_i18n::t(locale, key), true);
+                self.state.auth_birth_date_error = Some(umuryango_i18n::t(locale, key));
                 cx.notify();
                 return;
             }
         };
-        if password.len() < 6 {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "auth.password_too_short"), true);
+        if !crate::screens::auth_register::is_strong_password(&password) {
+            self.state.auth_password_error = Some(umuryango_i18n::t(locale, "auth.password_weak"));
             cx.notify();
             return;
         }
         if password != confirm {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "auth.passwords_mismatch"), true);
+            self.state.auth_confirm_password_error =
+                Some(umuryango_i18n::t(locale, "auth.passwords_mismatch"));
             cx.notify();
             return;
         }
