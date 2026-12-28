@@ -19,6 +19,7 @@ pub mod api_bridge;
 pub mod assets;
 mod assets_flags;
 pub mod auth_android;
+pub mod avatar_crop;
 pub mod common;
 pub mod components;
 pub mod db_facade;
@@ -88,6 +89,7 @@ pub struct RootView {
     pub api: ApiBridge,
     pub quick_entry_form: QuickEntryForm,
     pub sms_capture: sms_capture::SmsCaptureState,
+    pub avatar_crop: Option<avatar_crop::AvatarCropDraft>,
     pub auth_inputs: AuthInputs,
     pub onboarding_inputs: OnboardingInputs,
     pub navbar_inputs: NavbarInputs,
@@ -273,6 +275,7 @@ impl RootView {
             api,
             quick_entry_form: form,
             sms_capture: sms_capture::SmsCaptureState::default(),
+            avatar_crop: None,
             auth_inputs,
             onboarding_inputs,
             navbar_inputs,
@@ -911,6 +914,15 @@ impl Render for RootView {
                         &self.state,
                         &self.entity_modal_inputs,
                         self.is_mobile_viewport,
+                        &theme,
+                        cx,
+                    )
+                }))
+                .children(self.avatar_crop.as_ref().map(|draft| {
+                    crate::components::avatar_crop_modal::AvatarCropModal::render(
+                        draft,
+                        self.state.is_busy,
+                        self.state.locale,
                         &theme,
                         cx,
                     )

@@ -5,6 +5,7 @@ use utoipa_swagger_ui::SwaggerUi;
 
 pub mod avatar;
 pub mod birthday_notifications;
+pub mod cloudinary_upload;
 pub mod error;
 pub mod handlers;
 pub mod middleware;
@@ -72,6 +73,10 @@ pub fn configure_app(cfg: &mut web::ServiceConfig) {
                     .route(
                         "/profile",
                         web::patch().to(handlers::profile::update_profile),
+                    )
+                    .route(
+                        "/profile/avatar",
+                        web::post().to(handlers::profile::upload_profile_avatar),
                     )
                     .route("/locale", web::patch().to(handlers::auth::update_locale))
                     .route("/devices", web::get().to(handlers::devices::list_devices))

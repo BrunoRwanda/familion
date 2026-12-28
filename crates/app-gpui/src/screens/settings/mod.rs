@@ -46,7 +46,17 @@ impl SettingsScreen {
     ) -> impl IntoElement {
         let mobile = is_mobile(window);
         let locale = state.locale;
-        let title = subpage_title(locale, state.settings_subpage);
+        let title = if state.settings_subpage == SettingsSubpage::Family
+            && state.settings_family_detail_open
+        {
+            state
+                .settings_family_id
+                .and_then(|id| state.families.iter().find(|f| f.id == id))
+                .map(|f| f.name.clone())
+                .unwrap_or_else(|| subpage_title(locale, state.settings_subpage))
+        } else {
+            subpage_title(locale, state.settings_subpage)
+        };
         let horizontal_pad = if mobile { 12.0 } else { 24.0 };
         let top_pad = if mobile {
             state.safe_area.top_px()

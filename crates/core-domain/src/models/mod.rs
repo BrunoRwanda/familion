@@ -12,7 +12,7 @@ pub mod wallet;
 pub use category::{CategoryKind, MoneyCategory};
 pub use family::{
     Family, FamilyJoinRequestView, FamilyMember, FamilyMemberView, FamilyRelationship, FamilyRole,
-    FamilyWithRole, PendingFamilyInvite, UserNotificationView,
+    FamilyWithRole, MemberPermissions, PendingFamilyInvite, UserNotificationView,
 };
 pub use loan::{Loan, LoanDirection, LoanStatus};
 pub use plan::FuturePlan;

@@ -46,6 +46,8 @@ fn current_device_name_and_platform() -> (String, String) {
 impl RootView {
     pub fn select_settings_family(&mut self, family_id: Uuid, cx: &mut Context<Self>) {
         self.state.settings_family_id = Some(family_id);
+        self.state.settings_family_detail_open = true;
+        self.state.settings_family_setup_open = false;
         self.state.settings_inputs_dirty = true;
         self.refresh_settings_family_members(cx);
         cx.notify();

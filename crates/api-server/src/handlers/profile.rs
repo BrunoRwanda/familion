@@ -1,15 +1,18 @@
+use actix_multipart::Multipart;
 use actix_web::{HttpResponse, web};
 use chrono::{Datelike, Utc};
+use futures_util::TryStreamExt;
 use sqlx::PgPool;
 use std::str::FromStr;
 use umuryango_core_domain::models::{UpdateProfileRequest, User};
-use umuryango_i18n::{Locale, Translator, terms};
+use umuryango_i18n::{Locale, Translator, t, terms};
 use uuid::Uuid;
 
 use crate::avatar::generate_default_avatar_uri;
 use crate::birthday_notifications::{
     reset_future_birthday_dispatches_for_user, sync_birthday_notifications_for_user,
 };
+use crate::cloudinary_upload::{MAX_AVATAR_BYTES, detect_image_mime, upload_avatar_to_cloudinary};
 use crate::error::{ApiError, LocalizedErrorResponse};
 use crate::handlers::auth::{
     AuthUserRecord, is_valid_birth_date, normalize_phone, normalize_user_gender,
@@ -344,6 +347,75 @@ pub async fn update_profile(
     if next_birth_date.is_some() {
         sync_birthday_notifications_for_user(&data, user.user_id).await;
     }
+
+    Ok(HttpResponse::Ok().json(user_from_record(updated, loc)))
+}
+
+/// Upload a custom profile avatar image to Cloudinary and persist its URL
+pub async fn upload_profile_avatar(
+    data: web::Data<AppState>,
+    user: AuthenticatedUser,
+    mut payload: Multipart,
+) -> Result<HttpResponse, ApiError> {
+    let loc = user.locale;
+    let mut image_bytes: Option<Vec<u8>> = None;
+    let mut declared_mime: Option<String> = None;
+
+    while let Some(mut field) = payload
+        .try_next()
+        .await
+        .map_err(|e| ApiError::conflict(format!("Invalid multipart payload: {e}"), loc))?
+    {
+        let field_name = field.name().unwrap_or("").to_string();
+        if field_name != "file" && field_name != "avatar" {
+            continue;
+        }
+        declared_mime = field.content_type().map(|m| m.essence_str().to_string());
+        let mut buf = Vec::new();
+        while let Some(chunk) = field
+            .try_next()
+            .await
+            .map_err(|e| ApiError::conflict(format!("Failed reading upload: {e}"), loc))?
+        {
+            if buf.len() + chunk.len() > MAX_AVATAR_BYTES {
+                return Err(ApiError::conflict(t(loc, "settings.avatar_too_large"), loc));
+            }
+            buf.extend_from_slice(&chunk);
+        }
+        if !buf.is_empty() {
+            image_bytes = Some(buf);
+            break;
+        }
+    }
+
+    let bytes = image_bytes
+        .ok_or_else(|| ApiError::conflict(t(loc, "settings.avatar_invalid_file"), loc))?;
+    let mime = detect_image_mime(&bytes, declared_mime.as_deref())
+        .ok_or_else(|| ApiError::conflict(t(loc, "settings.avatar_invalid_file"), loc))?;
+
+    let secure_url = upload_avatar_to_cloudinary(user.user_id, mime, &bytes, loc).await?;
+
+    let updated = sqlx::query_as::<_, AuthUserRecord>(
+        r#"
+        UPDATE users
+        SET avatar_url = $1,
+            updated_at = NOW()
+        WHERE id = $2
+        RETURNING id, email, avatar_url, COALESCE(phone, '') as phone, gender, birth_date, full_name,
+                  preferred_locale::TEXT as preferred_locale, is_active, created_at, updated_at
+        "#,
+    )
+    .bind(&secure_url)
+    .bind(user.user_id)
+    .fetch_optional(&data.db)
+    .await
+    .map_err(|e| ApiError::database(e, loc))?
+    .ok_or_else(|| {
+        ApiError::unauthorized(
+            Translator::t(loc, terms::ERR_INVALID_CREDENTIALS, None),
+            loc,
+        )
+    })?;
 
     Ok(HttpResponse::Ok().json(user_from_record(updated, loc)))
 }

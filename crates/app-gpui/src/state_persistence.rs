@@ -4,7 +4,7 @@ use umuryango_core_domain::SyncStatus;
 use umuryango_core_domain::ledger::LedgerValidator;
 #[cfg(not(target_arch = "wasm32"))]
 use umuryango_core_domain::models::{FamilyRelationship, TransactionType};
-use umuryango_core_domain::models::{FamilyRole, MoneyCategory, Transaction};
+use umuryango_core_domain::models::{FamilyRole, MemberPermissions, MoneyCategory, Transaction};
 use umuryango_core_domain::scope::LedgerScope;
 #[cfg(not(target_arch = "wasm32"))]
 use umuryango_i18n::Locale;
@@ -28,9 +28,9 @@ use crate::state::{
     SESSION_KEY_USER_EMAIL, SESSION_KEY_USER_GENDER, SESSION_KEY_USER_ID, SESSION_KEY_USER_NAME,
     SESSION_KEY_USER_PHONE, SETTINGS_KEY_ANDROID_PUSH_PROMPTED, SETTINGS_KEY_CURRENCY_RATE,
     SETTINGS_KEY_CURRENCY_UPDATED_AT, SETTINGS_KEY_DEVICE_FINGERPRINT,
-    SETTINGS_KEY_DISPLAY_CURRENCY, SETTINGS_KEY_NOTIFICATION_PREFS, SETTINGS_KEY_RADIUS_PRESET,
-    SETTINGS_KEY_THEME_CONFIG, SETTINGS_KEY_THEME_PREFERENCE, SETTINGS_KEY_USD_RATES_JSON,
-    ThemePreferenceMode,
+    SETTINGS_KEY_DISABLED_MEMBERS, SETTINGS_KEY_DISPLAY_CURRENCY, SETTINGS_KEY_MEMBER_PERMISSIONS,
+    SETTINGS_KEY_NOTIFICATION_PREFS, SETTINGS_KEY_RADIUS_PRESET, SETTINGS_KEY_THEME_CONFIG,
+    SETTINGS_KEY_THEME_PREFERENCE, SETTINGS_KEY_USD_RATES_JSON, ThemePreferenceMode,
 };
 #[cfg(not(target_arch = "wasm32"))]
 use crate::theme::{SemanticTheme, ThemeConfig, ThemeMode};
@@ -704,6 +704,18 @@ impl AppState {
                 "false"
             },
         );
+        let perms_vec: Vec<((Uuid, Uuid), MemberPermissions)> = self
+            .member_permissions
+            .iter()
+            .map(|(k, v)| (*k, *v))
+            .collect();
+        if let Ok(perms_json) = serde_json::to_string(&perms_vec) {
+            let _ = db.set_config(SETTINGS_KEY_MEMBER_PERMISSIONS, &perms_json);
+        }
+        let disabled_vec: Vec<(Uuid, Uuid)> = self.disabled_member_ids.iter().copied().collect();
+        if let Ok(disabled_json) = serde_json::to_string(&disabled_vec) {
+            let _ = db.set_config(SETTINGS_KEY_DISABLED_MEMBERS, &disabled_json);
+        }
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -782,6 +794,17 @@ impl AppState {
         }
         if self.display_currency == "RWF" {
             self.currency_rate_from_rwf = Decimal::ONE;
+        }
+        if let Ok(Some(perms_raw)) = db.get_config(SETTINGS_KEY_MEMBER_PERMISSIONS)
+            && let Ok(parsed_perms) =
+                serde_json::from_str::<Vec<((Uuid, Uuid), MemberPermissions)>>(&perms_raw)
+        {
+            self.member_permissions = parsed_perms.into_iter().collect();
+        }
+        if let Ok(Some(disabled_raw)) = db.get_config(SETTINGS_KEY_DISABLED_MEMBERS)
+            && let Ok(parsed_disabled) = serde_json::from_str::<Vec<(Uuid, Uuid)>>(&disabled_raw)
+        {
+            self.disabled_member_ids = parsed_disabled.into_iter().collect();
         }
     }
 }

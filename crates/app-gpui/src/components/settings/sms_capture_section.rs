@@ -1,7 +1,8 @@
 //! Settings section for "MoMo & bank SMS" auto-capture configuration.
 
 use gpui_kit::{
-    Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled, div, px,
+    Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
+    Styled, div, px,
 };
 use umuryango_core_domain::models::WalletChannel;
 use umuryango_core_domain::sms::{SenderRule, SmsProvider};
@@ -10,7 +11,7 @@ use umuryango_i18n::t;
 use crate::RootView;
 use crate::common::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, CardContent, CardHeader,
-    CardSize, CardTitle, FloatingInput, Switch, SwitchSize,
+    CardSize, CardTitle, FloatingInput, Select, SelectItem, Switch, SwitchSize,
 };
 use crate::screens::settings::SettingsScreenInputs;
 use crate::sms_capture::{
@@ -67,6 +68,8 @@ impl SmsCaptureSection {
                     .gap(px(12.0))
                     .child(
                         div()
+                            .w_full()
+                            .min_w_0()
                             .flex()
                             .items_center()
                             .justify_between()
@@ -79,11 +82,13 @@ impl SmsCaptureSection {
                             .child(
                                 div()
                                     .flex_1()
+                                    .min_w_0()
                                     .flex()
                                     .flex_col()
                                     .gap(px(2.0))
                                     .child(
                                         div()
+                                            .w_full()
                                             .text_size(px(13.0))
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .text_color(theme.text_primary)
@@ -91,6 +96,7 @@ impl SmsCaptureSection {
                                     )
                                     .child(
                                         div()
+                                            .w_full()
                                             .text_size(px(11.0))
                                             .text_color(theme.text_muted)
                                             .child(t(loc, "sms_capture.toggle_desc")),
@@ -239,6 +245,79 @@ impl SmsCaptureSection {
                     )
                     .children(sms.add_sender_open.then(|| {
                         let is_bank = sms.add_sender_channel == WalletChannel::Bank;
+                        let presets: [(&str, &str, bool); 10] = [
+                            ("MOM", "MOM (MTN MoMo)", false),
+                            ("SPENN", "SPENN", false),
+                            ("BPR", "BPR Bank", true),
+                            ("KCB", "KCB Bank", true),
+                            ("Ecobank", "Ecobank", true),
+                            ("Access Bank", "Access Bank", true),
+                            ("GTBank", "GTBank", true),
+                            ("NCBA", "NCBA Bank", true),
+                            ("Unguka", "Unguka Bank", true),
+                            ("custom", "__OTHER__", false),
+                        ];
+                        let mut preset_select = Select::new("sms-provider-preset-select")
+                            .w_full()
+                            .outlined(true)
+                            .radius(theme.radius_lg())
+                            .height_px(40.0)
+                            .trigger_bg(theme.bg_surface)
+                            .border_color(theme.border_subtle)
+                            .focus_border_color(theme.primary_hover)
+                            .max_content_height(220.0)
+                            .placeholder(t(loc, "sms_capture.choose_provider_placeholder"))
+                            .theme(theme)
+                            .items(presets.iter().map(|(val, label, _)| {
+                                let display = if *label == "__OTHER__" {
+                                    t(loc, "sms_capture.other_service")
+                                } else {
+                                    (*label).to_string()
+                                };
+                                SelectItem::new(
+                                    ElementId::Name(format!("sms-preset-{val}").into()),
+                                    (*val).to_string(),
+                                    display,
+                                )
+                            }))
+                            .on_value_change(cx.listener(
+                                |this, val: &SharedString, window, cx| {
+                                    let key = val.as_str();
+                                    this.sms_capture.add_sender_preset = key.to_string();
+                                    if key == "custom" {
+                                        this.settings_inputs
+                                            .sms_sender_name
+                                            .update(cx, |input, cx| {
+                                                input.set_value("", window, cx)
+                                            });
+                                    } else {
+                                        let is_bank_preset = matches!(
+                                            key,
+                                            "BPR"
+                                                | "KCB"
+                                                | "Ecobank"
+                                                | "Access Bank"
+                                                | "GTBank"
+                                                | "NCBA"
+                                                | "Unguka"
+                                        );
+                                        this.sms_capture.add_sender_channel = if is_bank_preset {
+                                            WalletChannel::Bank
+                                        } else {
+                                            WalletChannel::MobileMoney
+                                        };
+                                        this.settings_inputs
+                                            .sms_sender_name
+                                            .update(cx, |input, cx| {
+                                                input.set_value(key, window, cx)
+                                            });
+                                    }
+                                    cx.notify();
+                                },
+                            ));
+                        if !sms.add_sender_preset.is_empty() {
+                            preset_select = preset_select.value(sms.add_sender_preset.clone());
+                        }
                         div()
                             .p(px(10.0))
                             .rounded(px(8.0))
@@ -255,6 +334,7 @@ impl SmsCaptureSection {
                                     .text_color(theme.text_secondary)
                                     .child(t(loc, "sms_capture.sender_name_label")),
                             )
+                            .child(preset_select)
                             .child(
                                 FloatingInput::new(
                                     "sms-sender-name-input",
@@ -574,6 +654,7 @@ impl RootView {
         self.settings_inputs
             .sms_sender_name
             .update(cx, |input, cx| input.set_value("", window, cx));
+        self.sms_capture.add_sender_preset.clear();
         self.sms_capture.add_sender_open = false;
         self.persist_sms_config();
         cx.notify();

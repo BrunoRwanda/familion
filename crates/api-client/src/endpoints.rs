@@ -5,6 +5,7 @@ impl ApiEndpoints {
     pub const REGISTER: &'static str = "/api/v1/auth/register";
     pub const ME: &'static str = "/api/v1/auth/me";
     pub const PROFILE: &'static str = "/api/v1/auth/profile";
+    pub const PROFILE_AVATAR: &'static str = "/api/v1/auth/profile/avatar";
     pub const DEVICES: &'static str = "/api/v1/auth/devices";
     pub const DEVICE_PUSH_TOKEN: &'static str = "/api/v1/devices/push-token";
     pub const CHECK_PHONE: &'static str = "/api/v1/auth/check-phone";

@@ -32,6 +32,50 @@ impl FamilyRole {
     }
 }
 
+/// Fine-grained feature permissions configurable by the family admin (`Head`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct MemberPermissions {
+    pub can_view_income: bool,
+    pub can_view_expenses: bool,
+    pub can_view_loans: bool,
+    pub can_view_plans: bool,
+    pub can_view_reports: bool,
+    pub can_transact: bool,
+}
+
+impl Default for MemberPermissions {
+    fn default() -> Self {
+        Self::default_for_role(FamilyRole::Member)
+    }
+}
+
+impl MemberPermissions {
+    pub const fn default_for_role(role: FamilyRole) -> Self {
+        match role {
+            FamilyRole::Head | FamilyRole::Custodian => Self {
+                can_view_income: true,
+                can_view_expenses: true,
+                can_view_loans: true,
+                can_view_plans: true,
+                can_view_reports: true,
+                can_transact: true,
+            },
+            FamilyRole::Member => Self {
+                can_view_income: true,
+                can_view_expenses: true,
+                can_view_loans: true,
+                can_view_plans: true,
+                can_view_reports: true,
+                can_transact: false,
+            },
+        }
+    }
+
+    pub const fn full() -> Self {
+        Self::default_for_role(FamilyRole::Head)
+    }
+}
+
 /// Real-world family relationship role shown to the user based on their gender.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]

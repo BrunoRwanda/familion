@@ -56,6 +56,14 @@ impl RootView {
     }
 
     pub fn open_quick_entry(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.state.active_user_permissions().can_transact {
+            self.state.set_toast(
+                umuryango_i18n::t(self.state.locale, "members.access_restricted"),
+                true,
+            );
+            cx.notify();
+            return;
+        }
         self.quick_entry_form.editing_tx_id = None;
         self.quick_entry_form.sms_fingerprint = None;
         self.quick_entry_form.locked_mode = false;

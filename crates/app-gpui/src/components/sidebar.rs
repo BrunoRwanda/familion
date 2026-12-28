@@ -32,6 +32,7 @@ impl Sidebar {
     ) -> impl IntoElement {
         let loc = state.locale;
         let current = state.current_screen;
+        let perms = state.active_user_permissions();
         let family = div()
             .flex()
             .flex_col()
@@ -44,22 +45,26 @@ impl Sidebar {
                 theme,
                 cx,
             ))
-            .child(go_row(
-                AppIcon::Projects,
-                t(loc, "nav.projects"),
-                Screen::Projects,
-                current,
-                theme,
-                cx,
-            ))
-            .child(go_row(
-                AppIcon::Reports,
-                t(loc, "nav.reports"),
-                Screen::Reports,
-                current,
-                theme,
-                cx,
-            ))
+            .children(perms.can_view_plans.then(|| {
+                go_row(
+                    AppIcon::Projects,
+                    t(loc, "nav.projects"),
+                    Screen::Projects,
+                    current,
+                    theme,
+                    cx,
+                )
+            }))
+            .children(perms.can_view_reports.then(|| {
+                go_row(
+                    AppIcon::Reports,
+                    t(loc, "nav.reports"),
+                    Screen::Reports,
+                    current,
+                    theme,
+                    cx,
+                )
+            }))
             .child(nav_row(
                 "sidebar-nav-notifications".to_string(),
                 AppIcon::Bell,

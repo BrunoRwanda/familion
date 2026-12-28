@@ -25,6 +25,7 @@ native = [
     "dep:dirs",
     "dep:directories",
     "dep:notify-rust",
+    "dep:image",
 ]
 
 [dependencies]
@@ -51,6 +52,7 @@ reqwest = { workspace = true, optional = true }
 anyhow = { workspace = true, optional = true }
 dirs = { version = "5", optional = true }
 directories = { workspace = true, optional = true }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = "0.3"

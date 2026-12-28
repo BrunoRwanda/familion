@@ -1,4 +1,5 @@
 pub mod app_footer;
+pub mod avatar_crop_modal;
 pub mod dashboard;
 mod entity_modal_details;
 pub mod entity_modal_inputs;

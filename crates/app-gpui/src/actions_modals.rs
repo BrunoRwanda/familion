@@ -855,6 +855,96 @@ impl RootView {
         }
     }
 
+    pub fn toggle_member_permission(
+        &mut self,
+        member_user_id: Uuid,
+        member_role: FamilyRole,
+        perm_key: &'static str,
+        next: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(family_id) = self.state.active_scope.family_id() else {
+            return;
+        };
+        if !self.state.is_family_admin() {
+            return;
+        }
+        let mut perms = self
+            .state
+            .permissions_for_member(family_id, member_user_id, member_role);
+        match perm_key {
+            "income" => perms.can_view_income = next,
+            "expenses" => perms.can_view_expenses = next,
+            "loans" => perms.can_view_loans = next,
+            "plans" => perms.can_view_plans = next,
+            "reports" => perms.can_view_reports = next,
+            "transact" => perms.can_transact = next,
+            _ => {}
+        }
+        self.state
+            .member_permissions
+            .insert((family_id, member_user_id), perms);
+        if let Some(ref db_arc) = self.db
+            && let Ok(db) = db_arc.lock()
+        {
+            self.state.save_settings_to_db(&db);
+        }
+        self.state.set_toast(
+            umuryango_i18n::t(self.state.locale, "members.permissions_updated_toast"),
+            false,
+        );
+        cx.notify();
+    }
+
+    pub fn toggle_member_disabled(&mut self, member_user_id: Uuid, cx: &mut Context<Self>) {
+        let Some(family_id) = self.state.active_scope.family_id() else {
+            return;
+        };
+        if !self.state.is_family_admin() || member_user_id == self.state.user_id {
+            return;
+        }
+        let key = (family_id, member_user_id);
+        let now_disabled = if self.state.disabled_member_ids.contains(&key) {
+            self.state.disabled_member_ids.remove(&key);
+            false
+        } else {
+            self.state.disabled_member_ids.insert(key);
+            true
+        };
+        let toast_key = if now_disabled {
+            "members.member_disabled_toast"
+        } else {
+            "members.member_enabled_toast"
+        };
+        if let Some(ref db_arc) = self.db
+            && let Ok(db) = db_arc.lock()
+        {
+            self.state.save_settings_to_db(&db);
+        }
+        self.state
+            .set_toast(umuryango_i18n::t(self.state.locale, toast_key), false);
+        cx.notify();
+    }
+
+    pub fn remove_member_from_detail(
+        &mut self,
+        member_id: Uuid,
+        member_user_id: Uuid,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(family_id) = self.state.active_scope.family_id() else {
+            return;
+        };
+        if !self.state.is_family_admin() || member_user_id == self.state.user_id {
+            return;
+        }
+        self.state
+            .family_members
+            .retain(|m| m.user_id != member_user_id);
+        self.close_member_detail(cx);
+        self.remove_settings_member(family_id, member_id, cx);
+    }
+
     pub fn handle_create_magic_link(&mut self, cx: &mut Context<Self>) {
         let locale = self.state.locale;
         let Some(family_id) = self.state.active_scope.family_id() else {

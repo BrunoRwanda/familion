@@ -13,7 +13,7 @@ use crate::common::{
     Avatar, AvatarSize, Badge, Button, ButtonSize, Card, CardContent, CardHeader, CardSize,
     CardTitle, Label, PhoneInput, Textarea,
 };
-use crate::components::icon::AppIcon;
+use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::screens::auth_views::render_floating_text_input;
 use crate::screens::onboarding_inputs::OnboardingInputs;
 use crate::screens::onboarding_invites::{render_my_join_requests, render_pending_invites};
@@ -54,44 +54,6 @@ pub(super) fn render(
             .into_any_element();
     }
 
-    let selected_fam = state
-        .settings_family_id
-        .and_then(|id| state.families.iter().find(|f| f.id == id))
-        .or_else(|| {
-            state
-                .active_family_id
-                .and_then(|id| state.families.iter().find(|f| f.id == id))
-        })
-        .unwrap_or(&state.families[0]);
-
-    let fam_id = selected_fam.id;
-    let is_head = selected_fam.role == FamilyRole::Head;
-    let creator_id = selected_fam.created_by;
-    let invite_code = selected_fam.invite_code.clone();
-
-    let family_switcher = (state.families.len() > 1).then(|| {
-        div()
-            .flex()
-            .flex_row()
-            .flex_wrap()
-            .gap(px(8.0))
-            .children(state.families.iter().map(|fam| {
-                let id = fam.id;
-                let active = id == fam_id;
-                let mut btn = Button::new(format!("settings-fam-tab-{id}"))
-                    .size(ButtonSize::Sm)
-                    .label(fam.name.clone())
-                    .theme(theme)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.select_settings_family(id, cx);
-                    }));
-                if !active {
-                    btn = btn.outline();
-                }
-                btn
-            }))
-    });
-
     let setup_open = state.settings_family_setup_open;
     let mut toggle_setup_btn = Button::new("settings-toggle-family-setup-btn")
         .size(ButtonSize::Sm)
@@ -109,16 +71,129 @@ pub(super) fn render(
         toggle_setup_btn = toggle_setup_btn.outline();
     }
 
-    let top_actions_row = div()
-        .w_full()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .items_center()
-        .justify_between()
-        .gap(px(8.0))
-        .child(family_switcher.unwrap_or_else(div))
-        .child(toggle_setup_btn);
+    if !state.settings_family_detail_open {
+        let header_row = div()
+            .w_full()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .items_center()
+            .justify_between()
+            .gap(px(8.0))
+            .child(
+                div()
+                    .text_sm()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(theme.text_primary)
+                    .child(t(loc, "settings.family_title")),
+            )
+            .child(toggle_setup_btn);
+
+        let family_cards = state.families.iter().map(|fam| {
+            let fam_id = fam.id;
+            let role_label = match fam.role {
+                FamilyRole::Head => t(loc, "members.role_head_short"),
+                FamilyRole::Custodian => t(loc, "members.role_custodian_short"),
+                FamilyRole::Member => t(loc, "members.role_member_short"),
+            };
+            let subtitle = fam
+                .description
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(ToOwned::to_owned)
+                .or_else(|| fam.invite_code.clone())
+                .unwrap_or_default();
+            let hover_bg = theme.bg_canvas;
+
+            div()
+                .id(format!("settings-family-list-card-{fam_id}"))
+                .w_full()
+                .p(px(14.0))
+                .rounded(theme.radius_xl())
+                .bg(theme.bg_surface)
+                .border_1()
+                .border_color(theme.border_subtle)
+                .cursor_pointer()
+                .hover(move |s| s.bg(hover_bg.opacity(0.65)))
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(12.0))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.select_settings_family(fam_id, cx);
+                }))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.0))
+                        .child(
+                            div()
+                                .flex()
+                                .flex_row()
+                                .items_center()
+                                .gap(px(8.0))
+                                .child(
+                                    div()
+                                        .text_sm()
+                                        .font_weight(FontWeight::BOLD)
+                                        .text_color(theme.text_primary)
+                                        .truncate()
+                                        .child(fam.name.clone()),
+                                )
+                                .child(Badge::new(role_label).secondary().theme(theme)),
+                        )
+                        .children((!subtitle.is_empty()).then(|| {
+                            div()
+                                .w_full()
+                                .text_xs()
+                                .text_color(theme.text_muted)
+                                .truncate()
+                                .child(subtitle)
+                        })),
+                )
+                .child(app_icon(
+                    AppIcon::ChevronRight,
+                    IconSize::Sm,
+                    IconTone::Muted,
+                    theme,
+                ))
+        });
+
+        return div()
+            .id("settings-family-list-view")
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(px(14.0))
+            .children(pending_invites_card)
+            .children(my_join_requests_card)
+            .child(header_row)
+            .children(
+                setup_open.then(|| family_setup_card::render(state, onboarding_inputs, theme, cx)),
+            )
+            .children(family_cards)
+            .into_any_element();
+    }
+
+    let selected_fam = state
+        .settings_family_id
+        .and_then(|id| state.families.iter().find(|f| f.id == id))
+        .or_else(|| {
+            state
+                .active_family_id
+                .and_then(|id| state.families.iter().find(|f| f.id == id))
+        })
+        .unwrap_or(&state.families[0]);
+
+    let fam_id = selected_fam.id;
+    let is_head = selected_fam.role == FamilyRole::Head;
+    let creator_id = selected_fam.created_by;
+    let invite_code = selected_fam.invite_code.clone();
 
     let admin_cards = if is_head {
         let code_banner = invite_code.map(|code| {
@@ -676,12 +751,6 @@ pub(super) fn render(
         .flex()
         .flex_col()
         .gap(px(14.0))
-        .child(top_actions_row)
-        .children(
-            setup_open.then(|| family_setup_card::render(state, onboarding_inputs, theme, cx)),
-        )
-        .children(pending_invites_card)
-        .children(my_join_requests_card)
         .children(admin_cards)
         .children(join_requests_card)
         .child(members_card)

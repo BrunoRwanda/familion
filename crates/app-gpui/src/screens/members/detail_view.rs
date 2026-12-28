@@ -8,7 +8,8 @@ use umuryango_i18n::{Locale, t};
 
 use super::detail_metrics::MemberDetailSnapshot;
 use super::detail_sections::{
-    render_analytics_and_plans_grid, render_transactions_section, render_wallets_section,
+    render_analytics_and_plans_grid, render_member_permissions_card, render_transactions_section,
+    render_wallets_section,
 };
 use crate::RootView;
 use crate::common::{
@@ -94,7 +95,11 @@ impl MemberDetailView {
                 loc,
                 theme,
                 cx,
-            ));
+            ))
+            .children(
+                (state.is_family_admin() && !snap.is_you)
+                    .then(|| render_member_permissions_card(state, &snap, tier, loc, theme, cx)),
+            );
 
         let pad_bottom = px(24.0) + state.safe_area.total_bottom_px();
         let pad_left = px(pad) + state.safe_area.left_px();

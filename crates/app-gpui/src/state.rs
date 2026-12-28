@@ -61,6 +61,10 @@ pub(crate) const SETTINGS_KEY_NOTIFICATION_PREFS: &str = "settings.notification_
 pub(crate) const SETTINGS_KEY_DEVICE_FINGERPRINT: &str = "settings.device_fingerprint";
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SETTINGS_KEY_ANDROID_PUSH_PROMPTED: &str = "settings.android_push_prompted";
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const SETTINGS_KEY_MEMBER_PERMISSIONS: &str = "settings.member_permissions";
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const SETTINGS_KEY_DISABLED_MEMBERS: &str = "settings.disabled_members";
 
 pub struct AppState {
     pub user_id: Uuid,
@@ -166,6 +170,8 @@ pub struct AppState {
     pub settings_profile_phone_draft: String,
     pub settings_profile_gender_draft: String,
     pub settings_profile_google_link_pending: bool,
+    pub settings_profile_tab: usize,
+    pub settings_notifications_tab: usize,
     pub settings_family_id: Option<Uuid>,
     pub settings_family_members: Vec<FamilyMemberView>,
     pub settings_family_join_requests: Vec<FamilyJoinRequestView>,
@@ -173,6 +179,7 @@ pub struct AppState {
     pub settings_family_desc_draft: String,
     pub settings_family_invite_phone: String,
     pub settings_family_setup_open: bool,
+    pub settings_family_detail_open: bool,
     pub settings_family_setup_tab: usize,
     pub user_devices: Vec<UserDeviceView>,
     pub device_fingerprint: String,
@@ -221,6 +228,8 @@ pub struct AppState {
     pub notifications: Vec<NotificationItem>,
     pub unread_notifications_count: usize,
     pub shown_db_notification_ids: HashSet<Uuid>,
+    pub member_permissions: HashMap<(Uuid, Uuid), umuryango_core_domain::models::MemberPermissions>,
+    pub disabled_member_ids: HashSet<(Uuid, Uuid)>,
 
     // Authentication & Onboarding
     pub is_authenticated: bool,
@@ -395,6 +404,8 @@ impl Default for AppState {
             settings_profile_phone_draft: String::new(),
             settings_profile_gender_draft: "MALE".to_string(),
             settings_profile_google_link_pending: false,
+            settings_profile_tab: 0,
+            settings_notifications_tab: 0,
             settings_family_id: None,
             settings_family_members: Vec::new(),
             settings_family_join_requests: Vec::new(),
@@ -402,6 +413,7 @@ impl Default for AppState {
             settings_family_desc_draft: String::new(),
             settings_family_invite_phone: String::new(),
             settings_family_setup_open: false,
+            settings_family_detail_open: false,
             settings_family_setup_tab: 0,
             user_devices: Vec::new(),
             device_fingerprint: String::new(),
@@ -448,6 +460,8 @@ impl Default for AppState {
             notifications: Vec::new(),
             unread_notifications_count: 0,
             shown_db_notification_ids: HashSet::new(),
+            member_permissions: HashMap::new(),
+            disabled_member_ids: HashSet::new(),
 
             is_authenticated: false,
             pending_invites: Vec::new(),
@@ -875,6 +889,34 @@ impl AppState {
 
     pub fn clear_toast(&mut self) {
         self.toast_message = None;
+    }
+
+    pub fn permissions_for_member(
+        &self,
+        family_id: Uuid,
+        user_id: Uuid,
+        role: FamilyRole,
+    ) -> umuryango_core_domain::models::MemberPermissions {
+        self.member_permissions
+            .get(&(family_id, user_id))
+            .copied()
+            .unwrap_or_else(|| {
+                umuryango_core_domain::models::MemberPermissions::default_for_role(role)
+            })
+    }
+
+    pub fn active_user_permissions(&self) -> umuryango_core_domain::models::MemberPermissions {
+        if let Some(fid) = self.active_scope.family_id() {
+            if self.is_family_admin() {
+                return umuryango_core_domain::models::MemberPermissions::full();
+            }
+            return self.permissions_for_member(fid, self.user_id, self.active_role);
+        }
+        umuryango_core_domain::models::MemberPermissions::full()
+    }
+
+    pub fn is_member_disabled(&self, family_id: Uuid, user_id: Uuid) -> bool {
+        self.disabled_member_ids.contains(&(family_id, user_id))
     }
 
     pub fn due_recurring_rules_count(&self) -> usize {

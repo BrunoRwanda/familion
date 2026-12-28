@@ -20,6 +20,27 @@ impl ApiClient {
         Self::handle_response(resp).await
     }
 
+    pub async fn upload_profile_avatar(
+        &self,
+        filename: String,
+        content_type: String,
+        bytes: Vec<u8>,
+    ) -> Result<User, ApiClientError> {
+        let url = format!("{}{}", self.base_url, ApiEndpoints::PROFILE_AVATAR);
+        let part = reqwest::multipart::Part::bytes(bytes)
+            .file_name(filename)
+            .mime_str(&content_type)?;
+        let form = reqwest::multipart::Form::new().part("file", part);
+        let resp = self
+            .http
+            .post(&url)
+            .headers(self.build_headers(None).await)
+            .multipart(form)
+            .send()
+            .await?;
+        Self::handle_response(resp).await
+    }
+
     pub async fn update_family(
         &self,
         family_id: Uuid,

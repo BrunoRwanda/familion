@@ -9,13 +9,13 @@ use super::detail_metrics::{
     MemberDetailSnapshot, MemberProjectItem, MemberRecurringItem, MemberWalletItem,
 };
 use crate::RootView;
-use crate::common::{Badge, BadgeVariant, PresetRadius};
+use crate::common::{Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, PresetRadius, Switch};
 use crate::components::dashboard::render_tx_item;
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::components::money::SegmentedTabBar;
 use crate::components::wallet_card::WalletCard;
 use crate::screens::dashboard::formatters::DashboardLayoutTier;
-use crate::state::MemberTxFilter;
+use crate::state::{AppState, MemberTxFilter};
 use crate::theme::SemanticTheme;
 
 pub(super) fn render_wallets_section(
@@ -588,4 +588,173 @@ pub(super) fn render_transactions_section(
     }
 
     card
+}
+
+pub(super) fn render_member_permissions_card(
+    state: &AppState,
+    snap: &MemberDetailSnapshot,
+    tier: DashboardLayoutTier,
+    loc: Locale,
+    theme: &SemanticTheme,
+    cx: &Context<RootView>,
+) -> impl IntoElement {
+    let Some(family_id) = state.active_scope.family_id() else {
+        return div().into_any_element();
+    };
+    let pad = if tier.is_mobile() { 16.0 } else { 20.0 };
+    let perms = state.permissions_for_member(family_id, snap.user_id, snap.role);
+    let is_disabled = state.is_member_disabled(family_id, snap.user_id);
+    let member_id = snap.member_id;
+    let member_user_id = snap.user_id;
+    let member_role = snap.role;
+
+    let rows = [
+        (
+            "income",
+            "member-perm-income",
+            t(loc, "members.perm_view_income"),
+            perms.can_view_income,
+        ),
+        (
+            "expenses",
+            "member-perm-expenses",
+            t(loc, "members.perm_view_expenses"),
+            perms.can_view_expenses,
+        ),
+        (
+            "loans",
+            "member-perm-loans",
+            t(loc, "members.perm_view_loans"),
+            perms.can_view_loans,
+        ),
+        (
+            "plans",
+            "member-perm-plans",
+            t(loc, "members.perm_view_plans"),
+            perms.can_view_plans,
+        ),
+        (
+            "reports",
+            "member-perm-reports",
+            t(loc, "members.perm_view_reports"),
+            perms.can_view_reports,
+        ),
+        (
+            "transact",
+            "member-perm-transact",
+            t(loc, "members.perm_transact"),
+            perms.can_transact,
+        ),
+    ];
+
+    let card = div()
+        .w_full()
+        .p(px(pad))
+        .rounded(theme.radius_xl())
+        .bg(theme.bg_surface)
+        .border_1()
+        .border_color(theme.border_subtle)
+        .flex()
+        .flex_col()
+        .gap(px(12.0))
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .text_sm()
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(theme.text_primary)
+                        .child(t(loc, "members.permissions_title")),
+                )
+                .children(is_disabled.then(|| {
+                    Badge::new(t(loc, "members.member_disabled_badge"))
+                        .variant(BadgeVariant::Outline)
+                        .text_color(theme.expense_color)
+                        .border_color(theme.expense_color)
+                        .theme(theme)
+                })),
+        );
+
+    let mut perm_list = div().w_full().flex().flex_col().gap(px(8.0));
+    for (perm_key, switch_id, label, checked) in rows {
+        perm_list = perm_list.child(
+            div()
+                .w_full()
+                .px(px(12.0))
+                .py(px(10.0))
+                .rounded(theme.radius_md())
+                .bg(theme.bg_canvas)
+                .border_1()
+                .border_color(theme.border_subtle.opacity(0.75))
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(10.0))
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(theme.text_primary)
+                        .child(label),
+                )
+                .child(
+                    Switch::new(switch_id)
+                        .checked(checked)
+                        .theme(theme)
+                        .on_change(cx.listener(move |this, next, _, cx| {
+                            this.toggle_member_permission(
+                                member_user_id,
+                                member_role,
+                                perm_key,
+                                *next,
+                                cx,
+                            );
+                        })),
+                ),
+        );
+    }
+
+    card.child(perm_list)
+        .child(
+            div()
+                .w_full()
+                .pt(px(4.0))
+                .grid()
+                .grid_cols(2)
+                .gap(px(10.0))
+                .child(
+                    Button::new("member-detail-disable-btn")
+                        .variant(ButtonVariant::Outline)
+                        .size(ButtonSize::Sm)
+                        .label(if is_disabled {
+                            t(loc, "members.enable_member")
+                        } else {
+                            t(loc, "members.disable_member")
+                        })
+                        .w_full()
+                        .theme(theme)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.toggle_member_disabled(member_user_id, cx);
+                        })),
+                )
+                .child(
+                    Button::new("member-detail-remove-btn")
+                        .variant(ButtonVariant::Destructive)
+                        .size(ButtonSize::Sm)
+                        .label(t(loc, "members.remove_from_family"))
+                        .w_full()
+                        .theme(theme)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.remove_member_from_detail(member_id, member_user_id, cx);
+                        })),
+                ),
+        )
+        .into_any_element()
 }

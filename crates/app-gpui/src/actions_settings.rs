@@ -136,6 +136,8 @@ impl RootView {
         self.state.settings_subpage = subpage;
         self.state.settings_inputs_dirty = true;
         if subpage == SettingsSubpage::Family {
+            self.state.settings_family_detail_open = false;
+            self.state.settings_family_setup_open = false;
             self.state.settings_family_id = self.default_settings_family_id();
             self.refresh_settings_family_members(cx);
         } else if subpage == SettingsSubpage::Devices {
@@ -148,6 +150,14 @@ impl RootView {
     }
 
     pub fn settings_go_back(&mut self, cx: &mut Context<Self>) {
+        if self.state.settings_subpage == SettingsSubpage::Family
+            && self.state.settings_family_detail_open
+        {
+            self.state.settings_family_detail_open = false;
+            self.state.settings_family_setup_open = false;
+            cx.notify();
+            return;
+        }
         if self.state.settings_subpage != SettingsSubpage::Main {
             self.state.settings_subpage = SettingsSubpage::Main;
             self.state.settings_family_setup_open = false;
@@ -456,6 +466,177 @@ impl RootView {
             self.state
                 .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
             cx.notify();
+        }
+    }
+
+    pub fn upload_profile_avatar(&mut self, cx: &mut Context<Self>) {
+        if self.state.is_busy {
+            return;
+        }
+        let locale = self.state.locale;
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        {
+            let prompt: gpui_kit::SharedString =
+                umuryango_i18n::t(locale, "settings.pick_avatar_prompt").into();
+            let receiver = cx.prompt_for_paths(gpui_kit::PathPromptOptions {
+                files: true,
+                directories: false,
+                multiple: false,
+                prompt: Some(prompt),
+            });
+            cx.spawn(async move |this, cx| {
+                let Ok(Ok(Some(paths))) = receiver.await else {
+                    return;
+                };
+                let Some(path) = paths.into_iter().next() else {
+                    return;
+                };
+                let Ok(bytes) = std::fs::read(&path) else {
+                    let _ = this.update(cx, |this, cx| {
+                        this.state.set_toast(
+                            umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                            true,
+                        );
+                        cx.notify();
+                    });
+                    return;
+                };
+                if bytes.is_empty() {
+                    let _ = this.update(cx, |this, cx| {
+                        this.state.set_toast(
+                            umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                            true,
+                        );
+                        cx.notify();
+                    });
+                    return;
+                }
+                let filename = path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("avatar.jpg")
+                    .to_string();
+
+                let draft = match crate::avatar_crop::AvatarCropDraft::from_bytes(filename, &bytes)
+                {
+                    Ok(d) => d,
+                    Err(_) => {
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.set_toast(
+                                umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                                true,
+                            );
+                            cx.notify();
+                        });
+                        return;
+                    }
+                };
+
+                let _ = this.update(cx, |this, cx| {
+                    this.avatar_crop = Some(draft);
+                    cx.notify();
+                });
+            })
+            .detach();
+        }
+        #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+        {
+            self.state.set_toast(
+                umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                true,
+            );
+            cx.notify();
+        }
+    }
+
+    pub fn adjust_avatar_crop(
+        &mut self,
+        delta_zoom: f32,
+        delta_x: f32,
+        delta_y: f32,
+        rotate_90: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(ref mut draft) = self.avatar_crop {
+            draft.zoom = (draft.zoom + delta_zoom).clamp(1.0, 3.0);
+            draft.offset_x = (draft.offset_x + delta_x).clamp(-1.0, 1.0);
+            draft.offset_y = (draft.offset_y + delta_y).clamp(-1.0, 1.0);
+            if rotate_90 {
+                draft.rotation_quarters = (draft.rotation_quarters + 1) % 4;
+            }
+            draft.refresh_preview();
+            cx.notify();
+        }
+    }
+
+    pub fn reset_avatar_crop(&mut self, cx: &mut Context<Self>) {
+        if let Some(ref mut draft) = self.avatar_crop {
+            draft.reset();
+            cx.notify();
+        }
+    }
+
+    pub fn cancel_avatar_crop(&mut self, cx: &mut Context<Self>) {
+        self.avatar_crop = None;
+        cx.notify();
+    }
+
+    pub fn confirm_avatar_crop_upload(&mut self, cx: &mut Context<Self>) {
+        if self.state.is_busy {
+            return;
+        }
+        let locale = self.state.locale;
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let Some(ref draft) = self.avatar_crop else {
+                return;
+            };
+            let bytes = match draft.export_jpeg() {
+                Ok(b) => b,
+                Err(_) => {
+                    self.state.set_toast(
+                        umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                        true,
+                    );
+                    cx.notify();
+                    return;
+                }
+            };
+            let filename = "avatar.jpg".to_string();
+            let mime = "image/jpeg".to_string();
+
+            self.state.is_busy = true;
+            cx.notify();
+
+            let client = self.api.client.clone();
+            let fut = self
+                .api
+                .run(async move { client.upload_profile_avatar(filename, mime, bytes).await });
+            cx.spawn(async move |this, cx| {
+                let res = fut.await;
+                let _ = this.update(cx, |this, cx| {
+                    this.state.is_busy = false;
+                    match res {
+                        Ok(user) => {
+                            this.avatar_crop = None;
+                            this.apply_updated_user_profile(user);
+                            this.state.set_toast(
+                                umuryango_i18n::t(locale, "settings.avatar_updated"),
+                                false,
+                            );
+                        }
+                        Err(err) => {
+                            if err.is_unauthorized() {
+                                this.handle_session_expired(cx);
+                                return;
+                            }
+                            this.state.set_toast(err.user_message(locale), true);
+                        }
+                    }
+                    cx.notify();
+                });
+            })
+            .detach();
         }
     }
 

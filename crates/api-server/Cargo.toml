@@ -37,6 +37,7 @@ actix-multipart = "0.8.9"
 sha2.workspace = true
 dicebear-core = "11.2.0"
 dicebear-styles = { version = "11.2.0", features = ["jonna", "jonna-kids"] }
+cloudinary = "0.8.3"
 
 [dev-dependencies]
 tempfile = { workspace = true }

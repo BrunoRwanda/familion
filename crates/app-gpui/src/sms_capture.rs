@@ -154,6 +154,7 @@ pub struct SmsCaptureState {
     pub show_disclosure: bool,
     pub add_sender_open: bool,
     pub add_sender_channel: WalletChannel,
+    pub add_sender_preset: String,
     pub has_permission: bool,
     pub pending_launch_action: Option<(String, String)>,
 }
@@ -167,6 +168,7 @@ impl Default for SmsCaptureState {
             show_disclosure: false,
             add_sender_open: false,
             add_sender_channel: WalletChannel::MobileMoney,
+            add_sender_preset: String::new(),
             has_permission: false,
             pending_launch_action: None,
         }

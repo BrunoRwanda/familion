@@ -37,12 +37,15 @@ pub use transactions::TransactionsScreen;
 use std::time::Duration;
 
 use gpui_kit::{
-    Animation, AnimationExt as _, AnyElement, Context, ElementId, IntoElement, ParentElement,
-    Styled, Window, div, ease_out_quint, px,
+    Animation, AnimationExt as _, AnyElement, Context, ElementId, FontWeight, IntoElement,
+    ParentElement, Styled, Window, div, ease_out_quint, px,
 };
+use umuryango_i18n::t;
 
 use crate::RootView;
+use crate::common::{Button, ButtonSize, ButtonVariant};
 use crate::state::{AppState, Screen};
+use crate::theme::SemanticTheme;
 
 pub(crate) fn update_banner_max_width(screen: Screen) -> f32 {
     match screen {
@@ -116,6 +119,7 @@ pub(crate) fn render_active_screen(
 ) -> AnyElement {
     let state: &AppState = &root.state;
     let theme = &state.theme;
+    let perms = state.active_user_permissions();
     match state.current_screen {
         Screen::Auth => {
             AuthScreen::render("screen-auth", state, &root.auth_inputs, theme, window, cx)
@@ -139,24 +143,43 @@ pub(crate) fn render_active_screen(
             cx,
         )
         .into_any_element(),
-        Screen::Transactions => TransactionsScreen::render(
-            "screen-txs",
-            state,
-            &root.money_inputs,
-            &root.money_category_inputs,
-            theme,
-            window,
-            cx,
-        )
-        .into_any_element(),
+        Screen::Transactions => {
+            if !perms.can_view_income && !perms.can_view_expenses {
+                return render_access_restricted(state, theme, cx);
+            }
+            TransactionsScreen::render(
+                "screen-txs",
+                state,
+                &root.money_inputs,
+                &root.money_category_inputs,
+                theme,
+                window,
+                cx,
+            )
+            .into_any_element()
+        }
         Screen::Reports => {
+            if !perms.can_view_reports {
+                return render_access_restricted(state, theme, cx);
+            }
             ReportViewScreen::render("screen-reports", state, theme, window, cx).into_any_element()
         }
         Screen::Projects => {
+            if !perms.can_view_plans {
+                return render_access_restricted(state, theme, cx);
+            }
             ProjectsScreen::render("screen-projects", state, theme, window, cx).into_any_element()
         }
-        Screen::Loans => LoansScreen::render("screen-loans", state, theme, cx).into_any_element(),
+        Screen::Loans => {
+            if !perms.can_view_loans {
+                return render_access_restricted(state, theme, cx);
+            }
+            LoansScreen::render("screen-loans", state, theme, cx).into_any_element()
+        }
         Screen::Plans => {
+            if !perms.can_view_plans {
+                return render_access_restricted(state, theme, cx);
+            }
             FuturePlansScreen::render("screen-plans", state, theme, cx).into_any_element()
         }
         Screen::Notifications => {
@@ -179,4 +202,58 @@ pub(crate) fn render_active_screen(
         .into_any_element(),
         Screen::Terms => TermsScreen::render("screen-terms", state, theme, cx).into_any_element(),
     }
+}
+
+fn render_access_restricted(
+    state: &AppState,
+    theme: &SemanticTheme,
+    cx: &Context<RootView>,
+) -> AnyElement {
+    let loc = state.locale;
+    div()
+        .w_full()
+        .h_full()
+        .p(px(24.0))
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(
+            div()
+                .max_w(px(420.0))
+                .w_full()
+                .p(px(24.0))
+                .rounded(theme.radius_xl())
+                .bg(theme.bg_surface)
+                .border_1()
+                .border_color(theme.border_subtle)
+                .flex()
+                .flex_col()
+                .items_center()
+                .gap(px(12.0))
+                .child(
+                    div()
+                        .text_base()
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(theme.text_primary)
+                        .child(t(loc, "members.access_restricted")),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(theme.text_muted)
+                        .text_center()
+                        .child(t(loc, "members.access_restricted_desc")),
+                )
+                .child(
+                    Button::new("access-restricted-home-btn")
+                        .variant(ButtonVariant::Default)
+                        .size(ButtonSize::Sm)
+                        .label(t(loc, "members.go_home_btn"))
+                        .theme(theme)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.select_screen(Screen::Dashboard, cx);
+                        })),
+                ),
+        )
+        .into_any_element()
 }
