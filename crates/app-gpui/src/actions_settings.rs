@@ -1096,6 +1096,23 @@ impl RootView {
         }
         cx.notify();
     }
+    pub fn open_external_link(&mut self, url: &str, cx: &mut Context<Self>) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            use crate::api_bridge::PlatformOpenUrl;
+            let _ = crate::web_platform::WebOpenUrl.open_url(url);
+            let _ = cx;
+        }
+        #[cfg(all(not(target_arch = "wasm32"), target_os = "android"))]
+        {
+            let _ = crate::updater::android::open_external_url(url);
+            let _ = cx;
+        }
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        {
+            cx.open_url(url);
+        }
+    }
 }
 
 #[cfg(test)]

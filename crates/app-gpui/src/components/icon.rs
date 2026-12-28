@@ -150,6 +150,13 @@ pub enum AppIcon {
     Bank,
     MobileMoney,
     Cash,
+
+    // Contact & Social
+    Phone,
+    Email,
+    WhatsApp,
+    GitHub,
+    Instagram,
 }
 
 impl AppIcon {
@@ -220,6 +227,11 @@ impl AppIcon {
             AppIcon::Bank => "building-columns.svg",
             AppIcon::MobileMoney => "mobile-screen.svg",
             AppIcon::Cash => "money-bill-wave.svg",
+            AppIcon::Phone => "phone.svg",
+            AppIcon::Email => "envelope.svg",
+            AppIcon::WhatsApp => "whatsapp.svg",
+            AppIcon::GitHub => "github.svg",
+            AppIcon::Instagram => "instagram.svg",
         }
     }
 
@@ -298,6 +310,11 @@ impl AppIcon {
             AppIcon::Bank => "crates/app-gpui/assets/icons/fontawesome/building-columns.svg",
             AppIcon::MobileMoney => "crates/app-gpui/assets/icons/fontawesome/mobile-screen.svg",
             AppIcon::Cash => "crates/app-gpui/assets/icons/fontawesome/money-bill-wave.svg",
+            AppIcon::Phone => "crates/app-gpui/assets/icons/fontawesome/phone.svg",
+            AppIcon::Email => "crates/app-gpui/assets/icons/fontawesome/envelope.svg",
+            AppIcon::WhatsApp => "crates/app-gpui/assets/icons/fontawesome/whatsapp.svg",
+            AppIcon::GitHub => "crates/app-gpui/assets/icons/fontawesome/github.svg",
+            AppIcon::Instagram => "crates/app-gpui/assets/icons/fontawesome/instagram.svg",
         }
     }
 }

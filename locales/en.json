@@ -243,6 +243,10 @@
     "page_actions": "Page actions",
     "handover_tooltip": "Record custody handover",
     "about_app": "About Familion",
+    "dev_contact_title": "Developer & Contact",
+    "dev_website": "Website",
+    "dev_phone": "Phone Number",
+    "dev_email": "Email",
     "mark_all_read": "Mark all read"
   },
   "dashboard": {
@@ -1035,6 +1039,10 @@
     "color_palette": "Color Palette",
     "language": "Language (Ururimi)",
     "about_app": "About Familion",
+    "dev_contact_title": "Developer & Contact",
+    "dev_website": "Website",
+    "dev_phone": "Phone Number",
+    "dev_email": "Email",
     "check_updates": "Check for Updates",
     "light_theme_desc": "#f5f3f4 light canvas with #634f96 royal purple & #ffc607 gold accents",
     "dark_theme_desc": "#0b090a dark canvas with #634f96 royal purple & #ffc607 gold accents",

@@ -243,6 +243,10 @@
     "page_actions": "Ibikorwa by'uru rupapuro",
     "handover_tooltip": "Andika ihererekanya ry'amafaranga",
     "about_app": "Ibyerekeye Familion",
+    "dev_contact_title": "Uwayikoze n'Itumanaho",
+    "dev_website": "Urubuga",
+    "dev_phone": "Nimero ya Telefoni",
+    "dev_email": "Imeri",
     "mark_all_read": "Garagaza byose ko byasomwe"
   },
   "dashboard": {
@@ -1035,6 +1039,10 @@
     "color_palette": "Amabara ya Porogaramu",
     "language": "Ururimi (Language)",
     "about_app": "Ibyerekeye Familion",
+    "dev_contact_title": "Uwayikoze n'Itumanaho",
+    "dev_website": "Urubuga",
+    "dev_phone": "Nimero ya Telefoni",
+    "dev_email": "Imeri",
     "check_updates": "Genzura Amavugurura",
     "light_theme_desc": "#f5f3f4 umucyo n'umutuku-icyatsi cya #634f96 na zahabu #ffc607",
     "dark_theme_desc": "#0b090a umwijima n'umutuku-icyatsi cya #634f96 na zahabu #ffc607",
