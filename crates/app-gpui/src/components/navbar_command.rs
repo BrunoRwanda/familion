@@ -13,7 +13,10 @@ use crate::common::{
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::components::navbar::NavbarInputs;
 use crate::components::wallet_card::WalletCard;
-use crate::state::{ActiveModal, AppState, Screen};
+use crate::state::{
+    ActiveModal, AppState, CashFlowSubTab, CommitSubTab, MoneyCashflowFilter, MoneyTab,
+    ProjectsFilter, Screen, SettingsSubpage,
+};
 use crate::theme::{SemanticTheme, ThemeMode};
 
 pub(crate) fn render_command_dialog(
@@ -73,64 +76,251 @@ pub(crate) fn render_command_dialog(
         );
     }
 
-    let nav_entries = [
-        (
-            "cmd-nav-dashboard",
-            Screen::Dashboard,
-            AppIcon::Dashboard,
-            t(loc, "nav.dashboard"),
-        ),
-        (
-            "cmd-nav-transactions",
-            Screen::Transactions,
+    let perms = state.active_user_permissions();
+
+    #[derive(Clone, Copy)]
+    enum NavCmdTarget {
+        Screen(Screen),
+        Transactions(MoneyTab, CashFlowSubTab),
+        Projects(ProjectsFilter),
+        Settings(SettingsSubpage),
+    }
+
+    let mut nav_entries: Vec<(&'static str, NavCmdTarget, AppIcon, String)> = vec![(
+        "cmd-nav-dashboard",
+        NavCmdTarget::Screen(Screen::Dashboard),
+        AppIcon::Dashboard,
+        t(loc, "nav.home"),
+    )];
+    if perms.can_view_income || perms.can_view_expenses {
+        nav_entries.push((
+            "cmd-nav-cashflow",
+            NavCmdTarget::Transactions(MoneyTab::CashFlow, CashFlowSubTab::CashFlow),
             AppIcon::Transactions,
-            t(loc, "nav.money"),
-        ),
-        (
+            t(loc, "money_page.tab_cashflow"),
+        ));
+        nav_entries.push((
+            "cmd-nav-categories",
+            NavCmdTarget::Transactions(MoneyTab::CashFlow, CashFlowSubTab::Categories),
+            AppIcon::Filter,
+            t(loc, "money_page.subtab_categories"),
+        ));
+        nav_entries.push((
+            "cmd-nav-recurring",
+            NavCmdTarget::Transactions(MoneyTab::Commit, CashFlowSubTab::CashFlow),
+            AppIcon::SyncPending,
+            t(loc, "money_page.tab_recurring"),
+        ));
+    }
+    if perms.can_view_loans {
+        nav_entries.push((
+            "cmd-nav-loans",
+            NavCmdTarget::Screen(Screen::Loans),
+            AppIcon::Loans,
+            t(loc, "nav.loans"),
+        ));
+    }
+    if perms.can_view_plans {
+        nav_entries.push((
             "cmd-nav-projects",
-            Screen::Projects,
+            NavCmdTarget::Projects(ProjectsFilter::Savings),
             AppIcon::Projects,
             t(loc, "nav.projects"),
-        ),
-        (
+        ));
+        nav_entries.push((
+            "cmd-nav-events",
+            NavCmdTarget::Projects(ProjectsFilter::Events),
+            AppIcon::Calendar,
+            t(loc, "projects.filter_events"),
+        ));
+        nav_entries.push((
+            "cmd-nav-tasks",
+            NavCmdTarget::Projects(ProjectsFilter::Tasks),
+            AppIcon::Check,
+            t(loc, "projects.filter_tasks"),
+        ));
+    }
+    if perms.can_view_reports {
+        nav_entries.push((
             "cmd-nav-reports",
-            Screen::Reports,
+            NavCmdTarget::Screen(Screen::Reports),
             AppIcon::Reports,
             t(loc, "nav.reports"),
-        ),
+        ));
+    }
+    nav_entries.extend([
         (
             "cmd-nav-notifications",
-            Screen::Notifications,
+            NavCmdTarget::Screen(Screen::Notifications),
             AppIcon::Bell,
             t(loc, "nav.notifications"),
         ),
         (
             "cmd-nav-members",
-            Screen::Members,
+            NavCmdTarget::Screen(Screen::Members),
             AppIcon::Members,
             t(loc, "nav.members"),
         ),
         (
             "cmd-nav-settings",
-            Screen::Settings,
+            NavCmdTarget::Screen(Screen::Settings),
             AppIcon::Settings,
             t(loc, "nav.settings"),
         ),
-    ];
+    ]);
+    if !query.is_empty() {
+        nav_entries.extend([
+            (
+                "cmd-nav-set-profile",
+                NavCmdTarget::Settings(SettingsSubpage::Profile),
+                AppIcon::User,
+                t(loc, "settings.profile_title"),
+            ),
+            (
+                "cmd-nav-set-family",
+                NavCmdTarget::Settings(SettingsSubpage::Family),
+                AppIcon::Members,
+                t(loc, "settings.family_title"),
+            ),
+            (
+                "cmd-nav-set-appearance",
+                NavCmdTarget::Settings(SettingsSubpage::Appearance),
+                AppIcon::Palette,
+                t(loc, "settings.appearance_title"),
+            ),
+            (
+                "cmd-nav-set-language",
+                NavCmdTarget::Settings(SettingsSubpage::Language),
+                AppIcon::Language,
+                t(loc, "settings.language_short"),
+            ),
+            (
+                "cmd-nav-set-notifications",
+                NavCmdTarget::Settings(SettingsSubpage::Notifications),
+                AppIcon::Bell,
+                t(loc, "notifications.title"),
+            ),
+        ]);
+    }
 
     let mut nav_items = Vec::new();
-    for (item_id, screen, icon, label) in nav_entries {
+    for (item_id, target, icon, label) in nav_entries {
         if matches_query(&label) {
+            let is_checked = match target {
+                NavCmdTarget::Screen(s) => state.current_screen == s,
+                NavCmdTarget::Transactions(mt, ct) => {
+                    state.current_screen == Screen::Transactions
+                        && state.money_tab == mt
+                        && state.cashflow_sub_tab == ct
+                }
+                NavCmdTarget::Projects(pf) => {
+                    state.current_screen == Screen::Projects && state.projects_filter == pf
+                }
+                NavCmdTarget::Settings(sub) => {
+                    state.current_screen == Screen::Settings && state.settings_subpage == sub
+                }
+            };
             nav_items.push(
                 CommandItem::new(item_id, label)
                     .icon(icon)
-                    .checked(state.current_screen == screen)
+                    .checked(is_checked)
                     .theme(theme)
                     .on_select(cx.listener(move |this, _, _, cx| {
-                        this.select_screen(screen, cx);
+                        this.state.show_command_palette = false;
+                        match target {
+                            NavCmdTarget::Screen(screen) => this.select_screen(screen, cx),
+                            NavCmdTarget::Transactions(mt, ct) => {
+                                this.state.money_tab = mt;
+                                if mt == MoneyTab::Commit {
+                                    this.state.commit_sub_tab = CommitSubTab::Recurring;
+                                }
+                                this.state.cashflow_sub_tab = ct;
+                                this.state.money_cashflow_filter = MoneyCashflowFilter::All;
+                                this.select_screen(Screen::Transactions, cx);
+                            }
+                            NavCmdTarget::Projects(pf) => {
+                                this.set_projects_filter(pf, cx);
+                                this.select_screen(Screen::Projects, cx);
+                            }
+                            NavCmdTarget::Settings(sub) => {
+                                this.select_screen(Screen::Settings, cx);
+                                this.open_settings_subpage(sub, cx);
+                            }
+                        }
                     }))
                     .into_any_element(),
             );
+        }
+    }
+
+    // Search Members, Projects/Tasks/Events, and Loans when typing a query
+    if !query.is_empty() {
+        if is_family_scope {
+            for member in state.family_members.iter().take(12) {
+                if matches_query(&member.full_name) {
+                    let uid = member.user_id;
+                    nav_items.push(
+                        CommandItem::new(format!("cmd-member-{uid}"), member.full_name.clone())
+                            .icon(AppIcon::User)
+                            .theme(theme)
+                            .on_select(cx.listener(move |this, _, _, cx| {
+                                this.state.show_command_palette = false;
+                                this.open_member_detail(uid, cx);
+                            }))
+                            .into_any_element(),
+                    );
+                }
+            }
+        }
+        if perms.can_view_plans {
+            for proj in state.projects.iter().take(20) {
+                if matches_query(&proj.name) {
+                    let pf = match proj.item_kind {
+                        umuryango_core_domain::models::ProjectItemKind::Event => {
+                            ProjectsFilter::Events
+                        }
+                        umuryango_core_domain::models::ProjectItemKind::Task => {
+                            ProjectsFilter::Tasks
+                        }
+                        _ => ProjectsFilter::Savings,
+                    };
+                    let icon = match pf {
+                        ProjectsFilter::Events => AppIcon::Calendar,
+                        ProjectsFilter::Tasks => AppIcon::Check,
+                        _ => AppIcon::Projects,
+                    };
+                    nav_items.push(
+                        CommandItem::new(format!("cmd-proj-{}", proj.id), proj.name.clone())
+                            .icon(icon)
+                            .theme(theme)
+                            .on_select(cx.listener(move |this, _, _, cx| {
+                                this.state.show_command_palette = false;
+                                this.set_projects_filter(pf, cx);
+                                this.select_screen(Screen::Projects, cx);
+                            }))
+                            .into_any_element(),
+                    );
+                }
+            }
+        }
+        if perms.can_view_loans {
+            for loan in state.loans.iter().take(15) {
+                if matches_query(&loan.counterparty_name) {
+                    nav_items.push(
+                        CommandItem::new(
+                            format!("cmd-loan-{}", loan.id),
+                            loan.counterparty_name.clone(),
+                        )
+                        .icon(AppIcon::Loans)
+                        .theme(theme)
+                        .on_select(cx.listener(|this, _, _, cx| {
+                            this.state.show_command_palette = false;
+                            this.select_screen(Screen::Loans, cx);
+                        }))
+                        .into_any_element(),
+                    );
+                }
+            }
         }
     }
 

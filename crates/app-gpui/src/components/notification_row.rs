@@ -12,7 +12,10 @@ use umuryango_core_domain::realtime::RealtimeEvent;
 use crate::RootView;
 use crate::common::{Avatar, AvatarSize, PresetRadius};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
-use crate::state::{AppState, NotificationItem, ProjectsFilter, Screen, SettingsSubpage};
+use crate::state::{
+    AppState, CashFlowSubTab, MoneyCashflowFilter, MoneyTab, NotificationItem, ProjectsFilter,
+    Screen, SettingsSubpage,
+};
 use crate::theme::SemanticTheme;
 use crate::updater::UpdateStatus;
 
@@ -25,6 +28,7 @@ pub struct NotificationEventMeta {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotificationTarget {
     Screen(Screen),
+    TransactionsTab(CashFlowSubTab, MoneyCashflowFilter),
     ProjectsFilter(Screen, ProjectsFilter),
     SettingsSubpage(SettingsSubpage),
     AppUpdate,
@@ -89,32 +93,51 @@ pub fn notification_event_meta(event: &RealtimeEvent) -> NotificationEventMeta {
 
 pub fn notification_target(event: &RealtimeEvent) -> NotificationTarget {
     match event {
-        RealtimeEvent::IncomeAdded { .. }
-        | RealtimeEvent::ExpenseLogged { .. }
-        | RealtimeEvent::HandoverCompleted { .. } => {
-            NotificationTarget::Screen(Screen::Transactions)
-        }
+        RealtimeEvent::IncomeAdded { .. } => NotificationTarget::TransactionsTab(
+            CashFlowSubTab::CashFlow,
+            MoneyCashflowFilter::Income,
+        ),
+        RealtimeEvent::ExpenseLogged { .. } => NotificationTarget::TransactionsTab(
+            CashFlowSubTab::CashFlow,
+            MoneyCashflowFilter::Expense,
+        ),
+        RealtimeEvent::HandoverCompleted { .. } => NotificationTarget::TransactionsTab(
+            CashFlowSubTab::CashFlow,
+            MoneyCashflowFilter::Handover,
+        ),
         RealtimeEvent::ProjectOrLoanUpdated { entity_type, .. } => {
             if entity_type.eq_ignore_ascii_case("loan") {
                 NotificationTarget::Screen(Screen::Loans)
             } else {
-                NotificationTarget::Screen(Screen::Projects)
+                NotificationTarget::ProjectsFilter(Screen::Projects, ProjectsFilter::Savings)
             }
         }
         RealtimeEvent::FamilyJoinRequested { .. }
         | RealtimeEvent::FamilyJoinApproved { .. }
         | RealtimeEvent::FamilyJoinDeclined { .. } => NotificationTarget::Screen(Screen::Members),
         RealtimeEvent::FamilyActivity { activity_kind, .. } => match activity_kind.as_str() {
-            "project_created" | "project_allocated" | "project_completed" | "event_created"
-            | "task_created" => NotificationTarget::Screen(Screen::Projects),
+            "project_created" | "project_allocated" | "project_completed" | "plan_created"
+            | "plan_allocated" => {
+                NotificationTarget::ProjectsFilter(Screen::Projects, ProjectsFilter::Savings)
+            }
+            "event_created" => {
+                NotificationTarget::ProjectsFilter(Screen::Projects, ProjectsFilter::Events)
+            }
+            "task_created" => {
+                NotificationTarget::ProjectsFilter(Screen::Projects, ProjectsFilter::Tasks)
+            }
             "loan_created" | "loan_repaid" => NotificationTarget::Screen(Screen::Loans),
-            "plan_created" | "plan_allocated" => NotificationTarget::Screen(Screen::Plans),
             "wallet_created" => NotificationTarget::Screen(Screen::Dashboard),
-            "category_created"
-            | "category_updated"
-            | "category_deleted"
-            | "transaction_updated"
-            | "transaction_deleted" => NotificationTarget::Screen(Screen::Transactions),
+            "category_created" | "category_updated" | "category_deleted" => {
+                NotificationTarget::TransactionsTab(
+                    CashFlowSubTab::Categories,
+                    MoneyCashflowFilter::All,
+                )
+            }
+            "transaction_updated" | "transaction_deleted" => NotificationTarget::TransactionsTab(
+                CashFlowSubTab::CashFlow,
+                MoneyCashflowFilter::All,
+            ),
             "member_joined" | "member_role_updated" | "member_removed" | "join_declined" => {
                 NotificationTarget::Screen(Screen::Members)
             }
@@ -231,6 +254,12 @@ impl NotificationRow {
             .on_click(cx.listener(move |this, _, _, cx| match target {
                 NotificationTarget::Screen(screen) => {
                     this.select_screen(screen, cx);
+                }
+                NotificationTarget::TransactionsTab(sub_tab, filter) => {
+                    this.state.money_tab = MoneyTab::CashFlow;
+                    this.state.cashflow_sub_tab = sub_tab;
+                    this.state.money_cashflow_filter = filter;
+                    this.select_screen(Screen::Transactions, cx);
                 }
                 NotificationTarget::ProjectsFilter(screen, filter) => {
                     this.set_projects_filter(filter, cx);
