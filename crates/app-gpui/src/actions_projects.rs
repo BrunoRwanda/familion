@@ -4,9 +4,8 @@
 
 use std::str::FromStr;
 
-use chrono::NaiveDate;
-#[cfg(not(target_arch = "wasm32"))]
-use chrono::Utc;
+use crate::state_types::ActiveModal;
+use chrono::{NaiveDate, Utc};
 use gpui_kit::{Context, Window};
 use rust_decimal::Decimal;
 #[cfg(not(target_arch = "wasm32"))]
@@ -21,7 +20,7 @@ use uuid::Uuid;
 
 use crate::RootView;
 #[cfg(not(target_arch = "wasm32"))]
-use crate::db_facade::{ProjectRepository, SyncMutation, SyncQueueRepository};
+use crate::db_facade::{CacheRepository, ProjectRepository, SyncMutation, SyncQueueRepository};
 use crate::state::ProjectsFilter;
 #[cfg(not(target_arch = "wasm32"))]
 use umuryango_api_client::CreateProjectRequest;
@@ -191,6 +190,199 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         let _ = (prev_completed, prev_status);
+    }
+
+    pub fn open_edit_project_modal(
+        &mut self,
+        project_id: Uuid,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(project) = self
+            .state
+            .projects
+            .iter()
+            .find(|p| p.id == project_id)
+            .cloned()
+        else {
+            return;
+        };
+
+        let grouped_amount = if project.target_amount > Decimal::ZERO {
+            crate::screens::dashboard::formatters::format_grouped_i128(
+                project
+                    .target_amount
+                    .round()
+                    .to_string()
+                    .parse::<i128>()
+                    .unwrap_or(0),
+            )
+        } else {
+            String::new()
+        };
+        let date_text = project
+            .target_end_date
+            .map(|d| d.format("%Y-%m-%d").to_string())
+            .unwrap_or_default();
+        let desc = project.description.clone().unwrap_or_default();
+
+        self.entity_modal_inputs.reset(window, cx);
+        self.state.entity_form = crate::state::EntityFormState {
+            primary_text: project.name.clone(),
+            secondary_text: desc.clone(),
+            amount_text: grouped_amount.clone(),
+            date_text,
+            project_kind: project.item_kind,
+            project_connect_savings: project.connect_to_savings,
+            project_wallet_id: project.linked_wallet_id,
+            project_assigned_to: project.assigned_to,
+            ..Default::default()
+        };
+        self.entity_modal_inputs
+            .primary
+            .update(cx, |input, cx| input.set_value(&project.name, window, cx));
+        self.entity_modal_inputs
+            .secondary
+            .update(cx, |input, cx| input.set_value(&desc, window, cx));
+        self.entity_modal_inputs
+            .amount
+            .update(cx, |input, cx| input.set_value(&grouped_amount, window, cx));
+
+        self.state.active_modal = Some(ActiveModal::EditProject { project_id });
+        cx.notify();
+    }
+
+    pub fn submit_edit_project_modal(&mut self, project_id: Uuid, cx: &mut Context<Self>) {
+        let locale = self.state.locale;
+        let form = self.state.entity_form.clone();
+        let scope = self.state.active_scope;
+
+        let name = form.primary_text.trim().to_string();
+        if name.is_empty() {
+            self.state
+                .set_toast(umuryango_i18n::t(locale, "projects.name_required"), true);
+            cx.notify();
+            return;
+        }
+
+        let target_end_date = if form.date_text.trim().is_empty() {
+            None
+        } else {
+            match NaiveDate::parse_from_str(form.date_text.trim(), "%Y-%m-%d") {
+                Ok(parsed) => Some(parsed),
+                Err(_) => {
+                    self.state.set_toast(
+                        umuryango_i18n::t(locale, "errors.invalid_date_format"),
+                        true,
+                    );
+                    cx.notify();
+                    return;
+                }
+            }
+        };
+
+        let item_kind = form.project_kind;
+        let connect_to_savings = match item_kind {
+            ProjectItemKind::Savings => true,
+            ProjectItemKind::Event => form.project_connect_savings,
+            ProjectItemKind::Task => false,
+        };
+        let target_amount = if connect_to_savings {
+            match parse_positive_decimal(&form.amount_text) {
+                Some(amt) => amt,
+                None => {
+                    self.state.set_toast(
+                        umuryango_i18n::t(locale, "errors.target_amount_positive"),
+                        true,
+                    );
+                    cx.notify();
+                    return;
+                }
+            }
+        } else {
+            Decimal::ZERO
+        };
+
+        let linked_wallet_id = if connect_to_savings {
+            form.project_wallet_id
+                .filter(|wid| self.state.wallets.iter().any(|w| w.id == *wid))
+        } else {
+            None
+        };
+        let assigned_to = if scope.is_family() {
+            form.project_assigned_to
+                .filter(|uid| self.state.family_members.iter().any(|m| m.user_id == *uid))
+        } else {
+            None
+        };
+        let description = {
+            let trimmed = form.secondary_text.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed.to_string())
+            }
+        };
+
+        let Some(existing) = self.state.projects.iter_mut().find(|p| p.id == project_id) else {
+            return;
+        };
+        existing.name = name;
+        existing.description = description;
+        existing.item_kind = item_kind;
+        existing.connect_to_savings = connect_to_savings;
+        existing.linked_wallet_id = linked_wallet_id;
+        existing.assigned_to = assigned_to;
+        existing.target_amount = target_amount;
+        existing.target_end_date = target_end_date;
+        let is_completed =
+            target_amount > Decimal::ZERO && existing.allocated_amount >= target_amount;
+        existing.is_completed = is_completed;
+        if is_completed {
+            existing.status = ProjectStatus::Completed;
+        }
+        existing.updated_at = Utc::now();
+        let updated = existing.clone();
+
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(db_lock) = self.db.as_ref().and_then(|d| d.lock().ok()) {
+            let repo = ProjectRepository::new(&db_lock);
+            let _ = repo.save_project(&updated);
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = updated;
+
+        self.state.active_modal = None;
+        self.state.set_toast(
+            umuryango_i18n::t(locale, "projects.project_updated_toast"),
+            false,
+        );
+        cx.notify();
+    }
+
+    pub fn delete_project_entry(&mut self, project_id: Uuid, cx: &mut Context<Self>) {
+        let locale = self.state.locale;
+        let before = self.state.projects.len();
+        self.state.projects.retain(|p| p.id != project_id);
+        if self.state.projects.len() == before {
+            return;
+        }
+        if self.state.selected_project_id == Some(project_id) {
+            self.state.selected_project_id = None;
+        }
+        self.state.active_modal = None;
+
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(db_lock) = self.db.as_ref().and_then(|d| d.lock().ok()) {
+            let repo = ProjectRepository::new(&db_lock);
+            let _ = repo.archive_project(project_id);
+        }
+
+        self.state.set_toast(
+            umuryango_i18n::t(locale, "projects.project_deleted_toast"),
+            false,
+        );
+        cx.notify();
     }
 
     pub fn submit_create_project_modal(&mut self, cx: &mut Context<Self>) {
@@ -408,10 +600,28 @@ impl RootView {
             return;
         };
 
+        let source_wallet_id = self.state.entity_form.project_wallet_id;
+        if let Some(src_id) = source_wallet_id
+            && let Some(src_w) = self.state.wallets.iter().find(|w| w.id == src_id)
+            && src_w.balance < amount
+        {
+            self.state.set_toast(
+                umuryango_core_domain::DomainError::InsufficientCustodyBalance {
+                    wallet: src_w.name.clone(),
+                    available: src_w.balance,
+                    requested: amount,
+                }
+                .to_string(),
+                true,
+            );
+            cx.notify();
+            return;
+        }
+
         #[cfg(not(target_arch = "wasm32"))]
         {
             if self.state.auth_token.is_none() || self.state.sync_status == SyncStatus::Offline {
-                self.apply_allocate_project_offline(project_id, amount, cx);
+                self.apply_allocate_project_offline(project_id, amount, source_wallet_id, cx);
                 return;
             }
 
@@ -419,9 +629,11 @@ impl RootView {
             self.state.is_busy = true;
             cx.notify();
 
-            let fut = self
-                .api
-                .run(async move { client.allocate_project(project_id, amount).await });
+            let fut = self.api.run(async move {
+                client
+                    .allocate_project(project_id, amount, source_wallet_id)
+                    .await
+            });
             cx.spawn(async move |this, cx| {
                 let res = fut.await;
                 let _ = this.update(cx, |this, cx| {
@@ -454,7 +666,12 @@ impl RootView {
                             }
                             if err.is_network_error() {
                                 this.state.sync_status = SyncStatus::Offline;
-                                this.apply_allocate_project_offline(project_id, amount, cx);
+                                this.apply_allocate_project_offline(
+                                    project_id,
+                                    amount,
+                                    source_wallet_id,
+                                    cx,
+                                );
                                 return;
                             }
                             this.state.set_toast(err.user_message(locale), true);
@@ -467,7 +684,7 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = (project_id, amount);
+            let _ = (project_id, amount, source_wallet_id);
             self.state
                 .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
             cx.notify();
@@ -517,9 +734,11 @@ impl RootView {
         &mut self,
         project_id: Uuid,
         amount: Decimal,
+        source_wallet_id: Option<Uuid>,
         cx: &mut Context<Self>,
     ) {
         let locale = self.state.locale;
+        let mut linked_wallet_id = None;
         let updated_project = if let Some(p) =
             self.state.projects.iter_mut().find(|p| p.id == project_id)
         {
@@ -533,18 +752,43 @@ impl RootView {
                 ProjectStatus::InProgress
             };
             p.updated_at = Utc::now();
+            linked_wallet_id = p.linked_wallet_id;
             Some(p.clone())
         } else {
             None
         };
+
+        if let Some(src_id) = source_wallet_id {
+            let dest_id = linked_wallet_id.filter(|id| *id != src_id);
+            if dest_id.is_some() || linked_wallet_id.is_none() {
+                if let Some(src_w) = self.state.wallets.iter_mut().find(|w| w.id == src_id) {
+                    src_w.balance -= amount;
+                }
+                if let Some(did) = dest_id
+                    && let Some(dest_w) = self.state.wallets.iter_mut().find(|w| w.id == did)
+                {
+                    dest_w.balance += amount;
+                }
+            }
+        }
 
         if let Some(db_lock) = self.db.as_ref().and_then(|d| d.lock().ok()) {
             if let Some(ref updated) = updated_project {
                 let repo = ProjectRepository::new(&db_lock);
                 let _ = repo.save_project(updated);
             }
+            if source_wallet_id.is_some() {
+                let cache_repo = CacheRepository::new(&db_lock);
+                for w in &self.state.wallets {
+                    let _ = cache_repo.upsert_wallet(w);
+                }
+            }
             let queue = SyncQueueRepository::new(&db_lock);
-            let _ = queue.enqueue(&SyncMutation::AllocateProject { project_id, amount });
+            let _ = queue.enqueue(&SyncMutation::AllocateProject {
+                project_id,
+                amount,
+                source_wallet_id,
+            });
             if let Ok(st) = queue.sync_status(false) {
                 self.state.sync_status = st;
             }

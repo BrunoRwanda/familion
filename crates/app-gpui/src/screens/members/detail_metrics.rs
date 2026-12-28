@@ -32,6 +32,8 @@ pub struct MemberWalletItem {
 #[derive(Debug, Clone)]
 pub struct MemberProjectItem {
     pub id: Uuid,
+    pub kind: ProjectItemKind,
+    pub is_savings: bool,
     pub title: String,
     pub kind_label: String,
     pub status_label: String,
@@ -144,7 +146,7 @@ impl MemberDetailSnapshot {
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
                     .map(ToOwned::to_owned),
-                balance_text: WalletCard::format_balance(w),
+                balance_text: format_rwf(w.balance),
                 is_active: w.is_active,
             })
             .collect();
@@ -473,6 +475,8 @@ fn build_member_projects(
 
             MemberProjectItem {
                 id: p.id,
+                kind: p.item_kind,
+                is_savings: p.is_linked_to_savings(),
                 title: p.name.clone(),
                 kind_label,
                 status_label,
@@ -499,6 +503,7 @@ fn build_member_recurring(
         })
         .map(|r| {
             let frequency_label = match r.frequency {
+                RecurringFrequency::Daily => t(locale, "money_page.freq_daily"),
                 RecurringFrequency::Weekly => t(locale, "money_page.freq_weekly"),
                 RecurringFrequency::Monthly => t(locale, "money_page.freq_monthly"),
                 RecurringFrequency::Quarterly => t(locale, "money_page.freq_quarterly"),
@@ -753,6 +758,7 @@ mod tests {
                 recipient_wallet_name: None,
                 category: "Utilities".to_string(),
                 linked_loan_id: None,
+                linked_project_id: None,
                 is_active: true,
                 created_at: now,
                 updated_at: now,

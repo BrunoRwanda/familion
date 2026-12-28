@@ -115,7 +115,7 @@ impl Navbar {
         }
 
         let loc = state.locale;
-        let unread_count = state.unread_notifications_count;
+        let unread_count = state.total_unread_notifications_count();
 
         div()
             .id(id)
@@ -219,7 +219,7 @@ impl Navbar {
                     Button::new("navbar-wallet-edit-btn")
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Sm)
-                        .label(t(loc, "wallets.edit_wallet"))
+                        .label(t(loc, "common.edit"))
                         .theme(theme)
                         .on_click(cx.listener(move |this, _, window, cx| {
                             this.open_modal(ActiveModal::EditWallet { wallet_id }, window, cx);
@@ -385,13 +385,37 @@ impl Navbar {
         }
 
         if state.current_screen == Screen::Projects {
+            if let Some(pid) = state.selected_project_id
+                && let Some(project) = state.projects.iter().find(|p| p.id == pid)
+            {
+                return bar
+                    .child(render_mobile_back_button(
+                        "navbar-project-detail-back-btn",
+                        project.name.clone(),
+                        theme,
+                        cx.listener(|this, _, _, cx| {
+                            this.close_project_detail(cx);
+                        }),
+                    ))
+                    .into_any_element();
+            }
+            let (proj_title, is_subpage) = match state.projects_filter {
+                crate::state::ProjectsFilter::All => (t(loc, "projects.title"), false),
+                crate::state::ProjectsFilter::Savings => (t(loc, "projects.tab_savings"), true),
+                crate::state::ProjectsFilter::Events => (t(loc, "projects.tab_events"), true),
+                crate::state::ProjectsFilter::Tasks => (t(loc, "projects.tab_tasks"), true),
+            };
             return bar
                 .child(render_mobile_back_button(
                     "navbar-projects-back-btn",
-                    t(loc, "projects.title"),
+                    proj_title,
                     theme,
-                    cx.listener(|this, _, _, cx| {
-                        this.select_screen(Screen::Dashboard, cx);
+                    cx.listener(move |this, _, _, cx| {
+                        if is_subpage {
+                            this.set_projects_filter(crate::state::ProjectsFilter::All, cx);
+                        } else {
+                            this.select_screen(Screen::Dashboard, cx);
+                        }
                     }),
                 ))
                 .child(
@@ -500,7 +524,7 @@ impl Navbar {
                 .into_any_element();
         }
 
-        let unread_count = state.unread_notifications_count;
+        let unread_count = state.total_unread_notifications_count();
         bar.child(render_mobile_scope_dropdown(state, theme, cx))
             .child(render_notifications_bell(
                 unread_count,

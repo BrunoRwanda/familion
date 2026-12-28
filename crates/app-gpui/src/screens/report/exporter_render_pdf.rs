@@ -9,20 +9,30 @@ use super::exporter_canvas::{PdfBuilder, truncate_chars};
 use super::exporter_render::{active_bars, active_categories};
 use super::types::ReportSnapshot;
 
-const PDF_DARK: (f32, f32, f32) = (0.043, 0.035, 0.039);
-const PDF_MUTED: (f32, f32, f32) = (0.45, 0.45, 0.45);
-const PDF_BORDER: (f32, f32, f32) = (0.83, 0.83, 0.83);
-const PDF_SURFACE: (f32, f32, f32) = (0.96, 0.95, 0.96);
-const PDF_RED: (f32, f32, f32) = (0.729, 0.094, 0.106);
-const PDF_TEAL: (f32, f32, f32) = (0.165, 0.616, 0.561);
-const PDF_AMBER_BG: (f32, f32, f32) = (0.996, 0.953, 0.780);
-const PDF_AMBER_LINE: (f32, f32, f32) = (0.851, 0.467, 0.024);
+const FAMILION_LOGO_PNG: &[u8] = include_bytes!("../../../../../assets/branding/logo.png");
+
+const PDF_DARK: (f32, f32, f32) = (0.043, 0.035, 0.039); // #0b090a
+const PDF_PURPLE_DEEP: (f32, f32, f32) = (0.212, 0.161, 0.345); // #362958
+const PDF_PURPLE: (f32, f32, f32) = (0.388, 0.310, 0.588); // #634f96
+const PDF_PURPLE_LIGHT: (f32, f32, f32) = (0.471, 0.384, 0.690); // #7862b0
+const PDF_LAVENDER_TEXT: (f32, f32, f32) = (0.835, 0.808, 0.910);
+const PDF_GOLD: (f32, f32, f32) = (1.000, 0.776, 0.027); // #ffc607
+const PDF_MUTED: (f32, f32, f32) = (0.431, 0.416, 0.451);
+const PDF_BORDER: (f32, f32, f32) = (0.878, 0.863, 0.910);
+const PDF_SURFACE: (f32, f32, f32) = (0.957, 0.945, 0.980); // #f4f1fa
+const PDF_RED: (f32, f32, f32) = (0.898, 0.220, 0.231); // #e5383b
+const PDF_TEAL: (f32, f32, f32) = (0.165, 0.616, 0.561); // #2a9d8f
+const PDF_AMBER_BG: (f32, f32, f32) = (1.000, 0.973, 0.863); // #fff8dc
+const PDF_AMBER_LINE: (f32, f32, f32) = (0.851, 0.608, 0.0);
 const PDF_WHITE: (f32, f32, f32) = (1.0, 1.0, 1.0);
 
 /// Renders a crisp `0px` A4 PDF statement (2-page summary by default, or multi-page ledger book if `include_appendix`).
 pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u8> {
     let loc = snap.locale;
     let mut pdf = PdfBuilder::new_a4();
+    if let Some((w, h, rgb)) = decode_png_rgb_over_bg(FAMILION_LOGO_PNG, [54, 41, 88], 128) {
+        pdf.add_rgb_image("ImLogo", w, h, rgb);
+    }
     let total_pages_est = if include_appendix {
         2 + snap.period_transactions.len().div_ceil(36).max(1)
     } else {
@@ -37,15 +47,15 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
     } else {
         t(loc, "report.personal_isolation_notice")
     };
-    pdf.fill_rect(36.0, 104.0, 523.0, 24.0, PDF_SURFACE);
-    pdf.stroke_rect(36.0, 104.0, 523.0, 24.0, 0.75, PDF_BORDER);
-    pdf.fill_rect(36.0, 104.0, 4.0, 24.0, PDF_RED);
+    pdf.fill_rounded_rect(36.0, 102.0, 523.0, 26.0, 6.0, PDF_SURFACE);
+    pdf.stroke_rounded_rect(36.0, 102.0, 523.0, 26.0, 6.0, 0.75, PDF_BORDER);
+    pdf.fill_rounded_rect(36.0, 102.0, 4.5, 26.0, 2.0, PDF_PURPLE);
     pdf.text(
-        46.0,
-        120.0,
+        48.0,
+        118.5,
         8.5,
         false,
-        PDF_DARK,
+        PDF_PURPLE_DEEP,
         &truncate_chars(&notice, 88),
     );
 
@@ -54,71 +64,97 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
         (
             t(loc, "report.opening_balance"),
             format_rwf(snap.metrics.opening_balance),
+            PDF_PURPLE,
             PDF_DARK,
         ),
         (
             t(loc, "report.external_income"),
             format_rwf(snap.metrics.external_income),
             PDF_TEAL,
+            PDF_TEAL,
         ),
         (
             t(loc, "report.expenses"),
             format_rwf(snap.metrics.expenses),
             PDF_RED,
+            PDF_RED,
         ),
         (
             t(loc, "report.closing_balance"),
             format_rwf(snap.metrics.closing_balance),
-            PDF_DARK,
+            PDF_PURPLE_DEEP,
+            PDF_PURPLE_DEEP,
         ),
     ];
-    for (idx, (lbl, val, col)) in kpis.iter().enumerate() {
+    for (idx, (lbl, val, accent, val_col)) in kpis.iter().enumerate() {
         let bx = 36.0 + (idx as f32) * 133.0;
-        pdf.fill_rect(bx, 138.0, 124.0, 52.0, PDF_WHITE);
-        pdf.stroke_rect(bx, 138.0, 124.0, 52.0, 0.75, PDF_BORDER);
-        pdf.fill_rect(bx, 138.0, 124.0, 3.0, *col);
+        pdf.fill_rounded_rect(bx, 138.0, 124.0, 54.0, 6.0, PDF_WHITE);
+        pdf.stroke_rounded_rect(bx, 138.0, 124.0, 54.0, 6.0, 0.75, PDF_BORDER);
+        pdf.fill_rounded_rect(bx + 8.0, 143.0, 28.0, 3.0, 1.5, *accent);
         pdf.text(
             bx + 8.0,
-            154.0,
+            158.0,
             7.5,
             false,
             PDF_MUTED,
             &truncate_chars(lbl, 20),
         );
-        pdf.text(bx + 8.0, 176.0, 10.0, true, *col, &truncate_chars(val, 18));
+        pdf.text(
+            bx + 8.0,
+            180.0,
+            10.0,
+            true,
+            *val_col,
+            &truncate_chars(val, 18),
+        );
     }
 
     // Net flow + savings rate bar
-    pdf.fill_rect(36.0, 200.0, 523.0, 28.0, PDF_WHITE);
-    pdf.stroke_rect(36.0, 200.0, 523.0, 28.0, 0.75, PDF_BORDER);
+    pdf.fill_rounded_rect(36.0, 202.0, 523.0, 28.0, 6.0, PDF_SURFACE);
+    pdf.stroke_rounded_rect(36.0, 202.0, 523.0, 28.0, 6.0, 0.75, PDF_PURPLE_LIGHT);
+    let net_col = if snap.metrics.net_cash_flow.is_sign_negative() {
+        PDF_RED
+    } else {
+        PDF_TEAL
+    };
     pdf.text(
         46.0,
-        218.0,
+        219.5,
         9.5,
         true,
-        PDF_DARK,
+        PDF_PURPLE_DEEP,
         &format!(
-            "{}: {}   |   {}: {:.1}%",
+            "{}: {}",
             t(loc, "report.net_cash_flow"),
-            format_rwf(snap.metrics.net_cash_flow),
+            format_rwf(snap.metrics.net_cash_flow)
+        ),
+    );
+    pdf.text_right(
+        548.0,
+        219.5,
+        9.0,
+        true,
+        net_col,
+        &format!(
+            "{}: {:.1}%",
             t(loc, "report.savings_rate"),
             snap.metrics.savings_rate_pct
         ),
     );
 
     // Money Velocity Matrix
-    let mut y = 246.0;
+    let mut y = 248.0;
     pdf.text(
         36.0,
         y,
         10.5,
         true,
-        PDF_DARK,
+        PDF_PURPLE_DEEP,
         &t(loc, "report.money_velocity_title"),
     );
     y += 8.0;
-    pdf.fill_rect(36.0, y, 523.0, 58.0, PDF_SURFACE);
-    pdf.stroke_rect(36.0, y, 523.0, 58.0, 0.75, PDF_BORDER);
+    pdf.fill_rounded_rect(36.0, y, 523.0, 58.0, 6.0, PDF_SURFACE);
+    pdf.stroke_rounded_rect(36.0, y, 523.0, 58.0, 6.0, 0.75, PDF_BORDER);
     let vcols = [
         (
             t(loc, "report.velocity_per_day"),
@@ -299,18 +335,19 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
     }
 
     y2 += 18.0;
-    pdf.fill_rect(36.0, y2, 523.0, 42.0, PDF_AMBER_BG);
-    pdf.stroke_rect(36.0, y2, 523.0, 42.0, 0.75, PDF_AMBER_LINE);
+    pdf.fill_rounded_rect(36.0, y2, 523.0, 42.0, 6.0, PDF_AMBER_BG);
+    pdf.stroke_rounded_rect(36.0, y2, 523.0, 42.0, 6.0, 0.85, PDF_GOLD);
+    pdf.fill_rounded_rect(36.0, y2, 4.5, 42.0, 2.0, PDF_GOLD);
     pdf.text(
-        46.0,
+        48.0,
         y2 + 15.0,
         9.0,
         true,
-        PDF_DARK,
+        PDF_PURPLE_DEEP,
         &t(loc, "report.handover_audit_title"),
     );
     pdf.text(
-        46.0,
+        48.0,
         y2 + 31.0,
         8.5,
         false,
@@ -329,26 +366,26 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
         y2,
         10.5,
         true,
-        PDF_DARK,
+        PDF_PURPLE_DEEP,
         &t(loc, "report.true_net_worth_title"),
     );
     y2 += 8.0;
-    pdf.fill_rect(36.0, y2, 523.0, 34.0, PDF_SURFACE);
-    pdf.stroke_rect(36.0, y2, 523.0, 34.0, 0.75, PDF_BORDER);
+    pdf.fill_rounded_rect(36.0, y2, 523.0, 38.0, 6.0, PDF_PURPLE_DEEP);
+    pdf.stroke_rounded_rect(36.0, y2, 523.0, 38.0, 6.0, 0.75, PDF_PURPLE);
     pdf.text(
         46.0,
-        y2 + 14.0,
+        y2 + 15.0,
         8.0,
         false,
-        PDF_MUTED,
-        &truncate_chars(&t(loc, "report.net_worth_formula"), 74),
+        PDF_LAVENDER_TEXT,
+        &truncate_chars(&t(loc, "report.net_worth_formula"), 66),
     );
     pdf.text_right(
-        550.0,
-        y2 + 22.0,
-        10.5,
+        548.0,
+        y2 + 24.0,
+        11.5,
         true,
-        PDF_TEAL,
+        PDF_GOLD,
         &format_rwf(snap.all.true_net_worth),
     );
 
@@ -458,7 +495,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
                 &t(loc, "report.ledger_appendix_title"),
             );
             ay += 10.0;
-            pdf.fill_rect(36.0, ay, 523.0, 18.0, PDF_DARK);
+            pdf.fill_rounded_rect(36.0, ay, 523.0, 18.0, 4.0, PDF_PURPLE_DEEP);
             pdf.text(
                 42.0,
                 ay + 12.0,
@@ -570,31 +607,28 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
 
 fn draw_pdf_header(pdf: &mut PdfBuilder, snap: &ReportSnapshot, is_appendix: bool) {
     let loc = snap.locale;
-    pdf.fill_rect(0.0, 0.0, 595.0, 78.0, PDF_DARK);
-    pdf.fill_rect(0.0, 74.0, 595.0, 4.0, PDF_RED);
-    pdf.text(36.0, 28.0, 16.0, true, PDF_WHITE, "FAMILION");
+    pdf.fill_rect(0.0, 0.0, 595.0, 80.0, PDF_PURPLE_DEEP);
+    pdf.fill_rect(0.0, 76.5, 595.0, 3.5, PDF_GOLD);
+
+    // Real Familion logo from assets/branding/logo.png
+    pdf.draw_image("ImLogo", 36.0, 18.0, 42.0, 42.0);
+
+    pdf.text(86.0, 33.0, 16.5, true, PDF_WHITE, "FAMILION");
     let sub = if is_appendix {
         t(loc, "report.pdf_appendix_subtitle")
     } else {
         t(loc, "report.pdf_summary_subtitle")
     };
     pdf.text(
-        36.0,
-        48.0,
-        9.5,
+        86.0,
+        51.0,
+        9.0,
         false,
-        PDF_BORDER,
+        PDF_LAVENDER_TEXT,
         &format!("{} - {}", snap.scope_title, sub),
     );
-    pdf.text_right(559.0, 28.0, 11.0, true, PDF_WHITE, &snap.window.title);
-    pdf.text_right(
-        559.0,
-        48.0,
-        8.5,
-        false,
-        PDF_BORDER,
-        &snap.window.range_label,
-    );
+    pdf.text_right(559.0, 33.0, 11.5, true, PDF_WHITE, &snap.window.title);
+    pdf.text_right(559.0, 51.0, 8.5, false, PDF_GOLD, &snap.window.range_label);
 }
 
 fn draw_pdf_footer(pdf: &mut PdfBuilder, snap: &ReportSnapshot, page: usize, total: usize) {
@@ -614,4 +648,62 @@ fn draw_pdf_footer(pdf: &mut PdfBuilder, snap: &ReportSnapshot, page: usize, tot
         &[("page", &page.to_string()), ("total", &total.to_string())],
     );
     pdf.text_right(559.0, 822.0, 8.0, false, PDF_MUTED, &page_lbl);
+}
+
+fn decode_png_rgb_over_bg(
+    png_bytes: &[u8],
+    bg_rgb: [u8; 3],
+    target_size: u32,
+) -> Option<(u32, u32, Vec<u8>)> {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(png_bytes));
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+    let mut reader = decoder.read_info().ok()?;
+    let mut buf = vec![0u8; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut buf).ok()?;
+    let src_w = info.width;
+    let src_h = info.height;
+    if src_w == 0 || src_h == 0 || target_size == 0 {
+        return None;
+    }
+
+    let bpp = match info.color_type {
+        png::ColorType::Rgba => 4usize,
+        png::ColorType::Rgb => 3usize,
+        _ => return None,
+    };
+
+    let dst = target_size;
+    let mut out = Vec::with_capacity((dst * dst * 3) as usize);
+    for dy in 0..dst {
+        let sy0 = (dy * src_h) / dst;
+        let sy1 = (((dy + 1) * src_h) / dst).max(sy0 + 1).min(src_h);
+        for dx in 0..dst {
+            let sx0 = (dx * src_w) / dst;
+            let sx1 = (((dx + 1) * src_w) / dst).max(sx0 + 1).min(src_w);
+            let mut r_acc = 0u32;
+            let mut g_acc = 0u32;
+            let mut b_acc = 0u32;
+            let mut count = 0u32;
+            for sy in sy0..sy1 {
+                for sx in sx0..sx1 {
+                    let idx = ((sy * src_w + sx) as usize) * bpp;
+                    let (r, g, b, a) = if bpp == 4 {
+                        (buf[idx], buf[idx + 1], buf[idx + 2], buf[idx + 3])
+                    } else {
+                        (buf[idx], buf[idx + 1], buf[idx + 2], 255)
+                    };
+                    let alpha = a as u32;
+                    let inv = 255 - alpha;
+                    r_acc += (r as u32 * alpha + bg_rgb[0] as u32 * inv) / 255;
+                    g_acc += (g as u32 * alpha + bg_rgb[1] as u32 * inv) / 255;
+                    b_acc += (b as u32 * alpha + bg_rgb[2] as u32 * inv) / 255;
+                    count += 1;
+                }
+            }
+            out.push((r_acc / count) as u8);
+            out.push((g_acc / count) as u8);
+            out.push((b_acc / count) as u8);
+        }
+    }
+    Some((dst, dst, out))
 }

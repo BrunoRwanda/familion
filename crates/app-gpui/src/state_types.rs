@@ -354,6 +354,13 @@ pub enum ActiveModal {
         wallet_id: Uuid,
     },
     AddProject,
+    EditProject {
+        project_id: Uuid,
+    },
+    ConfirmDeleteProject {
+        project_id: Uuid,
+        title: String,
+    },
     AllocateProject {
         project_id: Uuid,
         title: String,
@@ -435,6 +442,7 @@ pub struct EntityFormState {
     pub recurring_pay_date_picker_open: bool,
     pub recurring_pay_wallet_id: Option<Uuid>,
     pub recurring_linked_loan_id: Option<Uuid>,
+    pub recurring_linked_project_id: Option<Uuid>,
 }
 
 impl Default for EntityFormState {
@@ -475,6 +483,7 @@ impl Default for EntityFormState {
             recurring_pay_date_picker_open: false,
             recurring_pay_wallet_id: None,
             recurring_linked_loan_id: None,
+            recurring_linked_project_id: None,
         }
     }
 }

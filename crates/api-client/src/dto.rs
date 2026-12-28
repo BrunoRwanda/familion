@@ -228,6 +228,8 @@ pub struct CreateProjectRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AllocateProjectRequest {
     pub amount: Decimal,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_wallet_id: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

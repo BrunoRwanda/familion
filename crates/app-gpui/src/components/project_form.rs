@@ -36,6 +36,12 @@ impl ProjectForm {
             || (kind == ProjectItemKind::Event && state.entity_form.project_connect_savings);
         let is_family = state.active_scope.is_family();
 
+        let name_label = match kind {
+            ProjectItemKind::Task => t(locale, "projects.task_name_label"),
+            ProjectItemKind::Event => t(locale, "projects.event_name_label"),
+            ProjectItemKind::Savings => t(locale, "projects.project_name"),
+        };
+
         div()
             .w_full()
             .flex()
@@ -44,7 +50,7 @@ impl ProjectForm {
             .child(Self::render_kind_picker(kind, locale, theme, cx))
             .child(EntityModalDialog::render_floating_input(
                 "modal-project-name",
-                t(locale, "projects.project_name"),
+                name_label,
                 &inputs.primary,
                 theme,
             ))
@@ -377,7 +383,7 @@ impl ProjectForm {
             .trigger(trigger)
             .content(
                 PopoverContent::new()
-                    .side(PopoverSide::Top)
+                    .side(PopoverSide::Bottom)
                     .align(PopoverAlign::Start)
                     .w(px(276.0))
                     .p(px(6.0))

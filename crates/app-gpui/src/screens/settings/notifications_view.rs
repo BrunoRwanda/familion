@@ -30,48 +30,36 @@ pub(super) fn render(
             "settings-notif-phone",
             prefs.phone_notifications_enabled,
             t(loc, "notifications_settings.enable_phone_notifications"),
-            t(
-                loc,
-                "notifications_settings.enable_phone_notifications_desc",
-            ),
         ),
         (
             "transaction_alerts",
             "settings-notif-tx",
             prefs.transaction_alerts,
             t(loc, "notifications_settings.family_activity_alerts"),
-            t(loc, "notifications_settings.family_activity_alerts_desc"),
         ),
         (
             "reminders_enabled",
             "settings-notif-reminders",
             prefs.reminders_enabled,
             t(loc, "notifications_settings.upcoming_reminders"),
-            t(loc, "notifications_settings.upcoming_reminders_desc"),
         ),
         (
             "hide_balances_on_lock_screen",
             "settings-notif-hide-balances",
             prefs.hide_balances_on_lock_screen,
             t(loc, "notifications_settings.hide_balances_on_lock_screen"),
-            t(
-                loc,
-                "notifications_settings.hide_balances_on_lock_screen_desc",
-            ),
         ),
         (
             "update_alerts",
             "settings-notif-updates",
             prefs.update_alerts,
             t(loc, "settings.notif_updates"),
-            t(loc, "settings.notif_updates_desc"),
         ),
         (
             "sound_enabled",
             "settings-notif-sound",
             prefs.sound_enabled,
             t(loc, "settings.notif_sound"),
-            t(loc, "settings.notif_sound_desc"),
         ),
     ];
 
@@ -153,51 +141,37 @@ pub(super) fn render(
                                     ),
                                 )
                         }))
-                        .children(toggles.into_iter().map(
-                            |(key, switch_id, checked, title, desc)| {
-                                div()
-                                    .w_full()
-                                    .p(px(12.0))
-                                    .rounded(theme.radius_lg())
-                                    .bg(theme.bg_canvas)
-                                    .border_1()
-                                    .border_color(theme.border_subtle.opacity(0.65))
-                                    .flex()
-                                    .flex_row()
-                                    .items_center()
-                                    .justify_between()
-                                    .gap(px(12.0))
-                                    .child(
-                                        div()
-                                            .flex_1()
-                                            .min_w_0()
-                                            .flex()
-                                            .flex_col()
-                                            .gap(px(2.0))
-                                            .child(
-                                                div()
-                                                    .text_sm()
-                                                    .font_weight(FontWeight::MEDIUM)
-                                                    .text_color(theme.text_primary)
-                                                    .child(title),
-                                            )
-                                            .child(
-                                                div()
-                                                    .text_xs()
-                                                    .text_color(theme.text_muted)
-                                                    .child(desc),
-                                            ),
-                                    )
-                                    .child(
-                                        Switch::new(switch_id)
-                                            .checked(checked)
-                                            .theme(theme)
-                                            .on_change(cx.listener(move |this, next, _, cx| {
-                                                this.toggle_notification_pref(key, *next, cx);
-                                            })),
-                                    )
-                            },
-                        )),
+                        .children(toggles.into_iter().map(|(key, switch_id, checked, title)| {
+                            div()
+                                .w_full()
+                                .p(px(12.0))
+                                .rounded(theme.radius_lg())
+                                .bg(theme.bg_canvas)
+                                .border_1()
+                                .border_color(theme.border_subtle.opacity(0.65))
+                                .flex()
+                                .flex_row()
+                                .items_center()
+                                .justify_between()
+                                .gap(px(12.0))
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .text_sm()
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_color(theme.text_primary)
+                                        .child(title),
+                                )
+                                .child(
+                                    Switch::new(switch_id)
+                                        .checked(checked)
+                                        .theme(theme)
+                                        .on_change(cx.listener(move |this, next, _, cx| {
+                                            this.toggle_notification_pref(key, *next, cx);
+                                        })),
+                                )
+                        })),
                 ),
         )
         .child(SmsCaptureSection::render(

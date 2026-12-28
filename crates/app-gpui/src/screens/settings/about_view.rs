@@ -20,11 +20,7 @@ pub(super) fn render(
     let is_checking = state.updater.status.is_busy();
     let build_str = current_build_number().to_string();
     let build_label = t_args(loc, "updater.build_label", &[("build", &build_str)]);
-    let version_line = format!(
-        "v{} ({}) · PostgreSQL + SQLite WAL",
-        env!("CARGO_PKG_VERSION"),
-        build_label
-    );
+    let version_line = format!("v{} ({})", env!("CARGO_PKG_VERSION"), build_label);
 
     div()
         .id("settings-about-view")
@@ -81,12 +77,6 @@ pub(super) fn render(
                                                 .child(version_line),
                                         ),
                                 ),
-                        )
-                        .child(
-                            div()
-                                .text_xs()
-                                .text_color(theme.text_secondary)
-                                .child(t(loc, "settings.about_app_desc")),
                         )
                         .children(match &state.updater.status {
                             UpdateStatus::UpToDate { .. } => {

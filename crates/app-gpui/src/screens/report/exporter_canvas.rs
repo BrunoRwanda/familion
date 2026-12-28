@@ -140,6 +140,7 @@ pub struct PdfBuilder {
     pub page_height: f32,
     pages: Vec<String>,
     current: String,
+    images: Vec<(String, u32, u32, Vec<u8>)>,
 }
 
 impl PdfBuilder {
@@ -149,7 +150,20 @@ impl PdfBuilder {
             page_height: 842.0,
             pages: Vec::new(),
             current: String::new(),
+            images: Vec::new(),
         }
+    }
+
+    pub fn add_rgb_image(&mut self, name: &str, width: u32, height: u32, rgb: Vec<u8>) {
+        self.images.push((name.to_string(), width, height, rgb));
+    }
+
+    pub fn draw_image(&mut self, name: &str, x: f32, top_y: f32, w: f32, h: f32) {
+        let y = self.page_height - top_y - h;
+        let _ = writeln!(
+            self.current,
+            "q {w:.2} 0 0 {h:.2} {x:.2} {y:.2} cm /{name} Do Q"
+        );
     }
 
     pub fn next_page(&mut self) {
@@ -184,6 +198,118 @@ impl PdfBuilder {
             self.current,
             "q {:.2} w {:.3} {:.3} {:.3} RG {:.2} {:.2} {:.2} {:.2} re S Q",
             line_w, rgb.0, rgb.1, rgb.2, x, y, w, h
+        );
+    }
+
+    /// Appends a rounded-rectangle PDF path where `top_y` is measured from the top of the page.
+    fn append_rounded_rect_path(&mut self, x: f32, top_y: f32, w: f32, h: f32, radius: f32) {
+        let r = radius.min(w * 0.5).min(h * 0.5).max(0.0);
+        if r <= 0.01 {
+            let y = self.page_height - top_y - h;
+            let _ = write!(self.current, "{x:.2} {y:.2} {w:.2} {h:.2} re");
+            return;
+        }
+        let y0 = self.page_height - top_y - h; // bottom
+        let y1 = self.page_height - top_y; // top
+        let x0 = x;
+        let x1 = x + w;
+        let k = 0.552_284_8 * r;
+        let _ = write!(
+            self.current,
+            "{:.2} {:.2} m \
+             {:.2} {:.2} l \
+             {:.2} {:.2} {:.2} {:.2} {:.2} {:.2} c \
+             {:.2} {:.2} l \
+             {:.2} {:.2} {:.2} {:.2} {:.2} {:.2} c \
+             {:.2} {:.2} l \
+             {:.2} {:.2} {:.2} {:.2} {:.2} {:.2} c \
+             {:.2} {:.2} l \
+             {:.2} {:.2} {:.2} {:.2} {:.2} {:.2} c h",
+            x0 + r,
+            y0,
+            x1 - r,
+            y0,
+            x1 - r + k,
+            y0,
+            x1,
+            y0 + r - k,
+            x1,
+            y0 + r,
+            x1,
+            y1 - r,
+            x1,
+            y1 - r + k,
+            x1 - r + k,
+            y1,
+            x1 - r,
+            y1,
+            x0 + r,
+            y1,
+            x0 + r - k,
+            y1,
+            x0,
+            y1 - r + k,
+            x0,
+            y1 - r,
+            x0,
+            y0 + r,
+            x0,
+            y0 + r - k,
+            x0 + r - k,
+            y0,
+            x0 + r,
+            y0,
+        );
+    }
+
+    pub fn fill_rounded_rect(
+        &mut self,
+        x: f32,
+        top_y: f32,
+        w: f32,
+        h: f32,
+        radius: f32,
+        rgb: (f32, f32, f32),
+    ) {
+        let _ = write!(self.current, "q {:.3} {:.3} {:.3} rg ", rgb.0, rgb.1, rgb.2);
+        self.append_rounded_rect_path(x, top_y, w, h, radius);
+        let _ = writeln!(self.current, " f Q");
+    }
+
+    pub fn stroke_rounded_rect(
+        &mut self,
+        x: f32,
+        top_y: f32,
+        w: f32,
+        h: f32,
+        radius: f32,
+        line_w: f32,
+        rgb: (f32, f32, f32),
+    ) {
+        let _ = write!(
+            self.current,
+            "q {:.2} w {:.3} {:.3} {:.3} RG ",
+            line_w, rgb.0, rgb.1, rgb.2
+        );
+        self.append_rounded_rect_path(x, top_y, w, h, radius);
+        let _ = writeln!(self.current, " S Q");
+    }
+
+    pub fn draw_line(
+        &mut self,
+        x1: f32,
+        top_y1: f32,
+        x2: f32,
+        top_y2: f32,
+        line_w: f32,
+        rgb: (f32, f32, f32),
+    ) {
+        let y1 = self.page_height - top_y1;
+        let y2 = self.page_height - top_y2;
+        let _ = writeln!(
+            self.current,
+            "q {:.2} w {:.3} {:.3} {:.3} RG {:.2} {:.2} m {:.2} {:.2} l S Q",
+            line_w, rgb.0, rgb.1, rgb.2, x1, y1, x2, y2
         );
     }
 
@@ -243,8 +369,10 @@ impl PdfBuilder {
         // 4: Font F2 (Helvetica-Bold)
         // 5 + i*2: Page i
         // 6 + i*2: Content stream i
+        // 5 + page_count*2 + j: Image XObject j
         let page_count = self.pages.len();
-        let mut objects: Vec<Vec<u8>> = Vec::with_capacity(4 + page_count * 2);
+        let first_img_obj = 5 + page_count * 2;
+        let mut objects: Vec<Vec<u8>> = Vec::with_capacity(4 + page_count * 2 + self.images.len());
 
         objects.push(b"<< /Type /Catalog /Pages 2 0 R >>".to_vec());
 
@@ -260,10 +388,23 @@ impl PdfBuilder {
         );
         objects.push(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>".to_vec());
 
+        let xobject_dict = if self.images.is_empty() {
+            String::new()
+        } else {
+            let entries: String = self
+                .images
+                .iter()
+                .enumerate()
+                .map(|(j, (name, _, _, _))| format!("/{name} {} 0 R", first_img_obj + j))
+                .collect::<Vec<_>>()
+                .join(" ");
+            format!(" /XObject << {entries} >>")
+        };
+
         for (i, content) in self.pages.iter().enumerate() {
             let content_obj_num = 6 + i * 2;
             let page_obj = format!(
-                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {:.0} {:.0}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {content_obj_num} 0 R >>",
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {:.0} {:.0}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>{xobject_dict} >> /Contents {content_obj_num} 0 R >>",
                 self.page_width, self.page_height
             );
             objects.push(page_obj.into_bytes());
@@ -274,6 +415,18 @@ impl PdfBuilder {
             stream_obj.extend_from_slice(stream_bytes);
             stream_obj.extend_from_slice(b"\nendstream");
             objects.push(stream_obj);
+        }
+
+        for (_, w, h, rgb) in self.images {
+            let header = format!(
+                "<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length {} >>\nstream\n",
+                rgb.len()
+            );
+            let mut obj = Vec::with_capacity(header.len() + rgb.len() + 12);
+            obj.extend_from_slice(header.as_bytes());
+            obj.extend_from_slice(&rgb);
+            obj.extend_from_slice(b"\nendstream");
+            objects.push(obj);
         }
 
         let mut pdf = Vec::new();

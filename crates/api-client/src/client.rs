@@ -624,6 +624,7 @@ impl ApiClient {
         &self,
         project_id: Uuid,
         amount: Decimal,
+        source_wallet_id: Option<Uuid>,
     ) -> Result<Project, ApiClientError> {
         let url = format!(
             "{}{}/{}/allocate",
@@ -635,7 +636,10 @@ impl ApiClient {
             .http
             .post(&url)
             .headers(self.build_headers(None).await)
-            .json(&AllocateProjectRequest { amount })
+            .json(&AllocateProjectRequest {
+                amount,
+                source_wallet_id,
+            })
             .send()
             .await?;
         Self::handle_response(resp).await

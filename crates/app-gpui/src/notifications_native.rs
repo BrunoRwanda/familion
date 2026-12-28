@@ -885,6 +885,7 @@ mod tests {
             recipient_wallet_name: None,
             category: "Housing".to_string(),
             linked_loan_id: None,
+            linked_project_id: None,
             is_active: true,
             created_at: now,
             updated_at: now,

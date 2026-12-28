@@ -10,7 +10,7 @@ use super::detail_metrics::{
 };
 use crate::RootView;
 use crate::common::{Badge, BadgeVariant, PresetRadius};
-use crate::components::dashboard::{CategorySpendingCard, render_tx_item};
+use crate::components::dashboard::render_tx_item;
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::components::money::SegmentedTabBar;
 use crate::components::wallet_card::WalletCard;
@@ -23,6 +23,7 @@ pub(super) fn render_wallets_section(
     tier: DashboardLayoutTier,
     loc: Locale,
     theme: &SemanticTheme,
+    cx: &Context<RootView>,
 ) -> impl IntoElement {
     let pad = if tier.is_mobile() { 16.0 } else { 20.0 };
     let cols = if tier.is_mobile() { 1 } else { 2 };
@@ -81,7 +82,7 @@ pub(super) fn render_wallets_section(
                 .children(
                     snap.held_wallets
                         .iter()
-                        .map(|w| render_wallet_row(w, theme)),
+                        .map(|w| render_wallet_row(w, theme, cx)),
                 ),
         );
     }
@@ -89,7 +90,12 @@ pub(super) fn render_wallets_section(
     card
 }
 
-fn render_wallet_row(wallet: &MemberWalletItem, theme: &SemanticTheme) -> impl IntoElement {
+fn render_wallet_row(
+    wallet: &MemberWalletItem,
+    theme: &SemanticTheme,
+    cx: &Context<RootView>,
+) -> impl IntoElement {
+    let wallet_id = wallet.id;
     let mut card = div()
         .id(format!("member-wallet-{}", wallet.id))
         .min_w_0()
@@ -98,6 +104,13 @@ fn render_wallet_row(wallet: &MemberWalletItem, theme: &SemanticTheme) -> impl I
         .bg(theme.bg_canvas)
         .border_1()
         .border_color(theme.border_subtle.opacity(0.85))
+        .cursor_pointer()
+        .hover(|s| s.border_color(theme.accent_primary))
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.select_screen(crate::state::Screen::Dashboard, cx);
+            this.state.selected_wallet_id = Some(wallet_id);
+            cx.notify();
+        }))
         .flex()
         .flex_col()
         .gap(px(8.0));
@@ -173,34 +186,12 @@ fn render_wallet_row(wallet: &MemberWalletItem, theme: &SemanticTheme) -> impl I
 pub(super) fn render_analytics_and_plans_grid(
     snap: &MemberDetailSnapshot,
     tier: DashboardLayoutTier,
-    gap: f32,
+    _gap: f32,
     loc: Locale,
     theme: &SemanticTheme,
+    cx: &Context<RootView>,
 ) -> impl IntoElement {
-    let mobile = tier.is_mobile();
-    let cols = if mobile { 1 } else { 2 };
-
-    let categories_card = CategorySpendingCard::render_custom(
-        "member-detail-expense-donut",
-        &t(loc, "members.top_expenses_title"),
-        &t(loc, "dashboard.spent_caps"),
-        &snap.total_spent_compact,
-        &t(loc, "dashboard.rwf_pct_header"),
-        &t(loc, "members.no_expense_categories"),
-        &snap.expense_categories,
-        mobile,
-        theme,
-    );
-
-    let plans_card = render_plans_and_recurring_card(snap, mobile, loc, theme);
-
-    div()
-        .w_full()
-        .grid()
-        .grid_cols(cols)
-        .gap(px(gap))
-        .child(categories_card)
-        .child(plans_card)
+    render_plans_and_recurring_card(snap, tier.is_mobile(), loc, theme, cx)
 }
 
 fn render_plans_and_recurring_card(
@@ -208,6 +199,7 @@ fn render_plans_and_recurring_card(
     mobile: bool,
     loc: Locale,
     theme: &SemanticTheme,
+    cx: &Context<RootView>,
 ) -> impl IntoElement {
     let pad = if mobile { 16.0 } else { 20.0 };
 
@@ -260,7 +252,7 @@ fn render_plans_and_recurring_card(
             snap.projects
                 .iter()
                 .take(5)
-                .map(|item| render_project_row(item, theme)),
+                .map(|item| render_project_row(item, theme, cx)),
         );
     }
 
@@ -317,7 +309,11 @@ fn render_plans_and_recurring_card(
     root
 }
 
-fn render_project_row(item: &MemberProjectItem, theme: &SemanticTheme) -> impl IntoElement {
+fn render_project_row(
+    item: &MemberProjectItem,
+    theme: &SemanticTheme,
+    cx: &Context<RootView>,
+) -> impl IntoElement {
     let mut subtitle = item.kind_label.clone();
     if let Some(ref d) = item.target_date_label {
         subtitle.push_str(" · ");
@@ -329,6 +325,9 @@ fn render_project_row(item: &MemberProjectItem, theme: &SemanticTheme) -> impl I
     }
 
     let pct_ratio = (item.pct.clamp(0, 100) as f32) / 100.0;
+    let project_id = item.id;
+    let kind = item.kind;
+    let is_savings = item.is_savings;
 
     div()
         .id(format!("member-project-{}", item.id))
@@ -339,6 +338,19 @@ fn render_project_row(item: &MemberProjectItem, theme: &SemanticTheme) -> impl I
         .bg(theme.bg_canvas)
         .border_1()
         .border_color(theme.border_subtle.opacity(0.75))
+        .cursor_pointer()
+        .hover(|s| s.border_color(theme.accent_primary))
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.select_screen(crate::state::Screen::Projects, cx);
+            if is_savings {
+                this.state.selected_project_id = Some(project_id);
+            } else if kind == umuryango_core_domain::models::ProjectItemKind::Task {
+                this.set_projects_filter(crate::state::ProjectsFilter::Tasks, cx);
+            } else if kind == umuryango_core_domain::models::ProjectItemKind::Event {
+                this.set_projects_filter(crate::state::ProjectsFilter::Events, cx);
+            }
+            cx.notify();
+        }))
         .flex()
         .flex_col()
         .gap(px(5.0))

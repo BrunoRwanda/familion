@@ -536,7 +536,7 @@ fn render_notifications_btn(
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
-    let unread = state.unread_notifications_count;
+    let unread = state.total_unread_notifications_count();
     let is_active = state.current_screen == Screen::Notifications;
     let tip = t(state.locale, "nav.notifications");
     let tooltip_theme = theme.clone();

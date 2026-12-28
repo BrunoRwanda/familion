@@ -23,13 +23,11 @@ pub(super) fn render(
             Locale::En,
             "settings-lang-en",
             t(loc, "auth.locale_english"),
-            "English (Rwanda & Diaspora)",
         ),
         (
             Locale::Rw,
             "settings-lang-rw",
             t(loc, "auth.locale_kinyarwanda"),
-            "Ikinyarwanda (Ururimi kavukire)",
         ),
     ];
 
@@ -54,7 +52,7 @@ pub(super) fn render(
                     .flex()
                     .flex_col()
                     .gap(px(8.0))
-                    .children(options.into_iter().map(|(target, row_id, label, sub)| {
+                    .children(options.into_iter().map(|(target, row_id, label)| {
                         let selected = loc == target;
                         let border = if selected {
                             theme.accent_primary
@@ -91,22 +89,10 @@ pub(super) fn render(
                                     .child(locale_flag(target, 24.0))
                                     .child(
                                         div()
-                                            .flex()
-                                            .flex_col()
-                                            .gap(px(2.0))
-                                            .child(
-                                                div()
-                                                    .text_sm()
-                                                    .font_weight(FontWeight::SEMIBOLD)
-                                                    .text_color(theme.text_primary)
-                                                    .child(label),
-                                            )
-                                            .child(
-                                                div()
-                                                    .text_xs()
-                                                    .text_color(theme.text_muted)
-                                                    .child(sub),
-                                            ),
+                                            .text_sm()
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(theme.text_primary)
+                                            .child(label),
                                     ),
                             )
                             .children(selected.then(|| {

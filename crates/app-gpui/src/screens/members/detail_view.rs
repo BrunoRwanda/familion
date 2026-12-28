@@ -1,7 +1,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    ColorSpace, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px,
 };
 use umuryango_core_domain::models::FamilyRole;
 use umuryango_i18n::{Locale, t};
@@ -15,6 +15,7 @@ use crate::common::{
     Avatar, AvatarSize, Button, ButtonSize, ButtonVariant, Empty, EmptyContent, EmptyDescription,
     EmptyHeader, EmptyMedia, ScrollArea, ScrollbarMode,
 };
+use crate::components::dashboard::surface::{DashboardSurface, render_rwf_inline};
 use crate::components::icon::AppIcon;
 use crate::hooks::use_mobile::is_mobile;
 use crate::screens::dashboard::formatters::DashboardLayoutTier;
@@ -82,9 +83,9 @@ impl MemberDetailView {
 
         content = content
             .child(render_profile_hero(&snap, tier, loc, theme, cx))
-            .child(render_wallets_section(&snap, tier, loc, theme))
+            .child(render_wallets_section(&snap, tier, loc, theme, cx))
             .child(render_analytics_and_plans_grid(
-                &snap, tier, gap, loc, theme,
+                &snap, tier, gap, loc, theme, cx,
             ))
             .child(render_transactions_section(
                 &snap,
@@ -99,27 +100,49 @@ impl MemberDetailView {
         let pad_left = px(pad) + state.safe_area.left_px();
         let pad_right = px(pad) + state.safe_area.right_px();
 
-        ScrollArea::new(id)
-            .vertical()
-            .scrollbar_mode(ScrollbarMode::Always)
-            .theme(theme)
+        let top_glow = linear_gradient(
+            180.0,
+            linear_color_stop(
+                theme
+                    .primary
+                    .opacity(if theme.mode.is_dark() { 0.24 } else { 0.10 }),
+                0.0,
+            ),
+            linear_color_stop(theme.bg_canvas.opacity(0.0), 0.36),
+        )
+        .color_space(ColorSpace::Oklab);
+
+        div()
+            .id(id)
+            .relative()
             .flex_1()
             .w_full()
             .h_full()
             .min_w_0()
             .min_h_0()
-            .rounded_none()
             .bg(theme.bg_canvas)
             .font_family(theme.font_family)
-            .viewport_style(move |s| {
-                *s = std::mem::take(s)
+            .child(div().absolute().inset_0().bg(top_glow))
+            .child(
+                ScrollArea::new("member-detail-scroll")
+                    .vertical()
+                    .scrollbar_mode(ScrollbarMode::Always)
+                    .theme(theme)
+                    .w_full()
+                    .h_full()
+                    .min_w_0()
+                    .min_h_0()
                     .rounded_none()
-                    .pt(px(pad))
-                    .pb(pad_bottom)
-                    .pl(pad_left)
-                    .pr(pad_right);
-            })
-            .child(content)
+                    .viewport_style(move |s| {
+                        *s = std::mem::take(s)
+                            .rounded_none()
+                            .pt(px(pad))
+                            .pb(pad_bottom)
+                            .pl(pad_left)
+                            .pr(pad_right);
+                    })
+                    .child(content),
+            )
             .into_any_element()
     }
 }
@@ -241,168 +264,122 @@ fn render_profile_hero(
             .child(rel.clone())
     });
 
-    let mut meta_parts = vec![snap.phone.clone(), snap.joined_label.clone()];
+    let mut meta_parts = vec![snap.phone.clone(), snap.wallets_count_label.clone()];
     if let Some(ref bday) = snap.birthday_label {
         meta_parts.push(bday.clone());
     }
 
-    let kpi_cols = match tier {
-        DashboardLayoutTier::NarrowMobile => 1,
-        DashboardLayoutTier::Compact | DashboardLayoutTier::Medium => 2,
-        DashboardLayoutTier::Wide => 4,
-    };
+    let surface = DashboardSurface::from_theme(theme);
+    let inc_num = snap
+        .income_total_text
+        .trim_end_matches(" RWF")
+        .trim()
+        .to_string();
+    let exp_num = snap
+        .expense_total_text
+        .trim_end_matches(" RWF")
+        .trim()
+        .to_string();
+    let _ = pad;
 
     div()
         .w_full()
-        .p(px(pad))
-        .rounded(theme.radius_xl())
-        .bg(theme.bg_surface)
-        .border_1()
-        .border_color(theme.border_subtle)
         .flex()
         .flex_col()
-        .gap(px(16.0))
+        .gap(px(14.0))
         .child(
             div()
                 .w_full()
+                .py(px(6.0))
                 .flex()
-                .flex_row()
-                .flex_wrap()
-                .items_start()
-                .justify_between()
-                .gap(px(12.0))
+                .flex_col()
+                .items_center()
+                .gap(px(10.0))
+                .child(Avatar::from_profile(
+                    &snap.name,
+                    snap.avatar_url.as_deref(),
+                    AvatarSize::Xl,
+                    theme,
+                ))
                 .child(
                     div()
-                        .flex_1()
-                        .min_w(px(200.0))
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .gap(px(12.0))
-                        .child(Avatar::from_profile(
-                            &snap.name,
-                            snap.avatar_url.as_deref(),
-                            AvatarSize::Lg,
-                            theme,
-                        ))
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .flex()
-                                .flex_col()
-                                .gap(px(3.0))
-                                .child(
-                                    div()
-                                        .w_full()
-                                        .min_w_0()
-                                        .flex()
-                                        .flex_row()
-                                        .flex_wrap()
-                                        .items_center()
-                                        .gap(px(6.0))
-                                        .child(
-                                            div()
-                                                .truncate()
-                                                .text_lg()
-                                                .font_weight(FontWeight::BOLD)
-                                                .text_color(theme.text_primary)
-                                                .child(snap.name.clone()),
-                                        )
-                                        .when(snap.is_you, |d| {
-                                            d.child(
-                                                div()
-                                                    .text_xs()
-                                                    .font_weight(FontWeight::MEDIUM)
-                                                    .text_color(theme.text_muted)
-                                                    .child(t(loc, "common.you_badge")),
-                                            )
-                                        }),
-                                )
-                                .child(
-                                    div()
-                                        .w_full()
-                                        .text_xs()
-                                        .text_color(theme.text_muted)
-                                        .child(meta_parts.join(" · ")),
-                                ),
-                        ),
+                        .text_xl()
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(theme.text_primary)
+                        .child(snap.name.clone()),
                 )
                 .child(
                     div()
                         .flex()
-                        .flex_col()
-                        .items_end()
-                        .gap(px(4.0))
-                        .child(
-                            div()
-                                .flex()
-                                .flex_row()
-                                .flex_wrap()
-                                .items_center()
-                                .gap(px(6.0))
-                                .children(rel_badge)
-                                .child(role_pill),
-                        )
-                        .when(snap.can_cycle_role, |d| {
-                            d.child(
-                                div()
-                                    .text_size(px(10.0))
-                                    .text_color(theme.text_muted)
-                                    .child(t(loc, "members.cycle_role_hint")),
-                            )
-                        }),
+                        .flex_row()
+                        .flex_wrap()
+                        .items_center()
+                        .justify_center()
+                        .gap(px(6.0))
+                        .children(rel_badge)
+                        .child(role_pill),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(theme.text_muted)
+                        .child(meta_parts.join(" · ")),
                 ),
         )
         .child(
             div()
                 .w_full()
-                .text_xs()
-                .text_color(theme.text_secondary)
-                .child(snap.role_desc.clone()),
-        )
-        .child(
-            div()
-                .w_full()
                 .grid()
-                .grid_cols(kpi_cols)
+                .grid_cols(2)
                 .gap(px(10.0))
-                .child(render_kpi_box(
-                    t(loc, "members.custody_balance_label"),
-                    snap.total_custody_balance_text.clone(),
-                    snap.wallets_count_label.clone(),
-                    theme.text_primary,
-                    theme,
-                ))
-                .child(render_kpi_box(
-                    t(loc, "members.income_label"),
-                    snap.income_total_text.clone(),
-                    snap.income_count_label.clone(),
-                    theme.income_color,
-                    theme,
-                ))
-                .child(render_kpi_box(
-                    t(loc, "members.expenses_label"),
-                    snap.expense_total_text.clone(),
-                    snap.expense_count_label.clone(),
-                    theme.expense_color,
-                    theme,
-                ))
-                .child(render_kpi_box(
-                    t(loc, "members.net_flow_label"),
-                    snap.net_flow_text.clone(),
-                    format!(
-                        "{}: {}",
-                        t(loc, "members.handovers_label"),
-                        snap.handovers_breakdown_label
-                    ),
-                    if snap.net_flow_positive {
-                        theme.income_color
-                    } else {
-                        theme.expense_color
-                    },
-                    theme,
-                )),
+                .child(
+                    div()
+                        .p(px(14.0))
+                        .rounded(theme.radius_lg())
+                        .bg(surface.card_bg)
+                        .border_1()
+                        .border_color(surface.card_border)
+                        .flex()
+                        .flex_col()
+                        .gap(px(6.0))
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(theme.text_muted)
+                                .child(t(loc, "members.income_label")),
+                        )
+                        .child(render_rwf_inline(
+                            &inc_num,
+                            if tier.is_mobile() { 18.0 } else { 20.0 },
+                            FontWeight::BOLD,
+                            surface.emerald,
+                            theme.text_muted,
+                        )),
+                )
+                .child(
+                    div()
+                        .p(px(14.0))
+                        .rounded(theme.radius_lg())
+                        .bg(surface.card_bg)
+                        .border_1()
+                        .border_color(surface.card_border)
+                        .flex()
+                        .flex_col()
+                        .gap(px(6.0))
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(theme.text_muted)
+                                .child(t(loc, "members.expenses_label")),
+                        )
+                        .child(render_rwf_inline(
+                            &exp_num,
+                            if tier.is_mobile() { 18.0 } else { 20.0 },
+                            FontWeight::BOLD,
+                            surface.coral,
+                            theme.text_muted,
+                        )),
+                ),
         )
 }
 

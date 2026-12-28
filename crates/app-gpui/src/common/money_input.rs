@@ -295,6 +295,7 @@ impl RenderOnce for MoneyInput {
                 div()
                     .h_full()
                     .px(px(12.0))
+                    .rounded_l(radius)
                     .flex()
                     .items_center()
                     .justify_center()

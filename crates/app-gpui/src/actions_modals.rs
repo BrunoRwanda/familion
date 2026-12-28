@@ -67,6 +67,10 @@ impl RootView {
             cx.notify();
             return;
         }
+        if let ActiveModal::EditProject { project_id } = modal {
+            self.open_edit_project_modal(project_id, window, cx);
+            return;
+        }
         if let ActiveModal::EditRecurring { rule_id } = modal {
             self.open_edit_recurring_modal(rule_id, window, cx);
             return;
@@ -313,6 +317,14 @@ impl RootView {
         match modal {
             ActiveModal::AddProject => {
                 self.submit_create_project_modal(cx);
+                return;
+            }
+            ActiveModal::EditProject { project_id } => {
+                self.submit_edit_project_modal(project_id, cx);
+                return;
+            }
+            ActiveModal::ConfirmDeleteProject { project_id, .. } => {
+                self.delete_project_entry(project_id, cx);
                 return;
             }
             ActiveModal::AllocateProject { project_id, .. } => {
@@ -730,6 +742,8 @@ impl RootView {
                 );
             }
             ActiveModal::AddProject
+            | ActiveModal::EditProject { .. }
+            | ActiveModal::ConfirmDeleteProject { .. }
             | ActiveModal::AllocateProject { .. }
             | ActiveModal::EditWallet { .. }
             | ActiveModal::AddRecurring

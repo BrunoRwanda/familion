@@ -75,6 +75,7 @@ pub fn format_recipient_summary(person: Option<&str>, wallet: Option<&str>) -> O
 
 pub fn format_frequency_label(locale: Locale, freq: RecurringFrequency) -> String {
     let key = match freq {
+        RecurringFrequency::Daily => "money_page.freq_daily",
         RecurringFrequency::Weekly => "money_page.freq_weekly",
         RecurringFrequency::Monthly => "money_page.freq_monthly",
         RecurringFrequency::Quarterly => "money_page.freq_quarterly",
@@ -338,6 +339,7 @@ mod tests {
             recipient_wallet_id: None,
             recipient_wallet_name: Some("MTN MoMo 0788000111".to_string()),
             linked_loan_id: None,
+            linked_project_id: None,
             is_active: true,
             created_at: now,
             updated_at: now,

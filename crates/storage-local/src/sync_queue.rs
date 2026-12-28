@@ -101,6 +101,8 @@ pub enum SyncMutation {
     AllocateProject {
         project_id: Uuid,
         amount: Decimal,
+        #[serde(default)]
+        source_wallet_id: Option<Uuid>,
     },
     CreateLoan {
         local_loan_id: Uuid,

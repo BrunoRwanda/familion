@@ -214,7 +214,7 @@ impl LocalDatabase {
                 tx_type TEXT NOT NULL, -- 'income' or 'expense'
                 title TEXT NOT NULL,
                 amount TEXT NOT NULL,
-                frequency TEXT NOT NULL, -- 'weekly', 'monthly', 'quarterly', 'yearly'
+                frequency TEXT NOT NULL, -- 'daily', 'weekly', 'monthly', 'quarterly', 'yearly'
                 next_due_date TEXT NOT NULL,
                 wallet_id TEXT,
                 category TEXT NOT NULL,
@@ -223,6 +223,7 @@ impl LocalDatabase {
                 recipient_wallet_id TEXT,
                 recipient_wallet_name TEXT,
                 linked_loan_id TEXT,
+                linked_project_id TEXT,
                 is_active INTEGER NOT NULL DEFAULT 1,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
@@ -447,6 +448,7 @@ impl LocalDatabase {
             "recipient_wallet_id",
             "recipient_wallet_name",
             "linked_loan_id",
+            "linked_project_id",
         ] {
             let check_sql = format!("SELECT {col} FROM recurring_rules LIMIT 1");
             if self.conn.prepare(&check_sql).is_err() {

@@ -160,6 +160,7 @@ fn cashflow_loans_and_recurring_filters_and_search_work() {
         frequency: RecurringFrequency::Monthly,
         next_due_date: now.date_naive(),
         linked_loan_id: None,
+        linked_project_id: None,
         is_active: true,
         created_at: now,
         updated_at: now,

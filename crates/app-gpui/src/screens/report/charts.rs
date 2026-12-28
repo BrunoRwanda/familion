@@ -92,6 +92,7 @@ pub fn render_cashflow_bars_card(
                     div()
                         .w_full()
                         .p(px(12.0))
+                        .rounded(theme.radius_md())
                         .bg(theme.bg_canvas)
                         .border_1()
                         .border_color(theme.border_subtle.opacity(0.65))

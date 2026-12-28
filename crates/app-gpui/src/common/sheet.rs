@@ -232,10 +232,16 @@ impl RenderOnce for SheetContent {
                     .border_color(tokens.border)
             })
             .cx_when(matches!(self.side, SheetSide::Top), |d| {
-                d.w_full().border_b_1().border_color(tokens.border)
+                d.w_full()
+                    .max_h(gpui_kit::relative(0.88))
+                    .border_b_1()
+                    .border_color(tokens.border)
             })
             .cx_when(matches!(self.side, SheetSide::Bottom), |d| {
-                d.w_full().border_t_1().border_color(tokens.border)
+                d.w_full()
+                    .max_h(gpui_kit::relative(0.88))
+                    .border_t_1()
+                    .border_color(tokens.border)
             })
             .on_mouse_down(MouseButton::Left, |_, _, cx| {
                 cx.stop_propagation();

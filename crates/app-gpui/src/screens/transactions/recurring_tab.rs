@@ -43,6 +43,9 @@ pub fn render_recurring_subtab(
             continue;
         }
         let scaled = match (horizon, rule.frequency) {
+            (RecurringSummaryHorizon::Week, RecurringFrequency::Daily) => {
+                rule.amount * Decimal::from(7)
+            }
             (RecurringSummaryHorizon::Week, RecurringFrequency::Weekly) => rule.amount,
             (RecurringSummaryHorizon::Week, RecurringFrequency::Monthly) => {
                 rule.amount / Decimal::from(4)
@@ -52,6 +55,9 @@ pub fn render_recurring_subtab(
             }
             (RecurringSummaryHorizon::Week, RecurringFrequency::Yearly) => {
                 rule.amount / Decimal::from(52)
+            }
+            (RecurringSummaryHorizon::Month, RecurringFrequency::Daily) => {
+                rule.amount * Decimal::from(30)
             }
             (RecurringSummaryHorizon::Month, RecurringFrequency::Weekly) => {
                 rule.amount * Decimal::from(4)
@@ -63,6 +69,9 @@ pub fn render_recurring_subtab(
             (RecurringSummaryHorizon::Month, RecurringFrequency::Yearly) => {
                 rule.amount / Decimal::from(12)
             }
+            (RecurringSummaryHorizon::Quarter, RecurringFrequency::Daily) => {
+                rule.amount * Decimal::from(90)
+            }
             (RecurringSummaryHorizon::Quarter, RecurringFrequency::Weekly) => {
                 rule.amount * Decimal::from(12)
             }
@@ -72,6 +81,9 @@ pub fn render_recurring_subtab(
             (RecurringSummaryHorizon::Quarter, RecurringFrequency::Quarterly) => rule.amount,
             (RecurringSummaryHorizon::Quarter, RecurringFrequency::Yearly) => {
                 rule.amount / Decimal::from(4)
+            }
+            (RecurringSummaryHorizon::Year, RecurringFrequency::Daily) => {
+                rule.amount * Decimal::from(365)
             }
             (RecurringSummaryHorizon::Year, RecurringFrequency::Weekly) => {
                 rule.amount * Decimal::from(52)

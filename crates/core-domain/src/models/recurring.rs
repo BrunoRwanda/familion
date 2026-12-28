@@ -10,6 +10,7 @@ use crate::scope::LedgerScope;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum RecurringFrequency {
+    Daily,
     Weekly,
     #[default]
     Monthly,
@@ -18,10 +19,17 @@ pub enum RecurringFrequency {
 }
 
 impl RecurringFrequency {
-    pub const ALL: [Self; 4] = [Self::Weekly, Self::Monthly, Self::Quarterly, Self::Yearly];
+    pub const ALL: [Self; 5] = [
+        Self::Daily,
+        Self::Weekly,
+        Self::Monthly,
+        Self::Quarterly,
+        Self::Yearly,
+    ];
 
     pub const fn as_str(&self) -> &'static str {
         match self {
+            Self::Daily => "daily",
             Self::Weekly => "weekly",
             Self::Monthly => "monthly",
             Self::Quarterly => "quarterly",
@@ -31,6 +39,7 @@ impl RecurringFrequency {
 
     pub fn from_str_lossy(raw: &str) -> Self {
         match raw.trim().to_ascii_lowercase().as_str() {
+            "daily" => Self::Daily,
             "weekly" => Self::Weekly,
             "quarterly" => Self::Quarterly,
             "yearly" => Self::Yearly,
@@ -40,6 +49,7 @@ impl RecurringFrequency {
 
     pub fn advance_date(self, date: NaiveDate) -> NaiveDate {
         match self {
+            Self::Daily => date + chrono::Duration::days(1),
             Self::Weekly => date + chrono::Duration::days(7),
             Self::Monthly => date.checked_add_months(Months::new(1)).unwrap_or(date),
             Self::Quarterly => date.checked_add_months(Months::new(3)).unwrap_or(date),
@@ -98,6 +108,8 @@ pub struct RecurringRule {
     pub recipient_wallet_name: Option<String>,
     #[serde(default)]
     pub linked_loan_id: Option<Uuid>,
+    #[serde(default)]
+    pub linked_project_id: Option<Uuid>,
     pub is_active: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,

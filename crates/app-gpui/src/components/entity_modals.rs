@@ -8,6 +8,7 @@ use gpui_kit::{
 use rust_decimal::prelude::ToPrimitive;
 use umuryango_core_domain::models::LoanDirection;
 use umuryango_i18n::{Locale, Translator, terms};
+use uuid::Uuid;
 
 use super::entity_modal_details::{
     render_loan_payment_detail, render_project_detail, render_transaction_detail,
@@ -17,8 +18,9 @@ use crate::RootView;
 use crate::common::{
     Alert, AlertDescription, Button, ButtonSize, ButtonVariant, DialogContent, DialogFooter,
     DialogHeader, DialogOverlay, DialogPortal, DialogTitle, Field, FloatingInput, InputState,
-    Label, MoneyInput, PhoneInput, RadioGroupContainer, RadioGroupItem, SheetContent, SheetOverlay,
-    SheetPortal, SheetSide, Textarea, TextareaState,
+    Label, MoneyInput, NativeSelect, NativeSelectOption, PhoneInput, RadioGroupContainer,
+    RadioGroupItem, ScrollArea, ScrollbarMode, SheetContent, SheetOverlay, SheetPortal, SheetSide,
+    Textarea, TextareaState,
 };
 use crate::components::entity_modal_inputs::EntityModalInputs;
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
@@ -52,8 +54,24 @@ impl EntityModalDialog {
                 umuryango_i18n::t(locale, "wallets.edit_wallet"),
                 AppIcon::PersonalWallet,
             ),
-            ActiveModal::AddProject => (
-                umuryango_i18n::t(locale, "projects.new_project"),
+            ActiveModal::AddProject => {
+                let key = match state.entity_form.project_kind {
+                    umuryango_core_domain::models::ProjectItemKind::Task => "projects.new_task_btn",
+                    umuryango_core_domain::models::ProjectItemKind::Event => {
+                        "projects.new_event_btn"
+                    }
+                    umuryango_core_domain::models::ProjectItemKind::Savings => {
+                        "projects.new_project"
+                    }
+                };
+                (umuryango_i18n::t(locale, key), AppIcon::Projects)
+            }
+            ActiveModal::EditProject { .. } => (
+                umuryango_i18n::t(locale, "projects.edit_project"),
+                AppIcon::Projects,
+            ),
+            ActiveModal::ConfirmDeleteProject { .. } => (
+                umuryango_i18n::t(locale, "projects.confirm_delete_title"),
                 AppIcon::Projects,
             ),
             ActiveModal::AllocateProject { title, .. } => (
@@ -168,6 +186,8 @@ impl EntityModalDialog {
             umuryango_i18n::t(locale, "common.loading")
         } else if matches!(modal, ActiveModal::PayRecurring { .. }) {
             umuryango_i18n::t(locale, "money_page.recurring_record_payment_btn")
+        } else if matches!(modal, ActiveModal::ConfirmDeleteProject { .. }) {
+            umuryango_i18n::t(locale, "money_page.action_remove")
         } else {
             umuryango_i18n::t(locale, "common.save")
         };
@@ -183,50 +203,48 @@ impl EntityModalDialog {
                 .child(DialogTitle::new(title).text_base().theme(theme)),
         );
 
-        let modal_scroll_body = div()
-            .id("entity-modal-body-scroll")
+        let modal_scroll_body = ScrollArea::new("entity-modal-body-scroll")
+            .vertical()
+            .scrollbar_mode(ScrollbarMode::Always)
+            .theme(theme)
             .w_full()
             .flex_1()
             .min_h(px(0.0))
-            .overflow_y_scroll()
+            .viewport_style(|s| {
+                *s = std::mem::take(s).pr(px(6.0));
+            })
             .child(Self::render_body(modal, state, inputs, locale, theme, cx));
 
         let modal_footer = if is_view_only {
             if let (Some(tx_id), true) = (view_tx_id, can_modify_tx) {
-                DialogFooter::new()
-                    .mt(px(4.0))
-                    .theme(theme)
-                    .child(
-                        Button::new("entity-modal-delete-tx-btn")
-                            .destructive()
-                            .label(umuryango_i18n::t(locale, "money_page.action_remove"))
-                            .flex_1()
-                            .theme(theme)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.close_modal(cx);
-                                this.delete_money_entry(tx_id, cx);
-                            })),
-                    )
-                    .child(
-                        Button::new("entity-modal-edit-tx-btn")
-                            .label(umuryango_i18n::t(locale, "money_page.action_update"))
-                            .flex_1()
-                            .theme(theme)
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.close_modal(cx);
-                                this.open_edit_money_entry(tx_id, window, cx);
-                            })),
-                    )
-                    .child(
-                        Button::new("entity-modal-close-btn")
-                            .outline()
-                            .label(umuryango_i18n::t(locale, "common.close"))
-                            .flex_1()
-                            .theme(theme)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.close_modal(cx);
-                            })),
-                    )
+                DialogFooter::new().mt(px(4.0)).theme(theme).child(
+                    div()
+                        .w_full()
+                        .grid()
+                        .grid_cols(2)
+                        .gap(px(10.0))
+                        .child(
+                            Button::new("entity-modal-delete-tx-btn")
+                                .destructive()
+                                .label(umuryango_i18n::t(locale, "money_page.action_remove"))
+                                .w_full()
+                                .theme(theme)
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.close_modal(cx);
+                                    this.delete_money_entry(tx_id, cx);
+                                })),
+                        )
+                        .child(
+                            Button::new("entity-modal-edit-tx-btn")
+                                .label(umuryango_i18n::t(locale, "money_page.action_update"))
+                                .w_full()
+                                .theme(theme)
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.close_modal(cx);
+                                    this.open_edit_money_entry(tx_id, window, cx);
+                                })),
+                        ),
+                )
             } else if let Some((pid, pname, rem, wname)) = view_project_alloc {
                 DialogFooter::new()
                     .mt(px(4.0))
@@ -327,6 +345,13 @@ impl EntityModalDialog {
                 )
                 .child(
                     Button::new("entity-modal-submit-btn")
+                        .variant(
+                            if matches!(modal, ActiveModal::ConfirmDeleteProject { .. }) {
+                                ButtonVariant::Destructive
+                            } else {
+                                ButtonVariant::Default
+                            },
+                        )
                         .icon_start(AppIcon::Check)
                         .loading(state.is_busy)
                         .label(submit_label)
@@ -360,6 +385,7 @@ impl EntityModalDialog {
                                 .px(px(20.0))
                                 .pt(px(16.0))
                                 .pb(px(16.0) + state.safe_area.total_bottom_px())
+                                .max_h(gpui_kit::relative(0.88))
                                 .rounded_t(px(24.0))
                                 .rounded_b(px(0.0))
                                 .gap(px(14.0))
@@ -458,9 +484,22 @@ impl EntityModalDialog {
                             ),
                     );
             }
-            ActiveModal::AddProject => {
+            ActiveModal::AddProject | ActiveModal::EditProject { .. } => {
                 container =
                     container.child(ProjectForm::render_fields(state, inputs, locale, theme, cx));
+            }
+            ActiveModal::ConfirmDeleteProject { title, .. } => {
+                let msg = umuryango_i18n::t_args(
+                    locale,
+                    "projects.confirm_delete_body",
+                    &[("name", title)],
+                );
+                container = container.child(
+                    Alert::new()
+                        .icon(AppIcon::Info)
+                        .theme(theme)
+                        .child(AlertDescription::new(msg).theme(theme)),
+                );
             }
             ActiveModal::AllocateProject {
                 remaining,
@@ -469,6 +508,38 @@ impl EntityModalDialog {
             } => {
                 let remaining_grouped =
                     format_grouped_i128(remaining.round().to_i128().unwrap_or(0));
+                let wallets = state.active_wallets();
+                let mut wallet_opts = vec![NativeSelectOption::new(
+                    "__none__",
+                    umuryango_i18n::t(locale, "projects.allocate_wallet_none"),
+                )];
+                wallet_opts.extend(wallets.iter().map(|w| {
+                    let bal = format_grouped_i128(w.balance.round().to_i128().unwrap_or(0));
+                    NativeSelectOption::new(w.id.to_string(), format!("{} ({bal} RWF)", w.name))
+                }));
+                let selected_wallet_val = state
+                    .entity_form
+                    .project_wallet_id
+                    .map(|id| id.to_string())
+                    .unwrap_or_else(|| "__none__".to_string());
+                let view_for_wallet = cx.entity().clone();
+                let wallet_select = NativeSelect::new("modal-project-allocate-wallet")
+                    .boxed(true)
+                    .value(selected_wallet_val)
+                    .options(wallet_opts)
+                    .theme(theme)
+                    .on_change(move |val, _window, cx| {
+                        let parsed = if val.as_ref() == "__none__" {
+                            None
+                        } else {
+                            Uuid::parse_str(val.as_ref()).ok()
+                        };
+                        view_for_wallet.update(cx, |this, cx| {
+                            this.state.entity_form.project_wallet_id = parsed;
+                            cx.notify();
+                        });
+                    });
+
                 container = container
                     .child(
                         Alert::new().icon(AppIcon::Projects).theme(theme).child(
@@ -485,6 +556,20 @@ impl EntityModalDialog {
                                 .replace("{wallet}", w),
                         )
                     }))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(6.0))
+                            .child(
+                                Label::new(umuryango_i18n::t(
+                                    locale,
+                                    "projects.allocate_from_wallet",
+                                ))
+                                .theme(theme),
+                            )
+                            .child(wallet_select),
+                    )
                     .child(Self::render_money_input(
                         "modal-project-allocate-amount",
                         umuryango_i18n::t(locale, "projects.allocate_amount_label"),

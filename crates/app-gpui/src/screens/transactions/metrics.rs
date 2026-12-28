@@ -833,6 +833,7 @@ fn build_recurring_items(
         .into_iter()
         .filter_map(|rule| {
             let freq_key = match rule.frequency {
+                RecurringFrequency::Daily => "money_page.freq_daily",
                 RecurringFrequency::Weekly => "money_page.freq_weekly",
                 RecurringFrequency::Monthly => "money_page.freq_monthly",
                 RecurringFrequency::Quarterly => "money_page.freq_quarterly",

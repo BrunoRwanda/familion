@@ -29,16 +29,6 @@ pub fn render_month_tab(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let loc = snap.locale;
-    let eq = t_args(
-        loc,
-        "report.reconciliation_equation",
-        &[
-            ("opening", &format_rwf(snap.metrics.opening_balance)),
-            ("income", &format_rwf(snap.metrics.external_income)),
-            ("expense", &format_rwf(snap.metrics.expenses)),
-            ("closing", &format_rwf(snap.metrics.closing_balance)),
-        ],
-    );
     let slices = match kind {
         CategoryKind::Expense => &snap.month.expense_categories,
         CategoryKind::Income => &snap.month.income_categories,
@@ -49,53 +39,6 @@ pub fn render_month_tab(
         .flex()
         .flex_col()
         .gap(px(16.0))
-        .child(
-            Card::new()
-                .size(CardSize::Sm)
-                .w_full()
-                .border_1()
-                .border_color(theme.border_subtle)
-                .theme(theme)
-                .child(
-                    CardHeader::new()
-                        .size(CardSize::Sm)
-                        .action(
-                            CardAction::new().child(
-                                Badge::new(format!(
-                                    "{}: {}",
-                                    t(loc, "report.savings_rate"),
-                                    t_args(
-                                        loc,
-                                        "report.savings_rate_value",
-                                        &[(
-                                            "pct",
-                                            &format!("{:.1}", snap.metrics.savings_rate_pct)
-                                        )]
-                                    )
-                                ))
-                                .variant(BadgeVariant::Outline)
-                                .text_color(if snap.metrics.net_cash_flow >= Decimal::ZERO {
-                                    theme.income_color
-                                } else {
-                                    theme.expense_color
-                                })
-                                .border_color(if snap.metrics.net_cash_flow >= Decimal::ZERO {
-                                    theme.income_color
-                                } else {
-                                    theme.expense_color
-                                })
-                                .theme(theme),
-                            ),
-                        )
-                        .theme(theme)
-                        .child(
-                            CardTitle::new(t(loc, "report.month_reconciliation_title"))
-                                .text_sm()
-                                .theme(theme),
-                        )
-                        .child(CardDescription::new(eq).text_xs().theme(theme)),
-                ),
-        )
         .child(render_core_kpis_grid(snap, is_mobile, theme))
         .child(render_velocity_strip(snap, is_mobile, theme))
         .child(

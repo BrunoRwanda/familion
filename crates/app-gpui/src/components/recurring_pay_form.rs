@@ -162,6 +162,12 @@ impl RecurringPayForm {
                 &inputs.amount,
                 theme,
             ))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(theme.text_muted)
+                    .child(t(locale, "money_page.recurring_adjust_amount_hint")),
+            )
             .child(Self::render_wallet_select(
                 state,
                 wallet_label,

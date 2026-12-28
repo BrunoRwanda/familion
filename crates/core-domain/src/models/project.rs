@@ -229,6 +229,7 @@ pub enum ProjectStatus {
     InProgress,
     Completed,
     Paused,
+    Archived,
 }
 
 impl ProjectStatus {
@@ -242,6 +243,7 @@ impl ProjectStatus {
             Self::InProgress => "in_progress",
             Self::Completed => "completed",
             Self::Paused => "paused",
+            Self::Archived => "archived",
         }
     }
 
@@ -250,6 +252,7 @@ impl ProjectStatus {
             "in_progress" => Self::InProgress,
             "completed" => Self::Completed,
             "paused" => Self::Paused,
+            "archived" => Self::Archived,
             _ => Self::Planning,
         }
     }

@@ -122,6 +122,7 @@ impl<'a> ProjectRepository<'a> {
             WHERE scope_type = ?1
               AND (?2 IS NULL OR family_id = ?2)
               AND (?3 IS NULL OR user_id = ?3)
+              AND status != 'archived'
             ORDER BY is_completed ASC, COALESCE(target_end_date, '9999-12-31') ASC, COALESCE(target_time, '99:99') ASC, created_at DESC
             "#,
         )?;
@@ -158,6 +159,15 @@ impl<'a> ProjectRepository<'a> {
                 now,
                 project_id.to_string()
             ],
+        )?;
+        Ok(())
+    }
+
+    pub fn archive_project(&self, project_id: Uuid) -> Result<()> {
+        let now = Utc::now().to_rfc3339();
+        self.db.conn().execute(
+            "UPDATE projects SET status = 'archived', updated_at = ?1 WHERE id = ?2",
+            params![now, project_id.to_string()],
         )?;
         Ok(())
     }

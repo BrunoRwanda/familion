@@ -2,6 +2,7 @@ use actix_web::{HttpResponse, web};
 use chrono::{DateTime, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use serde::Deserialize;
+use umuryango_core_domain::DomainError;
 use umuryango_core_domain::models::{
     Project, ProjectItemKind, ProjectStatus, normalize_target_time,
 };
@@ -12,7 +13,7 @@ use uuid::Uuid;
 
 use crate::error::{ApiError, LocalizedErrorResponse};
 use crate::handlers::notifications_helper::notify_family_activity;
-use crate::middleware::{AuthenticatedUser, require_family_membership};
+use crate::middleware::{AuthenticatedUser, require_family_membership, set_current_user_context};
 use crate::state::AppState;
 
 fn default_true() -> bool {
@@ -61,6 +62,9 @@ pub struct CreateProjectRequest {
 pub struct AllocateProjectRequest {
     #[schema(value_type = String, example = "150000.00")]
     pub amount: Decimal,
+    #[serde(default)]
+    #[schema(value_type = Option<String>, format = "uuid")]
+    pub source_wallet_id: Option<Uuid>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -436,6 +440,118 @@ pub async fn allocate_project(
         "in_progress"
     };
 
+    let mut db_tx = data
+        .db
+        .begin()
+        .await
+        .map_err(|e| ApiError::database(e, user.locale))?;
+    set_current_user_context(&mut db_tx, user.user_id)
+        .await
+        .map_err(|e| ApiError::database(e, user.locale))?;
+
+    if let Some(src_wallet_id) = payload.source_wallet_id {
+        #[derive(sqlx::FromRow)]
+        struct WalletBalRow {
+            name: String,
+            balance: Decimal,
+        }
+
+        let src_wallet = sqlx::query_as::<_, WalletBalRow>(
+            "SELECT name, balance FROM wallets WHERE id = $1 FOR UPDATE",
+        )
+        .bind(src_wallet_id)
+        .fetch_optional(&mut *db_tx)
+        .await
+        .map_err(|e| ApiError::database(e, user.locale))?
+        .ok_or_else(|| ApiError::not_found(user.locale))?;
+
+        if src_wallet.balance < payload.amount {
+            return Err(ApiError::domain(
+                DomainError::InsufficientCustodyBalance {
+                    wallet: src_wallet.name,
+                    available: src_wallet.balance,
+                    requested: payload.amount,
+                },
+                user.locale,
+            ));
+        }
+
+        let dest_wallet_id = row.linked_wallet_id.filter(|id| *id != src_wallet_id);
+        let desc = format!("Allocation: {}", row.name);
+        let is_family = row.scope.eq_ignore_ascii_case("family");
+        let scope_str = if is_family { "family" } else { "personal" };
+
+        if let Some(dest_id) = dest_wallet_id {
+            sqlx::query(
+                "UPDATE wallets SET balance = balance - $1, updated_at = NOW() WHERE id = $2",
+            )
+            .bind(payload.amount)
+            .bind(src_wallet_id)
+            .execute(&mut *db_tx)
+            .await
+            .map_err(|e| ApiError::database(e, user.locale))?;
+
+            sqlx::query(
+                "UPDATE wallets SET balance = balance + $1, updated_at = NOW() WHERE id = $2",
+            )
+            .bind(payload.amount)
+            .bind(dest_id)
+            .execute(&mut *db_tx)
+            .await
+            .map_err(|e| ApiError::database(e, user.locale))?;
+
+            sqlx::query(
+                r#"
+                INSERT INTO transactions (
+                    id, scope, user_id, family_id, source_wallet_id, destination_wallet_id,
+                    tx_type, amount, currency, category, description, tx_date, created_at
+                )
+                VALUES ($1, $2::ledger_scope, $3, $4, $5, $6, 'custody_handover'::transaction_type, $7, 'RWF', 'Handover', $8, NOW(), NOW())
+                "#,
+            )
+            .bind(Uuid::new_v4())
+            .bind(scope_str)
+            .bind(user.user_id)
+            .bind(row.family_id)
+            .bind(src_wallet_id)
+            .bind(dest_id)
+            .bind(payload.amount)
+            .bind(&desc)
+            .execute(&mut *db_tx)
+            .await
+            .map_err(|e| ApiError::database(e, user.locale))?;
+        } else if row.linked_wallet_id.is_none() {
+            sqlx::query(
+                "UPDATE wallets SET balance = balance - $1, updated_at = NOW() WHERE id = $2",
+            )
+            .bind(payload.amount)
+            .bind(src_wallet_id)
+            .execute(&mut *db_tx)
+            .await
+            .map_err(|e| ApiError::database(e, user.locale))?;
+
+            sqlx::query(
+                r#"
+                INSERT INTO transactions (
+                    id, scope, user_id, family_id, source_wallet_id, destination_wallet_id,
+                    tx_type, amount, currency, category, description, tx_date, created_at
+                )
+                VALUES ($1, $2::ledger_scope, $3, $4, $5, NULL, 'expense'::transaction_type, $6, 'RWF', 'Savings', $7, NOW(), NOW())
+                "#,
+            )
+            .bind(Uuid::new_v4())
+            .bind(scope_str)
+            .bind(user.user_id)
+            .bind(row.family_id)
+            .bind(src_wallet_id)
+            .bind(payload.amount)
+            .bind(&desc)
+            .execute(&mut *db_tx)
+            .await
+            .map_err(|e| ApiError::database(e, user.locale))?;
+        }
+    }
+
     let update_sql = format!(
         r#"
         UPDATE projects
@@ -453,7 +569,12 @@ pub async fn allocate_project(
         .bind(is_completed)
         .bind(next_status)
         .bind(project_id)
-        .fetch_one(&data.db)
+        .fetch_one(&mut *db_tx)
+        .await
+        .map_err(|e| ApiError::database(e, user.locale))?;
+
+    db_tx
+        .commit()
         .await
         .map_err(|e| ApiError::database(e, user.locale))?;
 

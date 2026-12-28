@@ -2,7 +2,11 @@
 //! handover audit box, commitments, events/tasks, and Mother's Report share dialog.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, FontWeight, Hsla, IntoElement, ParentElement, Styled, div, px};
+use gpui_kit::{
+    ColorSpace, Context, FontWeight, Hsla, IntoElement, ParentElement, Styled, div,
+    linear_color_stop, linear_gradient, px,
+};
+use rust_decimal::Decimal;
 use umuryango_core_domain::models::{LoanDirection, LoanStatus};
 use umuryango_core_domain::reporting::{LocalizedExporter, generate_mothers_report};
 use umuryango_i18n::{Locale, t, t_args};
@@ -10,15 +14,18 @@ use umuryango_i18n::{Locale, t, t_args};
 use crate::RootView;
 use crate::common::{
     Badge, BadgeVariant, Button, ButtonSize, Card, CardAction, CardContent, CardDescription,
-    CardHeader, CardSize, CardTitle, DialogContent, DialogDescription, DialogFooter, DialogHeader,
-    DialogOverlay, DialogPortal, DialogTitle, Empty, EmptyDescription, EmptyHeader, EmptyMedia,
-    Item, ItemActions, ItemContent, ItemMedia, ItemSize, Progress, ProgressLabel, ProgressValue,
-    Separator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    CardHeader, CardSize, CardTitle, DialogContent, DialogDescription, DialogHeader, DialogOverlay,
+    DialogPortal, DialogTitle, Empty, EmptyDescription, EmptyHeader, EmptyMedia, Item, ItemActions,
+    ItemContent, ItemMedia, ItemSize, Progress, ProgressLabel, ProgressValue, ScrollArea,
+    ScrollbarMode, Separator, SheetContent, SheetOverlay, SheetPortal, SheetSide, Table, TableBody,
+    TableCell, TableHead, TableHeader, TableRow,
 };
+use crate::components::dashboard::surface::{DashboardSurface, render_rwf_inline};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
-use crate::screens::dashboard::formatters::format_rwf;
+use crate::screens::dashboard::formatters::{format_grouped_i128, format_rwf};
 use crate::state::AppState;
 use crate::theme::SemanticTheme;
+use rust_decimal::prelude::ToPrimitive;
 
 use super::types::{
     EventSummaryRow, HandoverAuditRow, LoanSummaryRow, RecurringSummaryRow, ReportSnapshot,
@@ -31,69 +38,212 @@ pub fn render_core_kpis_grid(
     theme: &SemanticTheme,
 ) -> impl IntoElement + use<> {
     let loc = snap.locale;
-    let net_col = if snap.metrics.net_cash_flow.is_sign_negative() {
-        theme.expense_color
+    let surface = DashboardSurface::from_theme(theme);
+    let is_net_pos = snap.metrics.net_cash_flow >= Decimal::ZERO;
+    let net_col = if is_net_pos {
+        surface.emerald
     } else {
-        theme.income_color
+        surface.coral
     };
 
-    let cards = vec![
-        kpi_box(
-            t(loc, "report.opening_balance"),
-            format_rwf(snap.metrics.opening_balance),
-            snap.window.range_label.clone(),
-            theme.text_primary,
-            theme,
-        ),
-        kpi_box(
-            t(loc, "report.external_income"),
-            format_rwf(snap.metrics.external_income),
-            t_args(
-                loc,
-                "report.transactions_count",
-                &[("count", &snap.metrics.income_tx_count.to_string())],
-            ),
-            theme.income_color,
-            theme,
-        ),
-        kpi_box(
-            t(loc, "report.expenses"),
-            format_rwf(snap.metrics.expenses),
-            t_args(
-                loc,
-                "report.transactions_count",
-                &[("count", &snap.metrics.expense_tx_count.to_string())],
-            ),
-            theme.expense_color,
-            theme,
-        ),
-        kpi_box(
-            t(loc, "report.net_cash_flow"),
-            format_rwf(snap.metrics.net_cash_flow),
-            format!(
-                "{}: {:.1}%",
-                t(loc, "report.savings_rate"),
-                snap.metrics.savings_rate_pct
-            ),
-            net_col,
-            theme,
-        ),
-        kpi_box(
-            t(loc, "report.closing_balance"),
-            format_rwf(snap.metrics.closing_balance),
-            snap.window.title.clone(),
-            theme.text_primary,
-            theme,
-        ),
-    ];
+    let closing_num =
+        format_grouped_i128(snap.metrics.closing_balance.round().to_i128().unwrap_or(0));
+    let opening_str = format_rwf(snap.metrics.opening_balance);
+    let income_str = format_rwf(snap.metrics.external_income);
+    let expense_str = format_rwf(snap.metrics.expenses);
+    let net_str = format_rwf(snap.metrics.net_cash_flow);
+
+    let savings_rate_label = format!(
+        "{}: {:.1}%",
+        t(loc, "report.savings_rate"),
+        snap.metrics.savings_rate_pct
+    );
+
+    let hero_bg = linear_gradient(
+        135.0,
+        linear_color_stop(theme.primary.opacity(0.18), 0.0),
+        linear_color_stop(surface.card_bg, 0.72),
+    )
+    .color_space(ColorSpace::Oklab);
+
+    let stat_tile = |label: String, val: String, sub: Option<String>, val_col: Hsla| {
+        div()
+            .p(px(12.0))
+            .rounded(theme.radius_md())
+            .bg(theme.bg_canvas)
+            .border_1()
+            .border_color(theme.border_subtle)
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .child(
+                div()
+                    .text_size(px(11.0))
+                    .text_color(theme.text_muted)
+                    .truncate()
+                    .child(label),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(val_col)
+                    .truncate()
+                    .child(val),
+            )
+            .children(sub.map(|s| {
+                div()
+                    .text_size(px(10.5))
+                    .text_color(theme.text_muted)
+                    .truncate()
+                    .child(s)
+            }))
+    };
+
+    let tiles = if is_mobile {
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(px(8.0))
+            .child(
+                div()
+                    .w_full()
+                    .grid()
+                    .grid_cols(2)
+                    .gap(px(8.0))
+                    .child(stat_tile(
+                        t(loc, "report.external_income"),
+                        income_str,
+                        Some(t_args(
+                            loc,
+                            "report.transactions_count",
+                            &[("count", &snap.metrics.income_tx_count.to_string())],
+                        )),
+                        surface.emerald,
+                    ))
+                    .child(stat_tile(
+                        t(loc, "report.expenses"),
+                        expense_str,
+                        Some(t_args(
+                            loc,
+                            "report.transactions_count",
+                            &[("count", &snap.metrics.expense_tx_count.to_string())],
+                        )),
+                        surface.coral,
+                    )),
+            )
+            .child(stat_tile(
+                t(loc, "report.net_cash_flow"),
+                net_str,
+                Some(format!(
+                    "{}: {}",
+                    t(loc, "report.opening_balance"),
+                    opening_str
+                )),
+                net_col,
+            ))
+            .into_any_element()
+    } else {
+        div()
+            .w_full()
+            .grid()
+            .grid_cols(3)
+            .gap(px(10.0))
+            .child(stat_tile(
+                t(loc, "report.external_income"),
+                income_str,
+                Some(t_args(
+                    loc,
+                    "report.transactions_count",
+                    &[("count", &snap.metrics.income_tx_count.to_string())],
+                )),
+                surface.emerald,
+            ))
+            .child(stat_tile(
+                t(loc, "report.expenses"),
+                expense_str,
+                Some(t_args(
+                    loc,
+                    "report.transactions_count",
+                    &[("count", &snap.metrics.expense_tx_count.to_string())],
+                )),
+                surface.coral,
+            ))
+            .child(stat_tile(
+                t(loc, "report.net_cash_flow"),
+                net_str,
+                Some(format!(
+                    "{}: {}",
+                    t(loc, "report.opening_balance"),
+                    opening_str
+                )),
+                net_col,
+            ))
+            .into_any_element()
+    };
 
     div()
         .w_full()
+        .p(px(18.0))
+        .rounded(theme.radius_lg())
+        .bg(hero_bg)
+        .border_1()
+        .border_color(theme.primary.opacity(0.32))
         .flex()
-        .flex_row()
-        .flex_wrap()
-        .gap(px(if is_mobile { 10.0 } else { 14.0 }))
-        .children(cards)
+        .flex_col()
+        .gap(px(14.0))
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .text_size(px(11.0))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(theme.text_muted)
+                        .child(format!(
+                            "{} · {}",
+                            t(loc, "report.closing_balance").to_uppercase(),
+                            snap.window.title
+                        )),
+                )
+                .child(
+                    div()
+                        .px(px(9.0))
+                        .py(px(3.0))
+                        .rounded_full()
+                        .bg(net_col.opacity(0.14))
+                        .text_size(px(11.0))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(net_col)
+                        .child(savings_rate_label),
+                ),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(4.0))
+                .child(render_rwf_inline(
+                    &closing_num,
+                    if is_mobile { 28.0 } else { 34.0 },
+                    FontWeight::BOLD,
+                    theme.text_primary,
+                    theme.text_muted,
+                ))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(theme.text_muted)
+                        .child(snap.window.range_label.clone()),
+                ),
+        )
+        .child(tiles)
 }
 
 pub fn kpi_box(
@@ -207,6 +357,7 @@ pub fn render_velocity_strip(
                             .flex_1()
                             .min_w(px(150.0))
                             .p(px(12.0))
+                            .rounded(theme.radius_md())
                             .bg(theme.bg_canvas)
                             .border_1()
                             .border_color(theme.border_subtle)
@@ -283,6 +434,7 @@ pub fn render_wallets_custody_card(
                             div()
                                 .w_full()
                                 .p(px(12.0))
+                                .rounded(theme.radius_md())
                                 .bg(theme.bg_canvas)
                                 .border_1()
                                 .border_color(theme.border_subtle)
@@ -348,6 +500,7 @@ pub fn render_wallets_custody_card(
                                 .flex_1()
                                 .min_w(px(210.0))
                                 .p(px(12.0))
+                                .rounded(theme.radius_md())
                                 .bg(theme.bg_canvas)
                                 .border_1()
                                 .border_color(theme.border_subtle)
@@ -741,6 +894,7 @@ pub fn render_events_and_tasks_list(
 
 pub fn render_mothers_report_dialog(
     state: &AppState,
+    is_mobile: bool,
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
@@ -763,146 +917,320 @@ pub fn render_mothers_report_dialog(
             "{whatsapp_text}\n\n{}\n{url}",
             t(loc, "report.zero_login_secure_link")
         ),
-        None => whatsapp_text.clone(),
+        None => whatsapp_text,
     };
     let copy_ok = t(loc, "report.share_copied");
     let link_copied_ok = t(loc, "report.link_copied");
     let generated_url = state.last_report_share_url.clone();
     let view_for_close = cx.entity().clone();
+    let period_range = format!("{} - {}", start.format("%Y-%m-%d"), now.format("%Y-%m-%d"));
 
-    DialogPortal::new().priority(16).child(
-        DialogOverlay::new("mothers-report-overlay")
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.set_report_share_dialog_open(false, cx);
-            }))
+    let header = DialogHeader::new()
+        .pr(px(36.0))
+        .child(DialogTitle::new(t(loc, "report.mothers_report_title")).theme(theme))
+        .child(
+            DialogDescription::new(t(loc, "report.mothers_report_dialog_desc"))
+                .text_xs()
+                .theme(theme),
+        );
+
+    let preview_card = div()
+        .w_full()
+        .p(px(14.0))
+        .rounded(theme.radius_lg())
+        .bg(theme.bg_canvas)
+        .border_1()
+        .border_color(theme.border_subtle)
+        .flex()
+        .flex_col()
+        .gap(px(12.0))
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(theme.text_muted)
+                        .child(t(loc, "report.closing_balance").to_uppercase()),
+                )
+                .child(
+                    div()
+                        .px(px(8.0))
+                        .py(px(2.0))
+                        .rounded_full()
+                        .bg(theme.bg_surface)
+                        .border_1()
+                        .border_color(theme.border_subtle)
+                        .text_size(px(10.5))
+                        .text_color(theme.text_muted)
+                        .child(period_range),
+                ),
+        )
+        .child(
+            div()
+                .text_2xl()
+                .font_weight(FontWeight::BOLD)
+                .text_color(theme.text_primary)
+                .child(format_rwf(legacy.closing_balance)),
+        )
+        .child(
+            div()
+                .w_full()
+                .grid()
+                .grid_cols(2)
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .p(px(10.0))
+                        .rounded(theme.radius_md())
+                        .bg(theme.bg_surface)
+                        .border_1()
+                        .border_color(theme.border_subtle)
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.0))
+                        .child(
+                            div()
+                                .text_size(px(10.5))
+                                .text_color(theme.text_muted)
+                                .child(t(loc, "report.external_income")),
+                        )
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(theme.income_color)
+                                .child(format!("+{}", format_rwf(legacy.total_income))),
+                        ),
+                )
+                .child(
+                    div()
+                        .p(px(10.0))
+                        .rounded(theme.radius_md())
+                        .bg(theme.bg_surface)
+                        .border_1()
+                        .border_color(theme.border_subtle)
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.0))
+                        .child(
+                            div()
+                                .text_size(px(10.5))
+                                .text_color(theme.text_muted)
+                                .child(t(loc, "report.expenses")),
+                        )
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(theme.expense_color)
+                                .child(format!("-{}", format_rwf(legacy.total_expenses))),
+                        ),
+                ),
+        )
+        .children((!legacy.custodian_balances.is_empty()).then(|| {
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(6.0))
+                .child(Separator::new().theme(theme))
+                .children(legacy.custodian_balances.iter().take(6).map(|cw| {
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(8.0))
+                        .child(
+                            div()
+                                .min_w_0()
+                                .flex_1()
+                                .truncate()
+                                .text_xs()
+                                .text_color(theme.text_secondary)
+                                .child(cw.wallet_name.clone()),
+                        )
+                        .child(
+                            div()
+                                .flex_shrink_0()
+                                .text_xs()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(theme.text_primary)
+                                .child(format_rwf(cw.balance)),
+                        )
+                }))
+        }));
+
+    let scroll_body = ScrollArea::new("mothers-report-preview-scroll")
+        .vertical()
+        .scrollbar_mode(ScrollbarMode::Always)
+        .theme(theme)
+        .w_full()
+        .flex_1()
+        .min_h(px(0.0))
+        .viewport_style(|s| {
+            *s = std::mem::take(s).pr(px(4.0));
+        })
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(10.0))
+                .children(generated_url.map(|share_url| {
+                    let copy_url = share_url.clone();
+                    let copy_feedback = link_copied_ok.clone();
+                    div()
+                        .w_full()
+                        .p(px(10.0))
+                        .rounded(theme.radius_md())
+                        .bg(theme.accent_primary.opacity(0.10))
+                        .border_1()
+                        .border_color(theme.accent_primary.opacity(0.30))
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(10.0))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .flex()
+                                .flex_col()
+                                .gap(px(2.0))
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(theme.accent_primary)
+                                        .child(t(loc, "report.zero_login_secure_link")),
+                                )
+                                .child(
+                                    div()
+                                        .w_full()
+                                        .truncate()
+                                        .text_xs()
+                                        .text_color(theme.text_primary)
+                                        .child(share_url),
+                                ),
+                        )
+                        .child(
+                            Button::new("mothers-dialog-copy-url-btn")
+                                .outline()
+                                .size(ButtonSize::Sm)
+                                .icon_start(AppIcon::Copy)
+                                .label(t(loc, "common.copy"))
+                                .theme(theme)
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.copy_to_clipboard(
+                                        copy_url.clone(),
+                                        copy_feedback.clone(),
+                                        cx,
+                                    );
+                                })),
+                        )
+                }))
+                .child(preview_card),
+        );
+
+    let footer = div()
+        .w_full()
+        .pt(px(4.0))
+        .grid()
+        .grid_cols(2)
+        .gap(px(10.0))
+        .child(
+            Button::new("mothers-dialog-link-btn")
+                .outline()
+                .size(ButtonSize::Sm)
+                .icon_start(AppIcon::Language)
+                .label(t(loc, "report.share_magic_link"))
+                .w_full()
+                .theme(theme)
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.handle_create_magic_link(cx);
+                })),
+        )
+        .child(
+            Button::new("mothers-dialog-copy-btn")
+                .size(ButtonSize::Sm)
+                .icon_start(AppIcon::Share)
+                .label(t(loc, "report.copy_whatsapp"))
+                .bg(theme.income_color)
+                .w_full()
+                .theme(theme)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.copy_to_clipboard(copy_text.clone(), copy_ok.clone(), cx);
+                })),
+        );
+
+    if is_mobile {
+        return SheetPortal::new()
+            .priority(16)
             .child(
-                DialogContent::new("mothers-report-dialog")
-                    .show_close_button(true)
-                    .on_close(move |_window, cx| {
-                        view_for_close.update(cx, |this, cx| {
-                            this.set_report_share_dialog_open(false, cx);
-                        });
-                    })
-                    .theme(theme)
-                    .child(
-                        DialogHeader::new()
-                            .pr(px(36.0))
-                            .child(
-                                DialogTitle::new(t(loc, "report.mothers_report_title"))
-                                    .theme(theme),
-                            )
-                            .child(
-                                DialogDescription::new(t(loc, "report.mothers_report_dialog_desc"))
-                                    .theme(theme),
-                            ),
-                    )
-                    .child(Separator::new().theme(theme))
-                    .children(generated_url.map(|share_url| {
-                        let copy_url = share_url.clone();
-                        let copy_feedback = link_copied_ok.clone();
-                        div()
-                            .w_full()
-                            .p(px(10.0))
-                            .rounded(theme.radius_md())
-                            .bg(theme.accent_primary.opacity(0.10))
-                            .border_1()
-                            .border_color(theme.accent_primary.opacity(0.30))
-                            .flex()
-                            .flex_row()
-                            .items_center()
-                            .justify_between()
-                            .gap(px(10.0))
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .flex()
-                                    .flex_col()
-                                    .gap(px(2.0))
-                                    .child(
-                                        div()
-                                            .text_xs()
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(theme.accent_primary)
-                                            .child(t(loc, "report.zero_login_secure_link")),
-                                    )
-                                    .child(
-                                        div()
-                                            .w_full()
-                                            .truncate()
-                                            .text_xs()
-                                            .text_color(theme.text_primary)
-                                            .child(share_url),
-                                    ),
-                            )
-                            .child(
-                                Button::new("mothers-dialog-copy-url-btn")
-                                    .outline()
-                                    .size(ButtonSize::Sm)
-                                    .icon_start(AppIcon::Copy)
-                                    .label(t(loc, "common.copy"))
-                                    .theme(theme)
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.copy_to_clipboard(
-                                            copy_url.clone(),
-                                            copy_feedback.clone(),
-                                            cx,
-                                        );
-                                    })),
-                            )
+                SheetOverlay::new("mothers-report-overlay")
+                    .side(SheetSide::Bottom)
+                    .bg(gpui_kit::hsla(0.0, 0.0, 0.0, 0.55))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.set_report_share_dialog_open(false, cx);
                     }))
                     .child(
-                        div()
-                            .id("mothers-report-preview-scroll")
-                            .w_full()
-                            .max_h(px(240.0))
-                            .overflow_y_scroll()
-                            .p(px(12.0))
-                            .rounded(theme.radius_md())
-                            .bg(theme.bg_canvas)
-                            .border_1()
-                            .border_color(theme.border_subtle)
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(theme.text_primary)
-                                    .child(whatsapp_text),
-                            ),
-                    )
-                    .child(
-                        DialogFooter::new()
-                            .show_close_button(true, t(loc, "report.close_btn"))
-                            .on_close(cx.listener(|this, _, _, cx| {
-                                this.set_report_share_dialog_open(false, cx);
-                            }))
+                        SheetContent::new("mothers-report-dialog")
+                            .side(SheetSide::Bottom)
+                            .show_close_button(true)
+                            .on_close(move |_window, cx| {
+                                view_for_close.update(cx, |this, cx| {
+                                    this.set_report_share_dialog_open(false, cx);
+                                });
+                            })
+                            .px(px(20.0))
+                            .pt(px(16.0))
+                            .pb(px(16.0) + state.safe_area.total_bottom_px())
+                            .max_h(gpui_kit::relative(0.88))
+                            .rounded_t(px(24.0))
+                            .rounded_b(px(0.0))
+                            .gap(px(12.0))
                             .theme(theme)
-                            .child(
-                                Button::new("mothers-dialog-link-btn")
-                                    .outline()
-                                    .size(ButtonSize::Sm)
-                                    .icon_start(AppIcon::Language)
-                                    .label(t(loc, "report.share_magic_link"))
-                                    .theme(theme)
-                                    .on_click(cx.listener(|this, _, _, cx| {
-                                        this.handle_create_magic_link(cx);
-                                    })),
-                            )
-                            .child(
-                                Button::new("mothers-dialog-copy-btn")
-                                    .size(ButtonSize::Sm)
-                                    .icon_start(AppIcon::Share)
-                                    .label(t(loc, "report.copy_whatsapp"))
-                                    .bg(theme.income_color)
-                                    .theme(theme)
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.copy_to_clipboard(
-                                            copy_text.clone(),
-                                            copy_ok.clone(),
-                                            cx,
-                                        );
-                                    })),
-                            ),
+                            .child(header)
+                            .child(scroll_body)
+                            .child(footer),
                     ),
-            ),
-    )
+            )
+            .into_any_element();
+    }
+
+    DialogPortal::new()
+        .priority(16)
+        .child(
+            DialogOverlay::new("mothers-report-overlay")
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.set_report_share_dialog_open(false, cx);
+                }))
+                .child(
+                    DialogContent::new("mothers-report-dialog")
+                        .show_close_button(true)
+                        .on_close(move |_window, cx| {
+                            view_for_close.update(cx, |this, cx| {
+                                this.set_report_share_dialog_open(false, cx);
+                            });
+                        })
+                        .w(px(480.0))
+                        .max_h(px(620.0))
+                        .gap(px(14.0))
+                        .theme(theme)
+                        .child(header)
+                        .child(scroll_body)
+                        .child(footer),
+                ),
+        )
+        .into_any_element()
 }

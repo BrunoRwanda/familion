@@ -1,10 +1,10 @@
 //! Section cards for Savings Projects, Upcoming Events & Birthdays, and Household To-Do Tasks.
 
 use gpui_kit::{
-    Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, px,
+    ColorSpace, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, div, linear_color_stop, linear_gradient, px,
 };
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t, t_args};
 
 use crate::RootView;
 use crate::common::{
@@ -13,7 +13,7 @@ use crate::common::{
 };
 use crate::components::dashboard::surface::DashboardSurface;
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
-use crate::state::ActiveModal;
+use crate::state::{ActiveModal, ProjectsFilter};
 use crate::theme::SemanticTheme;
 
 use super::metrics::{EventRowItem, SavingsCardItem, TaskRowItem};
@@ -23,13 +23,19 @@ pub struct ProjectsSections;
 impl ProjectsSections {
     pub fn render_savings_section(
         items: &[SavingsCardItem],
+        max_items: Option<usize>,
+        view_all_filter: Option<ProjectsFilter>,
         locale: Locale,
         theme: &SemanticTheme,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
         let surface = DashboardSurface::from_theme(theme);
+        let visible: Vec<&SavingsCardItem> = match max_items {
+            Some(n) => items.iter().take(n).collect(),
+            None => items.iter().collect(),
+        };
 
-        div()
+        let mut card = div()
             .w_full()
             .p(px(14.0))
             .rounded(theme.radius_lg())
@@ -38,35 +44,54 @@ impl ProjectsSections {
             .border_color(surface.card_border)
             .flex()
             .flex_col()
-            .gap(px(4.0))
-            .child(if items.is_empty() {
-                render_section_empty(
-                    "projects-empty-savings",
-                    &t(locale, "projects.empty_savings"),
-                    locale,
-                    theme,
-                    cx,
-                )
+            .gap(px(6.0));
+
+        if let Some(target) = view_all_filter {
+            card = card.child(render_section_header(
+                "projects-hub-savings-header",
+                t(locale, "projects.tab_savings"),
+                items.len(),
+                Some(target),
+                locale,
+                theme,
+                cx,
+            ));
+        }
+
+        card.child(if visible.is_empty() {
+            render_section_empty(
+                "projects-empty-savings",
+                &t(locale, "projects.empty_savings"),
+                locale,
+                theme,
+                cx,
+            )
+            .into_any_element()
+        } else {
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .children(visible.iter().enumerate().map(|(idx, item)| {
+                    render_savings_card(idx, idx > 0, item, locale, &surface, theme, cx)
+                }))
                 .into_any_element()
-            } else {
-                div()
-                    .w_full()
-                    .flex()
-                    .flex_col()
-                    .children(items.iter().enumerate().map(|(idx, item)| {
-                        render_savings_card(idx, idx > 0, item, locale, &surface, theme, cx)
-                    }))
-                    .into_any_element()
-            })
+        })
     }
 
     pub fn render_events_section(
         items: &[EventRowItem],
+        max_items: Option<usize>,
+        view_all_filter: Option<ProjectsFilter>,
         locale: Locale,
         theme: &SemanticTheme,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
         let surface = DashboardSurface::from_theme(theme);
+        let visible: Vec<&EventRowItem> = match max_items {
+            Some(n) => items.iter().take(n).collect(),
+            None => items.iter().collect(),
+        };
 
         div()
             .w_full()
@@ -78,15 +103,16 @@ impl ProjectsSections {
             .flex()
             .flex_col()
             .gap(px(10.0))
-            .child(
-                div()
-                    .w_full()
-                    .text_sm()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(theme.text_primary)
-                    .child(t(locale, "projects.section_events")),
-            )
-            .child(if items.is_empty() {
+            .child(render_section_header(
+                "projects-hub-events-header",
+                t(locale, "projects.section_events"),
+                items.len(),
+                view_all_filter,
+                locale,
+                theme,
+                cx,
+            ))
+            .child(if visible.is_empty() {
                 render_section_empty(
                     "projects-empty-events",
                     &t(locale, "projects.empty_events"),
@@ -101,18 +127,28 @@ impl ProjectsSections {
                     .flex()
                     .flex_col()
                     .gap(px(8.0))
-                    .children(items.iter().map(|item| render_event_row(item, theme, cx)))
+                    .children(
+                        visible
+                            .into_iter()
+                            .map(|item| render_event_row(item, theme, cx)),
+                    )
                     .into_any_element()
             })
     }
 
     pub fn render_tasks_section(
         items: &[TaskRowItem],
+        max_items: Option<usize>,
+        view_all_filter: Option<ProjectsFilter>,
         locale: Locale,
         theme: &SemanticTheme,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
         let surface = DashboardSurface::from_theme(theme);
+        let visible: Vec<&TaskRowItem> = match max_items {
+            Some(n) => items.iter().take(n).collect(),
+            None => items.iter().collect(),
+        };
 
         div()
             .w_full()
@@ -124,15 +160,16 @@ impl ProjectsSections {
             .flex()
             .flex_col()
             .gap(px(10.0))
-            .child(
-                div()
-                    .w_full()
-                    .text_sm()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(theme.text_primary)
-                    .child(t(locale, "projects.section_tasks")),
-            )
-            .child(if items.is_empty() {
+            .child(render_section_header(
+                "projects-hub-tasks-header",
+                t(locale, "projects.section_tasks"),
+                items.len(),
+                view_all_filter,
+                locale,
+                theme,
+                cx,
+            ))
+            .child(if visible.is_empty() {
                 render_section_empty(
                     "projects-empty-tasks",
                     &t(locale, "projects.empty_tasks"),
@@ -147,10 +184,344 @@ impl ProjectsSections {
                     .flex()
                     .flex_col()
                     .gap(px(8.0))
-                    .children(items.iter().map(|item| render_task_row(item, theme, cx)))
+                    .children(
+                        visible
+                            .into_iter()
+                            .map(|item| render_task_row(item, theme, cx)),
+                    )
                     .into_any_element()
             })
     }
+
+    pub fn render_tasks_page(
+        items: &[TaskRowItem],
+        locale: Locale,
+        theme: &SemanticTheme,
+        cx: &Context<RootView>,
+    ) -> impl IntoElement {
+        let surface = DashboardSurface::from_theme(theme);
+        let total = items.len();
+        let completed_items: Vec<&TaskRowItem> = items.iter().filter(|t| t.is_completed).collect();
+        let pending_items: Vec<&TaskRowItem> = items.iter().filter(|t| !t.is_completed).collect();
+        let done = completed_items.len();
+        let pending = pending_items.len();
+        let pct: f32 = if total == 0 {
+            0.0
+        } else {
+            ((done as f32 / total as f32) * 100.0).clamp(0.0, 100.0)
+        };
+
+        let ratio_text = t_args(
+            locale,
+            "report.tasks_completed_ratio",
+            &[("done", &done.to_string()), ("total", &total.to_string())],
+        );
+
+        let hero_bg = linear_gradient(
+            135.0,
+            linear_color_stop(theme.primary.opacity(0.20), 0.0),
+            linear_color_stop(surface.card_bg, 0.72),
+        )
+        .color_space(ColorSpace::Oklab);
+
+        let hero = div()
+            .w_full()
+            .p(px(18.0))
+            .rounded(theme.radius_lg())
+            .bg(hero_bg)
+            .border_1()
+            .border_color(theme.primary.opacity(0.35))
+            .flex()
+            .flex_col()
+            .gap(px(14.0))
+            .child(
+                div()
+                    .w_full()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(10.0))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(8.0))
+                            .child(
+                                div()
+                                    .text_size(px(11.0))
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(theme.text_muted)
+                                    .child(t(locale, "projects.tasks_progress_title")),
+                            )
+                            .child(
+                                div()
+                                    .px(px(8.0))
+                                    .py(px(2.0))
+                                    .rounded_full()
+                                    .bg(surface.emerald.opacity(0.16))
+                                    .text_size(px(11.0))
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(surface.emerald)
+                                    .child(format!("{pct:.0}%")),
+                            ),
+                    )
+                    .child(
+                        Button::new("tasks-hero-add-btn")
+                            .variant(ButtonVariant::Default)
+                            .size(ButtonSize::Xs)
+                            .icon_start(AppIcon::Add)
+                            .label(t(locale, "projects.new_task_btn"))
+                            .theme(theme)
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.open_modal(ActiveModal::AddProject, window, cx);
+                            })),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(4.0))
+                    .child(
+                        div()
+                            .text_2xl()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(theme.text_primary)
+                            .child(format!("{done} / {total}")),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(theme.text_muted)
+                            .child(ratio_text),
+                    ),
+            )
+            .child(
+                ProgressTrack::new()
+                    .h(px(7.0))
+                    .rounded_full()
+                    .theme(theme)
+                    .child(
+                        ProgressIndicator::new(pct)
+                            .bg(surface.emerald)
+                            .rounded_full()
+                            .theme(theme),
+                    ),
+            )
+            .child(
+                div()
+                    .w_full()
+                    .grid()
+                    .grid_cols(2)
+                    .gap(px(10.0))
+                    .child(
+                        div()
+                            .p(px(12.0))
+                            .rounded(theme.radius_md())
+                            .bg(theme.bg_canvas)
+                            .border_1()
+                            .border_color(theme.border_subtle)
+                            .flex()
+                            .flex_col()
+                            .gap(px(4.0))
+                            .child(
+                                div()
+                                    .text_size(px(11.0))
+                                    .text_color(theme.text_muted)
+                                    .child(t(locale, "projects.tasks_pending_label")),
+                            )
+                            .child(
+                                div()
+                                    .text_lg()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(theme.accent_secondary)
+                                    .child(pending.to_string()),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .p(px(12.0))
+                            .rounded(theme.radius_md())
+                            .bg(theme.bg_canvas)
+                            .border_1()
+                            .border_color(theme.border_subtle)
+                            .flex()
+                            .flex_col()
+                            .gap(px(4.0))
+                            .child(
+                                div()
+                                    .text_size(px(11.0))
+                                    .text_color(theme.text_muted)
+                                    .child(t(locale, "projects.status_completed")),
+                            )
+                            .child(
+                                div()
+                                    .text_lg()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(surface.emerald)
+                                    .child(done.to_string()),
+                            ),
+                    ),
+            );
+
+        let mut page = div().w_full().flex().flex_col().gap(px(14.0)).child(hero);
+
+        if items.is_empty() {
+            page = page.child(
+                div()
+                    .w_full()
+                    .p(px(16.0))
+                    .rounded(theme.radius_lg())
+                    .bg(surface.card_bg)
+                    .border_1()
+                    .border_color(surface.card_border)
+                    .child(render_section_empty(
+                        "projects-empty-tasks-page",
+                        &t(locale, "projects.empty_tasks"),
+                        locale,
+                        theme,
+                        cx,
+                    )),
+            );
+            return page;
+        }
+
+        if !pending_items.is_empty() {
+            page = page.child(
+                div()
+                    .w_full()
+                    .p(px(14.0))
+                    .rounded(theme.radius_lg())
+                    .bg(surface.card_bg)
+                    .border_1()
+                    .border_color(surface.card_border)
+                    .flex()
+                    .flex_col()
+                    .gap(px(10.0))
+                    .child(render_section_header(
+                        "projects-tasks-todo-header",
+                        t(locale, "projects.tasks_todo_title"),
+                        pending,
+                        None,
+                        locale,
+                        theme,
+                        cx,
+                    ))
+                    .child(
+                        div().w_full().flex().flex_col().gap(px(8.0)).children(
+                            pending_items
+                                .into_iter()
+                                .map(|item| render_task_row(item, theme, cx)),
+                        ),
+                    ),
+            );
+        }
+
+        if !completed_items.is_empty() {
+            page = page.child(
+                div()
+                    .w_full()
+                    .p(px(14.0))
+                    .rounded(theme.radius_lg())
+                    .bg(surface.card_bg)
+                    .border_1()
+                    .border_color(surface.card_border)
+                    .flex()
+                    .flex_col()
+                    .gap(px(10.0))
+                    .child(render_section_header(
+                        "projects-tasks-done-header",
+                        t(locale, "projects.status_completed"),
+                        done,
+                        None,
+                        locale,
+                        theme,
+                        cx,
+                    ))
+                    .child(
+                        div().w_full().flex().flex_col().gap(px(8.0)).children(
+                            completed_items
+                                .into_iter()
+                                .map(|item| render_task_row(item, theme, cx)),
+                        ),
+                    ),
+            );
+        }
+
+        page
+    }
+}
+
+fn render_section_header(
+    id: &'static str,
+    title: String,
+    count: usize,
+    view_all_filter: Option<ProjectsFilter>,
+    locale: Locale,
+    theme: &SemanticTheme,
+    cx: &Context<RootView>,
+) -> impl IntoElement {
+    let right_el = if let Some(target) = view_all_filter {
+        div()
+            .id(format!("{id}-view-all"))
+            .cursor_pointer()
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.set_projects_filter(target, cx);
+            }))
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(4.0))
+            .text_xs()
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(theme.accent_primary)
+            .child(t(locale, "dashboard.view_all"))
+            .child(app_icon(
+                AppIcon::ChevronRight,
+                IconSize::Xs,
+                IconTone::AccentPrimary,
+                theme,
+            ))
+            .into_any_element()
+    } else {
+        div()
+            .text_xs()
+            .text_color(theme.text_muted)
+            .child(count.to_string())
+            .into_any_element()
+    };
+
+    div()
+        .id(id)
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .gap(px(8.0))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .text_sm()
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(theme.text_primary)
+                        .child(title),
+                )
+                .children(view_all_filter.is_some().then(|| {
+                    div()
+                        .text_xs()
+                        .text_color(theme.text_muted)
+                        .child(count.to_string())
+                })),
+        )
+        .child(right_el)
 }
 
 fn render_savings_card(
@@ -166,14 +537,12 @@ fn render_savings_card(
     let title_for_modal = item.title.clone();
     let remaining = item.remaining;
     let wallet_name = item.wallet_name.clone();
-    let is_dark = theme.mode.is_dark();
     let hover_bg = surface.tile_hover_bg;
 
     let mut row = div()
         .id(format!("savings-project-card-{idx}-{project_id}"))
         .w_full()
-        .py(px(12.0))
-        .px(px(4.0))
+        .py(px(10.0))
         .rounded(theme.radius_md())
         .cursor_pointer()
         .hover(move |s| s.bg(hover_bg));
@@ -185,40 +554,24 @@ fn render_savings_card(
     }))
     .flex()
     .flex_col()
-    .gap(px(10.0))
-    // Top: Title + countdown/wallet on left, + Allocate pill on right
+    .gap(px(8.0))
     .child(
         div()
             .w_full()
             .flex()
             .flex_row()
-            .items_start()
+            .items_center()
             .justify_between()
             .gap(px(10.0))
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap(px(3.0))
-                    .child(
-                        div()
-                            .w_full()
-                            .truncate()
-                            .text_sm()
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(theme.text_primary)
-                            .child(item.title.clone()),
-                    )
-                    .child(
-                        div()
-                            .w_full()
-                            .truncate()
-                            .text_xs()
-                            .text_color(theme.text_muted)
-                            .child(item.subtitle.clone()),
-                    ),
+                    .truncate()
+                    .text_sm()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(theme.text_primary)
+                    .child(item.title.clone()),
             )
             .child(if item.is_completed {
                 Badge::new(t(locale, "projects.status_completed"))
@@ -229,12 +582,14 @@ fn render_savings_card(
                 div()
                     .id(format!("savings-allocate-btn-{project_id}"))
                     .flex_shrink_0()
-                    .px(px(12.0))
-                    .py(px(6.0))
-                    .rounded(theme.radius_md())
-                    .bg(theme.primary)
+                    .px(px(10.0))
+                    .py(px(4.0))
+                    .rounded_full()
+                    .bg(surface.tonal_bg)
+                    .border_1()
+                    .border_color(surface.card_border)
                     .cursor_pointer()
-                    .hover(|s| s.bg(theme.primary_hover))
+                    .hover(|s| s.border_color(theme.accent_primary))
                     .flex()
                     .flex_row()
                     .items_center()
@@ -255,24 +610,19 @@ fn render_savings_card(
                     .child(app_icon(
                         AppIcon::Add,
                         IconSize::Xs,
-                        if is_dark {
-                            IconTone::Default
-                        } else {
-                            IconTone::OnPrimaryButton
-                        },
+                        IconTone::AccentPrimary,
                         theme,
                     ))
                     .child(
                         div()
                             .text_xs()
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(gpui_kit::white())
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(theme.accent_primary)
                             .child(t(locale, "projects.allocate_short_btn")),
                     )
                     .into_any_element()
             }),
     )
-    // Middle: Allocated / Target RWF + pct
     .child(
         div()
             .w_full()
@@ -283,12 +633,12 @@ fn render_savings_card(
             .gap(px(8.0))
             .child(
                 div()
+                    .flex_1()
                     .min_w_0()
                     .truncate()
                     .text_xs()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(theme.text_primary)
-                    .child(item.progress_text.clone()),
+                    .text_color(theme.text_muted)
+                    .child(format!("{} · {}", item.progress_text, item.subtitle)),
             )
             .child(
                 div()
@@ -299,10 +649,9 @@ fn render_savings_card(
                     .child(format!("{}%", item.pct.clamp(0, 100))),
             ),
     )
-    // Progress bar track
     .child(
         ProgressTrack::new()
-            .h(px(5.0))
+            .h(px(4.0))
             .rounded(PresetRadius::FULL)
             .bg(theme.bg_elevated)
             .theme(theme)
@@ -543,9 +892,37 @@ fn render_task_row(
         .child(
             div()
                 .flex_shrink_0()
-                .text_xs()
-                .text_color(theme.text_muted)
-                .child(item.due_label.clone()),
+                .px(px(8.0))
+                .py(px(4.0))
+                .rounded_full()
+                .bg(theme.bg_surface)
+                .border_1()
+                .border_color(theme.border_subtle)
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(4.0))
+                .child(app_icon(
+                    AppIcon::Calendar,
+                    IconSize::Xs,
+                    if is_completed {
+                        IconTone::Muted
+                    } else {
+                        IconTone::AccentPrimary
+                    },
+                    theme,
+                ))
+                .child(
+                    div()
+                        .text_size(px(11.0))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(if is_completed {
+                            theme.text_muted
+                        } else {
+                            theme.text_secondary
+                        })
+                        .child(item.due_label.clone()),
+                ),
         )
 }
 

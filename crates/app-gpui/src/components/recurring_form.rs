@@ -49,7 +49,21 @@ impl RecurringForm {
             .recurring_next_due_override
             .unwrap_or(computed_due);
 
-        let schedule_block = if freq == RecurringFrequency::Weekly {
+        let schedule_block = if freq == RecurringFrequency::Daily {
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(6.0))
+                .child(Self::render_frequency_select(freq, locale, theme, cx))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(theme.text_muted)
+                        .child(t(locale, "money_page.recurring_daily_note")),
+                )
+                .into_any_element()
+        } else if freq == RecurringFrequency::Weekly {
             div()
                 .w_full()
                 .flex()
@@ -122,6 +136,38 @@ impl RecurringForm {
                         .child(Self::render_category_select(state, locale, theme, cx)),
                 ),
         );
+
+        let has_savings_projects = state.projects.iter().any(|p| {
+            p.connect_to_savings
+                || p.item_kind == umuryango_core_domain::models::ProjectItemKind::Savings
+        });
+        let has_linkable_loans = state.loans.iter().any(|l| {
+            l.status != umuryango_core_domain::models::LoanStatus::Repaid
+                || state.entity_form.recurring_linked_loan_id == Some(l.id)
+        });
+        if has_savings_projects && has_linkable_loans {
+            form = form.child(
+                div()
+                    .w_full()
+                    .grid()
+                    .grid_cols(2)
+                    .gap(px(10.0))
+                    .child(
+                        div()
+                            .min_w_0()
+                            .child(Self::render_linked_project_select(state, locale, theme, cx)),
+                    )
+                    .child(
+                        div()
+                            .min_w_0()
+                            .child(Self::render_linked_loan_select(state, locale, theme, cx)),
+                    ),
+            );
+        } else if has_savings_projects {
+            form = form.child(Self::render_linked_project_select(state, locale, theme, cx));
+        } else if has_linkable_loans {
+            form = form.child(Self::render_linked_loan_select(state, locale, theme, cx));
+        }
 
         form
     }
@@ -225,6 +271,7 @@ impl RecurringForm {
         cx: &Context<RootView>,
     ) -> impl IntoElement {
         match state.entity_form.recurring_frequency {
+            RecurringFrequency::Daily => div().into_any_element(),
             RecurringFrequency::Weekly => {
                 Self::render_weekday_chips(state.entity_form.recurring_weekday, locale, theme, cx)
                     .into_any_element()
@@ -251,6 +298,134 @@ impl RecurringForm {
             )
             .into_any_element(),
         }
+    }
+
+    fn render_linked_project_select(
+        state: &AppState,
+        locale: Locale,
+        theme: &SemanticTheme,
+        cx: &Context<RootView>,
+    ) -> impl IntoElement {
+        let view = cx.entity().clone();
+        let selected_val = state
+            .entity_form
+            .recurring_linked_project_id
+            .map(|id| id.to_string())
+            .unwrap_or_else(|| "none".to_string());
+
+        let projects: Vec<(String, String)> = state
+            .projects
+            .iter()
+            .filter(|p| {
+                p.connect_to_savings
+                    || p.item_kind == umuryango_core_domain::models::ProjectItemKind::Savings
+            })
+            .map(|p| (p.id.to_string(), p.name.clone()))
+            .collect();
+
+        let mut items = Vec::with_capacity(projects.len() + 1);
+        items.push(SelectItem::new(
+            ElementId::Name("modal-rec-proj-none".into()),
+            "none",
+            t(locale, "money_page.recurring_linked_none"),
+        ));
+        for (pid, pname) in projects {
+            items.push(SelectItem::new(
+                ElementId::Name(format!("modal-rec-proj-{pid}").into()),
+                pid,
+                pname,
+            ));
+        }
+
+        let select = styled_outlined_select("modal-recurring-project-select", theme)
+            .value(selected_val)
+            .placeholder(t(locale, "money_page.recurring_linked_none"))
+            .max_content_height(200.0)
+            .items(items)
+            .on_value_change(move |val: &SharedString, _window, cx| {
+                let parsed = if val.as_ref() == "none" {
+                    None
+                } else {
+                    uuid::Uuid::parse_str(val.as_ref()).ok()
+                };
+                view.update(cx, |this, cx| {
+                    this.state.entity_form.recurring_linked_project_id = parsed;
+                    if parsed.is_some() {
+                        this.state.entity_form.recurring_linked_loan_id = None;
+                    }
+                    cx.notify();
+                });
+            });
+
+        Field::new()
+            .gap(px(6.0))
+            .theme(theme)
+            .child(Label::new(t(locale, "money_page.recurring_linked_project_label")).theme(theme))
+            .child(select)
+    }
+
+    fn render_linked_loan_select(
+        state: &AppState,
+        locale: Locale,
+        theme: &SemanticTheme,
+        cx: &Context<RootView>,
+    ) -> impl IntoElement {
+        let view = cx.entity().clone();
+        let selected_val = state
+            .entity_form
+            .recurring_linked_loan_id
+            .map(|id| id.to_string())
+            .unwrap_or_else(|| "none".to_string());
+
+        let loans: Vec<(String, String)> = state
+            .loans
+            .iter()
+            .filter(|l| {
+                l.status != umuryango_core_domain::models::LoanStatus::Repaid
+                    || state.entity_form.recurring_linked_loan_id == Some(l.id)
+            })
+            .map(|l| (l.id.to_string(), l.counterparty_name.clone()))
+            .collect();
+
+        let mut items = Vec::with_capacity(loans.len() + 1);
+        items.push(SelectItem::new(
+            ElementId::Name("modal-rec-loan-none".into()),
+            "none",
+            t(locale, "money_page.recurring_linked_none"),
+        ));
+        for (lid, lname) in loans {
+            items.push(SelectItem::new(
+                ElementId::Name(format!("modal-rec-loan-{lid}").into()),
+                lid,
+                lname,
+            ));
+        }
+
+        let select = styled_outlined_select("modal-recurring-loan-select", theme)
+            .value(selected_val)
+            .placeholder(t(locale, "money_page.recurring_linked_none"))
+            .max_content_height(200.0)
+            .items(items)
+            .on_value_change(move |val: &SharedString, _window, cx| {
+                let parsed = if val.as_ref() == "none" {
+                    None
+                } else {
+                    uuid::Uuid::parse_str(val.as_ref()).ok()
+                };
+                view.update(cx, |this, cx| {
+                    this.state.entity_form.recurring_linked_loan_id = parsed;
+                    if parsed.is_some() {
+                        this.state.entity_form.recurring_linked_project_id = None;
+                    }
+                    cx.notify();
+                });
+            });
+
+        Field::new()
+            .gap(px(6.0))
+            .theme(theme)
+            .child(Label::new(t(locale, "money_page.recurring_linked_loan_label")).theme(theme))
+            .child(select)
     }
 
     fn render_weekday_chips(
@@ -977,6 +1152,7 @@ pub(crate) fn compute_recurring_next_due_date(
     yearly_day: u32,
 ) -> NaiveDate {
     match freq {
+        RecurringFrequency::Daily => today,
         RecurringFrequency::Weekly => {
             let target = weekday.min(6) as i64;
             let current = today.weekday().num_days_from_monday() as i64;
@@ -1037,6 +1213,7 @@ fn days_in_month(year: i32, month: u32) -> u32 {
 
 fn frequency_label(locale: Locale, freq: RecurringFrequency) -> String {
     let key = match freq {
+        RecurringFrequency::Daily => "money_page.freq_daily",
         RecurringFrequency::Weekly => "money_page.freq_weekly",
         RecurringFrequency::Monthly => "money_page.freq_monthly",
         RecurringFrequency::Quarterly => "money_page.freq_quarterly",

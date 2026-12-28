@@ -567,8 +567,15 @@ impl SyncWorker {
                 }
                 Err(e) => MutationOutcome::failed(Self::record_sync_error(db, item.id, &e)),
             },
-            SyncMutation::AllocateProject { project_id, amount } => {
-                match client.allocate_project(*project_id, *amount).await {
+            SyncMutation::AllocateProject {
+                project_id,
+                amount,
+                source_wallet_id,
+            } => {
+                match client
+                    .allocate_project(*project_id, *amount, *source_wallet_id)
+                    .await
+                {
                     Ok(server_project) => {
                         let locked = db.lock().unwrap();
                         let _ = ProjectRepository::new(&locked).save_project(&server_project);

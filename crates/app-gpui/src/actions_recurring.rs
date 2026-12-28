@@ -151,6 +151,7 @@ impl RootView {
         self.state.entity_form.recurring_recipient_wallet_id = rule.recipient_wallet_id;
         self.state.entity_form.recurring_recipient_wallet_name = recipient_wallet_name.clone();
         self.state.entity_form.recurring_linked_loan_id = rule.linked_loan_id;
+        self.state.entity_form.recurring_linked_project_id = rule.linked_project_id;
 
         self.entity_modal_inputs
             .primary
@@ -214,6 +215,7 @@ impl RootView {
         self.state.entity_form.recurring_recipient_wallet_id = rule.recipient_wallet_id;
         self.state.entity_form.recurring_recipient_wallet_name = recipient_wallet_name.clone();
         self.state.entity_form.recurring_linked_loan_id = rule.linked_loan_id;
+        self.state.entity_form.recurring_linked_project_id = rule.linked_project_id;
 
         self.entity_modal_inputs
             .amount
@@ -313,6 +315,7 @@ impl RootView {
             existing.recipient_wallet_id = recipient_wallet_id;
             existing.recipient_wallet_name = recipient_wallet_name;
             existing.linked_loan_id = form.recurring_linked_loan_id;
+            existing.linked_project_id = form.recurring_linked_project_id;
             existing.updated_at = now;
             (existing.clone(), "money_page.recurring_updated_toast")
         } else {
@@ -331,6 +334,7 @@ impl RootView {
                 recipient_wallet_id,
                 recipient_wallet_name,
                 linked_loan_id: form.recurring_linked_loan_id,
+                linked_project_id: form.recurring_linked_project_id,
                 is_active: true,
                 created_at: now,
                 updated_at: now,
@@ -631,6 +635,38 @@ impl RootView {
         cx.notify();
     }
 
+    pub fn skip_recurring_due_occurrence(&mut self, rule_id: Uuid, cx: &mut Context<Self>) {
+        let Some(rule) = self
+            .state
+            .recurring_rules
+            .iter_mut()
+            .find(|r| r.id == rule_id)
+        else {
+            return;
+        };
+        rule.next_due_date = rule.frequency.advance_date(rule.next_due_date);
+        rule.updated_at = Utc::now();
+        let updated = rule.clone();
+
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(db_lock) = self.db.as_ref().and_then(|d| d.lock().ok()) {
+            let repo = RecurringRepository::new(&db_lock);
+            let _ = repo.save_recurring_rule(&updated);
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = updated;
+
+        self.sync_android_local_reminders();
+        self.state.set_toast(
+            t(
+                self.state.locale,
+                "money_page.recurring_skipped_break_toast",
+            ),
+            false,
+        );
+        cx.notify();
+    }
+
     pub fn delete_recurring_rule(&mut self, rule_id: Uuid, cx: &mut Context<Self>) {
         let before = self.state.recurring_rules.len();
         self.state.recurring_rules.retain(|r| r.id != rule_id);
@@ -669,11 +705,13 @@ impl RootView {
             let repo = RecurringRepository::new(&db_lock);
             let _ = repo.save_recurring_payment(&record);
         }
+        let paid_wallet_id = record.wallet_id;
         let paid_amount = record.amount;
         let paid_at = record.created_at;
         self.state.recurring_payments.insert(0, record);
 
         let mut linked_loan_id = None;
+        let mut linked_project_id = None;
         if let Some(rule) = self
             .state
             .recurring_rules
@@ -681,6 +719,7 @@ impl RootView {
             .find(|r| r.id == rule_id)
         {
             linked_loan_id = rule.linked_loan_id;
+            linked_project_id = rule.linked_project_id;
             rule.next_due_date = rule.frequency.advance_date(rule.next_due_date);
             rule.updated_at = Utc::now();
             let updated = rule.clone();
@@ -723,6 +762,50 @@ impl RootView {
                     .api
                     .run(async move { client.repay_loan(loan_id, paid_amount).await });
             }
+        }
+
+        if let Some(project_id) = linked_project_id
+            && let Some(project) = self.state.projects.iter_mut().find(|p| p.id == project_id)
+        {
+            let new_allocated = project.allocated_amount + paid_amount;
+            let is_completed =
+                project.target_amount > Decimal::ZERO && new_allocated >= project.target_amount;
+            project.allocated_amount = new_allocated;
+            project.is_completed = is_completed;
+            project.status = if is_completed {
+                umuryango_core_domain::models::ProjectStatus::Completed
+            } else {
+                umuryango_core_domain::models::ProjectStatus::InProgress
+            };
+            project.updated_at = Utc::now();
+            let updated_project = project.clone();
+
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(db_lock) = self.db.as_ref().and_then(|d| d.lock().ok()) {
+                let repo = umuryango_storage_local::ProjectRepository::new(&db_lock);
+                let _ = repo.save_project(&updated_project);
+                if self.state.auth_token.is_none() || self.state.sync_status == SyncStatus::Offline
+                {
+                    let queue = umuryango_storage_local::SyncQueueRepository::new(&db_lock);
+                    let _ =
+                        queue.enqueue(&umuryango_storage_local::SyncMutation::AllocateProject {
+                            project_id,
+                            amount: paid_amount,
+                            source_wallet_id: paid_wallet_id,
+                        });
+                }
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            if self.state.auth_token.is_some() && self.state.sync_status != SyncStatus::Offline {
+                let client = self.api.client.clone();
+                let _ = self.api.run(async move {
+                    client
+                        .allocate_project(project_id, paid_amount, paid_wallet_id)
+                        .await
+                });
+            }
+            #[cfg(target_arch = "wasm32")]
+            let _ = updated_project;
         }
 
         self.sync_android_local_reminders();

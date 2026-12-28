@@ -8,14 +8,13 @@ pub mod project_detail;
 use chrono::Utc;
 use gpui_kit::{
     ColorSpace, Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px,
+    StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px, svg,
 };
 use umuryango_i18n::t;
 
 use crate::RootView;
 use crate::common::{Button, ButtonSize, ScrollArea, ScrollbarMode};
-use crate::components::dashboard::surface::DashboardSurface;
-use crate::components::icon::AppIcon;
+use crate::components::icon::{AppIcon, IconSize};
 use crate::hooks::use_mobile::is_mobile;
 use crate::state::{ActiveModal, AppState, ProjectsFilter};
 use crate::theme::SemanticTheme;
@@ -57,77 +56,13 @@ impl ProjectsScreen {
         let h_pad = if mobile { 14.0 } else { 24.0 };
         let top_pad = if mobile { 14.0 } else { 24.0 };
         let filter = state.projects_filter;
-        let surface = DashboardSurface::from_theme(theme);
-
-        let filter_pills = [
-            (
-                ProjectsFilter::All,
-                "proj-pill-all",
-                t(locale, "projects.tab_all"),
-            ),
-            (
-                ProjectsFilter::Savings,
-                "proj-pill-savings",
-                t(locale, "projects.tab_savings"),
-            ),
-            (
-                ProjectsFilter::Events,
-                "proj-pill-events",
-                t(locale, "projects.tab_events"),
-            ),
-            (
-                ProjectsFilter::Tasks,
-                "proj-pill-tasks",
-                t(locale, "projects.tab_tasks"),
-            ),
-        ];
-        let mut pill_row = div()
-            .w_full()
-            .flex()
-            .flex_row()
-            .flex_wrap()
-            .items_center()
-            .gap(px(8.0));
-        for (filt, pill_id, label) in filter_pills {
-            let selected = filter == filt;
-            let bg = if selected {
-                theme.accent_primary
-            } else {
-                surface.card_bg
-            };
-            let border = if selected {
-                theme.accent_primary
-            } else {
-                surface.card_border
-            };
-            let text_col = if selected {
-                gpui_kit::white()
-            } else {
-                theme.text_secondary
-            };
-            pill_row = pill_row.child(
-                div()
-                    .id(pill_id)
-                    .px(px(14.0))
-                    .py(px(6.0))
-                    .rounded_full()
-                    .bg(bg)
-                    .border_1()
-                    .border_color(border)
-                    .cursor_pointer()
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.set_projects_filter(filt, cx);
-                    }))
-                    .text_xs()
-                    .font_weight(if selected {
-                        FontWeight::BOLD
-                    } else {
-                        FontWeight::MEDIUM
-                    })
-                    .text_color(text_col)
-                    .child(label),
-            );
-        }
+        let is_subpage = filter != ProjectsFilter::All;
+        let page_title = match filter {
+            ProjectsFilter::All => t(locale, "projects.title"),
+            ProjectsFilter::Savings => t(locale, "projects.tab_savings"),
+            ProjectsFilter::Events => t(locale, "projects.tab_events"),
+            ProjectsFilter::Tasks => t(locale, "projects.tab_tasks"),
+        };
 
         let mut content = div()
             .w_full()
@@ -138,6 +73,54 @@ impl ProjectsScreen {
             .gap(px(14.0));
 
         if Self::show_page_header(mobile) {
+            let left_title = if is_subpage {
+                div()
+                    .id("projects-subpage-back-btn")
+                    .cursor_pointer()
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.set_projects_filter(ProjectsFilter::All, cx);
+                    }))
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(10.0))
+                    .child(
+                        div()
+                            .size(px(32.0))
+                            .rounded_full()
+                            .bg(theme.bg_surface)
+                            .border_1()
+                            .border_color(theme.border_subtle)
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .child(
+                                svg()
+                                    .path(AppIcon::ArrowLeft.asset_path())
+                                    .size(px(IconSize::Sm.px()))
+                                    .text_color(theme.text_primary),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .text_lg()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(theme.text_primary)
+                            .child(page_title),
+                    )
+                    .into_any_element()
+            } else {
+                div()
+                    .min_w_0()
+                    .flex_1()
+                    .truncate()
+                    .text_xl()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(theme.text_primary)
+                    .child(page_title)
+                    .into_any_element()
+            };
+
             content = content.child(
                 div()
                     .w_full()
@@ -146,21 +129,16 @@ impl ProjectsScreen {
                     .items_center()
                     .justify_between()
                     .gap(px(10.0))
-                    .child(
-                        div()
-                            .min_w_0()
-                            .flex_1()
-                            .truncate()
-                            .text_xl()
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(theme.text_primary)
-                            .child(t(locale, "projects.title")),
-                    )
+                    .child(left_title)
                     .child(
                         Button::new("projects-add-btn")
                             .size(ButtonSize::Sm)
                             .icon_start(AppIcon::Add)
-                            .label(t(locale, "projects.new_project"))
+                            .label(match filter {
+                                ProjectsFilter::Tasks => t(locale, "projects.new_task_btn"),
+                                ProjectsFilter::Events => t(locale, "projects.new_event_btn"),
+                                _ => t(locale, "projects.new_project"),
+                            })
                             .theme(theme)
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.open_modal(ActiveModal::AddProject, window, cx);
@@ -169,32 +147,34 @@ impl ProjectsScreen {
             );
         }
 
-        content = content
-            .child(ProjectsHeroCard::render(
-                &snap.hero, locale, mobile, theme, cx,
-            ))
-            .child(pill_row);
-
-        if matches!(filter, ProjectsFilter::All | ProjectsFilter::Savings) {
-            content = content.child(ProjectsSections::render_savings_section(
-                &snap.savings_cards,
-                locale,
-                theme,
-                cx,
-            ));
-        }
-
         if filter == ProjectsFilter::All {
+            content = content
+                .child(ProjectsHeroCard::render(
+                    &snap.hero, locale, mobile, theme, cx,
+                ))
+                .child(ProjectsSections::render_savings_section(
+                    &snap.savings_cards,
+                    Some(3),
+                    Some(ProjectsFilter::Savings),
+                    locale,
+                    theme,
+                    cx,
+                ));
+
             if mobile {
                 content = content
                     .child(ProjectsSections::render_events_section(
                         &snap.event_rows,
+                        Some(3),
+                        Some(ProjectsFilter::Events),
                         locale,
                         theme,
                         cx,
                     ))
                     .child(ProjectsSections::render_tasks_section(
                         &snap.task_rows,
+                        Some(3),
+                        Some(ProjectsFilter::Tasks),
                         locale,
                         theme,
                         cx,
@@ -208,27 +188,46 @@ impl ProjectsScreen {
                         .gap(px(14.0))
                         .child(ProjectsSections::render_events_section(
                             &snap.event_rows,
+                            Some(3),
+                            Some(ProjectsFilter::Events),
                             locale,
                             theme,
                             cx,
                         ))
                         .child(ProjectsSections::render_tasks_section(
                             &snap.task_rows,
+                            Some(3),
+                            Some(ProjectsFilter::Tasks),
                             locale,
                             theme,
                             cx,
                         )),
                 );
             }
+        } else if filter == ProjectsFilter::Savings {
+            content = content
+                .child(ProjectsHeroCard::render(
+                    &snap.hero, locale, mobile, theme, cx,
+                ))
+                .child(ProjectsSections::render_savings_section(
+                    &snap.savings_cards,
+                    None,
+                    None,
+                    locale,
+                    theme,
+                    cx,
+                ));
         } else if filter == ProjectsFilter::Events {
             content = content.child(ProjectsSections::render_events_section(
                 &snap.event_rows,
+                None,
+                None,
                 locale,
                 theme,
                 cx,
             ));
         } else if filter == ProjectsFilter::Tasks {
-            content = content.child(ProjectsSections::render_tasks_section(
+            content = content.child(ProjectsSections::render_tasks_page(
                 &snap.task_rows,
                 locale,
                 theme,

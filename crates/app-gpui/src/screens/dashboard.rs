@@ -19,10 +19,10 @@ use gpui_kit::{
     ParentElement, StatefulInteractiveElement, Styled, Window, div, linear_color_stop,
     linear_gradient, px, svg,
 };
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t, t_args};
 
 use crate::RootView;
-use crate::common::{ScrollArea, ScrollbarMode};
+use crate::common::{Avatar, AvatarSize, ScrollArea, ScrollbarMode};
 use crate::components::dashboard::{
     DashboardSurface, HomeCommitments, HomeHero, RecentTransactionsCard, RecentTxMode,
 };
@@ -117,23 +117,29 @@ impl DashboardScreen {
             && state.transactions.is_empty()
             && !state.onboarding_strip_dismissed;
 
-        let mut content = div()
-            .w_full()
-            .max_w(px(1440.0))
-            .flex()
-            .flex_col()
-            .gap(gap)
-            .children(SmsPendingBanner::render(
-                "dash-sms-pending-banner",
-                sms_pending_count,
-                locale,
-                theme,
-                cx,
-            ))
-            .children(
-                show_onboarding_strip
-                    .then(|| Self::render_onboarding_strip(snap.is_family, locale, theme, cx)),
-            );
+        let due_recurring_count = state.due_recurring_rules_count();
+
+        let mut content =
+            div()
+                .w_full()
+                .max_w(px(1440.0))
+                .flex()
+                .flex_col()
+                .gap(gap)
+                .children(SmsPendingBanner::render(
+                    "dash-sms-pending-banner",
+                    sms_pending_count,
+                    locale,
+                    theme,
+                    cx,
+                ))
+                .children((due_recurring_count > 0).then(|| {
+                    Self::render_due_recurring_banner(due_recurring_count, locale, theme, cx)
+                }))
+                .children(
+                    show_onboarding_strip
+                        .then(|| Self::render_onboarding_strip(snap.is_family, locale, theme, cx)),
+                );
 
         let loans_card = HomeCommitments::render_loans_preview_card(state, theme, cx);
         let recurring_card = HomeCommitments::render_recurring_preview_card(state, theme, cx);
@@ -144,7 +150,12 @@ impl DashboardScreen {
                 .child(recent_txs_card)
                 .child(wallets_card)
                 .child(loans_card)
-                .child(recurring_card);
+                .child(recurring_card)
+                .children(
+                    (snap.is_family && !state.family_members.is_empty()).then(|| {
+                        Self::render_family_members_card(state, is_mobile, locale, theme, cx)
+                    }),
+                );
         } else {
             // Tablet & Desktop: Calm, focused overview (Hero + Recent Activity, Wallets, Loans + Recurring)
             content = content
@@ -176,6 +187,11 @@ impl DashboardScreen {
                         .gap(gap)
                         .child(loans_card)
                         .child(recurring_card),
+                )
+                .children(
+                    (snap.is_family && !state.family_members.is_empty()).then(|| {
+                        Self::render_family_members_card(state, is_mobile, locale, theme, cx)
+                    }),
                 );
         }
 
@@ -446,4 +462,225 @@ fn render_quick_action_pill(
         btn = btn.w_full().min_w_0();
     }
     btn
+}
+
+impl DashboardScreen {
+    fn render_family_members_card(
+        state: &AppState,
+        _is_mobile: bool,
+        locale: Locale,
+        theme: &SemanticTheme,
+        cx: &Context<RootView>,
+    ) -> impl IntoElement {
+        let surface = DashboardSurface::from_theme(theme);
+        let mut list = div().w_full().flex().flex_col().gap(px(8.0));
+
+        for m in state.family_members.iter().take(6) {
+            let member_uid = m.user_id;
+            let role_label = match m.role {
+                umuryango_core_domain::models::FamilyRole::Head => {
+                    t(locale, "members.role_head_short")
+                }
+                umuryango_core_domain::models::FamilyRole::Custodian => {
+                    t(locale, "members.role_custodian_short")
+                }
+                umuryango_core_domain::models::FamilyRole::Member => {
+                    t(locale, "members.role_member_short")
+                }
+            };
+            let is_head = matches!(m.role, umuryango_core_domain::models::FamilyRole::Head);
+            let role_color = if is_head {
+                theme.accent_secondary
+            } else {
+                theme.text_muted
+            };
+
+            list = list.child(
+                div()
+                    .id(("dash-member-card", member_uid.as_u128() as usize))
+                    .w_full()
+                    .px(px(12.0))
+                    .py(px(10.0))
+                    .rounded(theme.radius_md())
+                    .bg(theme.bg_canvas)
+                    .border_1()
+                    .border_color(theme.border_subtle)
+                    .cursor_pointer()
+                    .hover(|s| s.border_color(theme.accent_primary))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.select_screen(crate::state::Screen::Members, cx);
+                        this.open_member_detail(member_uid, cx);
+                    }))
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(10.0))
+                    .child(
+                        div()
+                            .min_w_0()
+                            .flex_1()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(10.0))
+                            .child(Avatar::from_profile(
+                                &m.full_name,
+                                m.avatar_url.as_deref(),
+                                AvatarSize::Sm,
+                                theme,
+                            ))
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .flex_1()
+                                    .text_xs()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(theme.text_primary)
+                                    .truncate()
+                                    .child(m.full_name.clone()),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex_shrink_0()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(6.0))
+                            .child(
+                                div()
+                                    .text_size(px(11.0))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(role_color)
+                                    .child(role_label),
+                            )
+                            .child(
+                                svg()
+                                    .path(AppIcon::ChevronRight.asset_path())
+                                    .size(px(IconSize::Xs.px()))
+                                    .text_color(theme.text_muted),
+                            ),
+                    ),
+            );
+        }
+
+        div()
+            .w_full()
+            .p(px(16.0))
+            .rounded(px(16.0))
+            .bg(surface.card_bg)
+            .border_1()
+            .border_color(surface.card_border)
+            .flex()
+            .flex_col()
+            .gap(px(12.0))
+            .child(
+                div()
+                    .w_full()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(8.0))
+                    .child(
+                        div()
+                            .text_sm()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(theme.text_primary)
+                            .child(t(locale, "nav.members")),
+                    )
+                    .child(
+                        div()
+                            .id("dash-members-view-all")
+                            .cursor_pointer()
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.select_screen(crate::state::Screen::Members, cx);
+                            }))
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(4.0))
+                            .text_xs()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(theme.accent_primary)
+                            .child(t(locale, "dashboard.view_all"))
+                            .child(
+                                svg()
+                                    .path(AppIcon::ChevronRight.asset_path())
+                                    .size(px(IconSize::Xs.px()))
+                                    .text_color(theme.accent_primary),
+                            ),
+                    ),
+            )
+            .child(list)
+    }
+
+    fn render_due_recurring_banner(
+        due_count: usize,
+        locale: Locale,
+        theme: &SemanticTheme,
+        cx: &Context<RootView>,
+    ) -> impl IntoElement {
+        let surface = DashboardSurface::from_theme(theme);
+        let msg = t_args(
+            locale,
+            "money_page.recurring_banner_pending",
+            &[("count", &due_count.to_string())],
+        );
+        div()
+            .id("dash-due-recurring-banner")
+            .w_full()
+            .px(px(14.0))
+            .py(px(10.0))
+            .rounded(px(14.0))
+            .bg(surface.card_bg)
+            .border_1()
+            .border_color(theme.accent_primary.opacity(0.45))
+            .cursor_pointer()
+            .hover(|s| s.border_color(theme.accent_primary))
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.select_screen(crate::state::Screen::Notifications, cx);
+            }))
+            .flex()
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .gap(px(10.0))
+            .child(
+                div()
+                    .min_w_0()
+                    .flex_1()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(8.0))
+                    .child(
+                        svg()
+                            .path(AppIcon::Bell.asset_path())
+                            .size(px(IconSize::Sm.px()))
+                            .text_color(theme.accent_primary),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(theme.text_primary)
+                            .truncate()
+                            .child(msg),
+                    ),
+            )
+            .child(
+                div()
+                    .flex_shrink_0()
+                    .px(px(10.0))
+                    .py(px(4.0))
+                    .rounded_full()
+                    .bg(theme.accent_primary)
+                    .text_xs()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(gpui_kit::white())
+                    .child(t(locale, "money_page.recurring_banner_review")),
+            )
+    }
 }

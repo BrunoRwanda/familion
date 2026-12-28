@@ -25,6 +25,7 @@ pub enum AvatarSize {
     #[default]
     Default, // 32px (`size-8`)
     Lg, // 40px (`size-10`)
+    Xl, // 72px
 }
 
 impl AvatarSize {
@@ -33,6 +34,7 @@ impl AvatarSize {
             Self::Sm => 24.0,
             Self::Default => 32.0,
             Self::Lg => 40.0,
+            Self::Xl => 72.0,
         }
     }
 
@@ -41,6 +43,7 @@ impl AvatarSize {
             Self::Sm => 8.0,       // size-2
             Self::Default => 10.0, // size-2.5
             Self::Lg => 12.0,      // size-3
+            Self::Xl => 16.0,
         }
     }
 }

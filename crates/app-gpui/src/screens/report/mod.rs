@@ -18,7 +18,8 @@ pub mod types;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Context, ElementId, FontWeight, IntoElement, ParentElement, Styled, Window, div, px,
+    ColorSpace, Context, ElementId, FontWeight, IntoElement, ParentElement, Styled, Window, div,
+    linear_color_stop, linear_gradient, px,
 };
 use umuryango_i18n::t;
 
@@ -70,44 +71,66 @@ impl ReportViewScreen {
             .into_any_element(),
         };
 
-        ScrollArea::new(id)
-            .vertical()
-            .scrollbar_mode(ScrollbarMode::Always)
-            .theme(theme)
+        let top_glow = linear_gradient(
+            180.0,
+            linear_color_stop(
+                theme
+                    .primary
+                    .opacity(if theme.mode.is_dark() { 0.24 } else { 0.10 }),
+                0.0,
+            ),
+            linear_color_stop(theme.bg_canvas.opacity(0.0), 0.36),
+        )
+        .color_space(ColorSpace::Oklab);
+
+        div()
+            .id(id)
+            .relative()
             .flex_1()
             .w_full()
             .h_full()
             .min_w_0()
             .min_h_0()
-            .rounded_none()
             .bg(theme.bg_canvas)
             .font_family(theme.font_family)
-            .viewport_style(move |s| {
-                *s = std::mem::take(s)
-                    .rounded_none()
-                    .pt(px(if is_mobile { 14.0 } else { 20.0 }))
-                    .pb(px(28.0) + state.safe_area.total_bottom_px())
-                    .pl(px(pad_x) + state.safe_area.left_px())
-                    .pr(px(pad_x) + state.safe_area.right_px());
-            })
+            .child(div().absolute().inset_0().bg(top_glow))
             .child(
-                div()
+                ScrollArea::new("report-scroll-area")
+                    .vertical()
+                    .scrollbar_mode(ScrollbarMode::Always)
+                    .theme(theme)
                     .w_full()
-                    .flex()
-                    .flex_col()
-                    .gap(px(16.0))
-                    .when(!is_mobile, |d| {
-                        d.child(Self::render_desktop_header(
-                            state,
-                            snap.is_family,
-                            theme,
-                            cx,
-                        ))
+                    .h_full()
+                    .min_w_0()
+                    .min_h_0()
+                    .rounded_none()
+                    .viewport_style(move |s| {
+                        *s = std::mem::take(s)
+                            .rounded_none()
+                            .pt(px(if is_mobile { 14.0 } else { 20.0 }))
+                            .pb(px(28.0) + state.safe_area.total_bottom_px())
+                            .pl(px(pad_x) + state.safe_area.left_px())
+                            .pr(px(pad_x) + state.safe_area.right_px());
                     })
-                    .child(body),
+                    .child(
+                        div()
+                            .w_full()
+                            .flex()
+                            .flex_col()
+                            .gap(px(16.0))
+                            .when(!is_mobile, |d| {
+                                d.child(Self::render_desktop_header(
+                                    state,
+                                    snap.is_family,
+                                    theme,
+                                    cx,
+                                ))
+                            })
+                            .child(body),
+                    ),
             )
             .when(state.report_share_dialog_open, |d| {
-                d.child(render_mothers_report_dialog(state, theme, cx))
+                d.child(render_mothers_report_dialog(state, is_mobile, theme, cx))
             })
     }
 

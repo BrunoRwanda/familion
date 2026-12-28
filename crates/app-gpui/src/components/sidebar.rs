@@ -67,7 +67,10 @@ impl Sidebar {
                 NavAction::Go(Screen::Notifications),
                 current == Screen::Notifications,
                 None,
-                (state.unread_notifications_count > 0).then_some(state.unread_notifications_count),
+                {
+                    let total_unread = state.total_unread_notifications_count();
+                    (total_unread > 0).then_some(total_unread)
+                },
                 theme,
                 cx,
             ));

@@ -12,12 +12,10 @@ use umuryango_i18n::{Locale, t};
 
 use super::SettingsScreenInputs;
 use crate::RootView;
-use crate::common::currencies::format_display_money;
 use crate::common::{
-    Button, ButtonSize, ButtonVariant, Card, CardContent, CardDescription, CardHeader, CardSize,
-    CardTitle, Input, InputState,
+    Button, ButtonSize, ButtonVariant, Card, CardContent, CardHeader, CardSize, CardTitle, Input,
+    InputState,
 };
-use crate::components::dashboard::DashboardSurface;
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::state::AppState;
 use crate::theme::{SemanticTheme, ThemeConfig, hex_to_hsla};
@@ -41,8 +39,7 @@ pub(super) fn render(
         .flex()
         .flex_col()
         .gap(px(14.0))
-        .child(render_live_preview_card(state, is_custom, loc, theme, cx))
-        .child(render_theme_mode_card(state, loc, theme, cx))
+        .child(render_theme_mode_card(state, is_custom, loc, theme, cx))
         .child(render_studio_presets_card(state, loc, theme, cx))
         .child(render_color_swatches_card(
             "settings-brand-color-card",
@@ -71,23 +68,38 @@ pub(super) fn render(
         .child(render_corner_radius_card(state, loc, theme, cx))
 }
 
-fn render_live_preview_card(
+fn render_theme_mode_card(
     state: &AppState,
     is_custom: bool,
     loc: Locale,
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
-    let surface = DashboardSurface::from_theme(theme);
-    let sample_balance = format_display_money(
-        rust_decimal::Decimal::from(1_250_000),
-        &state.display_currency,
-        state.currency_rate_from_rwf,
-    );
+    let modes = [
+        (
+            ThemePreferenceMode::System,
+            AppIcon::Device,
+            t(loc, "settings.appearance_system"),
+            "settings-theme-system",
+        ),
+        (
+            ThemePreferenceMode::Light,
+            AppIcon::Sun,
+            t(loc, "common.light_mode"),
+            "settings-theme-light",
+        ),
+        (
+            ThemePreferenceMode::Dark,
+            AppIcon::Moon,
+            t(loc, "common.dark_mode"),
+            "settings-theme-dark",
+        ),
+    ];
+    let row_radius = theme.radius_lg();
 
     Card::new()
         .size(CardSize::Sm)
-        .gap(px(12.0))
+        .gap(px(10.0))
         .py(px(16.0))
         .border_1()
         .border_color(theme.border_subtle)
@@ -102,7 +114,7 @@ fn render_live_preview_card(
                     .justify_between()
                     .gap(px(8.0))
                     .child(
-                        CardTitle::new(t(loc, "settings.live_preview_label"))
+                        CardTitle::new(t(loc, "settings.appearance_mode"))
                             .text_base()
                             .theme(theme),
                     )
@@ -123,105 +135,8 @@ fn render_live_preview_card(
                 .size(CardSize::Sm)
                 .flex()
                 .flex_col()
-                .gap(px(10.0))
-                .child(
-                    div()
-                        .w_full()
-                        .p(px(14.0))
-                        .rounded(theme.radius_lg())
-                        .bg(surface.gold_card_bg)
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .justify_between()
-                        .gap(px(12.0))
-                        .child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .gap(px(2.0))
-                                .child(
-                                    div()
-                                        .text_size(px(10.0))
-                                        .font_weight(FontWeight::BOLD)
-                                        .text_color(surface.on_gold_muted)
-                                        .child(t(loc, "dashboard.current_balance_caps")),
-                                )
-                                .child(
-                                    div()
-                                        .text_lg()
-                                        .font_weight(FontWeight::BOLD)
-                                        .text_color(surface.on_gold_ink)
-                                        .child(sample_balance),
-                                ),
-                        )
-                        .child(
-                            div()
-                                .px(px(12.0))
-                                .py(px(6.0))
-                                .rounded(theme.radius_md())
-                                .bg(theme.primary)
-                                .text_xs()
-                                .font_weight(FontWeight::BOLD)
-                                .text_color(surface.on_purple_ink)
-                                .child(t(loc, "dashboard.handover_btn")),
-                        ),
-                ),
-        )
-}
-
-fn render_theme_mode_card(
-    state: &AppState,
-    loc: Locale,
-    theme: &SemanticTheme,
-    cx: &Context<RootView>,
-) -> impl IntoElement {
-    let modes = [
-        (
-            ThemePreferenceMode::System,
-            AppIcon::Device,
-            t(loc, "settings.appearance_system"),
-            t(loc, "settings.appearance_system_desc"),
-            "settings-theme-system",
-        ),
-        (
-            ThemePreferenceMode::Light,
-            AppIcon::Sun,
-            t(loc, "common.light_mode"),
-            t(loc, "settings.light_theme_desc"),
-            "settings-theme-light",
-        ),
-        (
-            ThemePreferenceMode::Dark,
-            AppIcon::Moon,
-            t(loc, "common.dark_mode"),
-            t(loc, "settings.dark_theme_desc"),
-            "settings-theme-dark",
-        ),
-    ];
-    let row_radius = theme.radius_lg();
-
-    Card::new()
-        .size(CardSize::Sm)
-        .gap(px(10.0))
-        .py(px(16.0))
-        .border_1()
-        .border_color(theme.border_subtle)
-        .theme(theme)
-        .child(
-            CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                CardTitle::new(t(loc, "settings.appearance_mode"))
-                    .text_base()
-                    .theme(theme),
-            ),
-        )
-        .child(
-            CardContent::new()
-                .size(CardSize::Sm)
-                .flex()
-                .flex_col()
                 .gap(px(8.0))
-                .children(modes.into_iter().map(|(pref, icon, title, desc, row_id)| {
+                .children(modes.into_iter().map(|(pref, icon, title, row_id)| {
                     let selected = state.theme_preference == pref;
                     let border = if selected {
                         theme.accent_primary
@@ -269,22 +184,10 @@ fn render_theme_mode_card(
                                     div()
                                         .flex_1()
                                         .min_w_0()
-                                        .flex()
-                                        .flex_col()
-                                        .gap(px(2.0))
-                                        .child(
-                                            div()
-                                                .text_sm()
-                                                .font_weight(FontWeight::SEMIBOLD)
-                                                .text_color(theme.text_primary)
-                                                .child(title),
-                                        )
-                                        .child(
-                                            div()
-                                                .text_xs()
-                                                .text_color(theme.text_muted)
-                                                .child(desc),
-                                        ),
+                                        .text_sm()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(theme.text_primary)
+                                        .child(title),
                                 ),
                         )
                         .children(selected.then(|| {
@@ -310,19 +213,11 @@ fn render_studio_presets_card(
         .border_color(theme.border_subtle)
         .theme(theme)
         .child(
-            CardHeader::new()
-                .size(CardSize::Sm)
-                .theme(theme)
-                .child(
-                    CardTitle::new(t(loc, "settings.theme_presets_title"))
-                        .text_base()
-                        .theme(theme),
-                )
-                .child(
-                    CardDescription::new(t(loc, "settings.theme_presets_desc"))
-                        .text_xs()
-                        .theme(theme),
-                ),
+            CardHeader::new().size(CardSize::Sm).theme(theme).child(
+                CardTitle::new(t(loc, "settings.theme_presets_title"))
+                    .text_base()
+                    .theme(theme),
+            ),
         )
         .child(CardContent::new().size(CardSize::Sm).child(
             div().w_full().grid().grid_cols(2).gap(px(8.0)).children(
@@ -424,7 +319,7 @@ fn render_studio_presets_card(
 fn render_color_swatches_card(
     card_id: &'static str,
     title: String,
-    desc: String,
+    _desc: String,
     active_hex: &str,
     swatches: &'static [(&'static str, &'static str)],
     hex_input: &Entity<InputState>,
@@ -446,8 +341,7 @@ fn render_color_swatches_card(
             CardHeader::new()
                 .size(CardSize::Sm)
                 .theme(theme)
-                .child(CardTitle::new(title).text_base().theme(theme))
-                .child(CardDescription::new(desc).text_xs().theme(theme)),
+                .child(CardTitle::new(title).text_base().theme(theme)),
         )
         .child(
             CardContent::new()
@@ -606,19 +500,11 @@ fn render_corner_radius_card(
         .border_color(theme.border_subtle)
         .theme(theme)
         .child(
-            CardHeader::new()
-                .size(CardSize::Sm)
-                .theme(theme)
-                .child(
-                    CardTitle::new(t(loc, "settings.corner_radius"))
-                        .text_base()
-                        .theme(theme),
-                )
-                .child(
-                    CardDescription::new(t(loc, "settings.corner_radius_desc"))
-                        .text_xs()
-                        .theme(theme),
-                ),
+            CardHeader::new().size(CardSize::Sm).theme(theme).child(
+                CardTitle::new(t(loc, "settings.corner_radius"))
+                    .text_base()
+                    .theme(theme),
+            ),
         )
         .child(
             CardContent::new()

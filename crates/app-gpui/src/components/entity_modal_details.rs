@@ -71,12 +71,10 @@ pub(super) fn render_transaction_detail(
         .unwrap_or_else(|| umuryango_i18n::t(locale, "wallets.unassigned_custodian"));
     let date_str = tx.tx_date.format("%Y-%m-%d · %H:%M").to_string();
 
-    let detail_row = |label: String, value: String| {
-        div()
+    let detail_row = |label: String, value: String, with_divider: bool| {
+        let mut row = div()
             .w_full()
-            .py(px(8.0))
-            .border_b_1()
-            .border_color(surface.divider)
+            .py(px(9.0))
             .flex()
             .flex_row()
             .items_start()
@@ -98,7 +96,17 @@ pub(super) fn render_transaction_detail(
                     .font_weight(gpui_kit::FontWeight::MEDIUM)
                     .text_color(theme.text_primary)
                     .child(value),
-            )
+            );
+        if with_divider {
+            row = row.border_b_1().border_color(surface.divider);
+        }
+        row
+    };
+
+    let source_wallet_label = if tx.tx_type == TransactionType::Income {
+        umuryango_i18n::t(locale, "transactions.to_wallet")
+    } else {
+        umuryango_i18n::t(locale, "transactions.from_wallet")
     };
 
     div()
@@ -143,11 +151,18 @@ pub(super) fn render_transaction_detail(
         .child(
             div()
                 .w_full()
+                .px(px(12.0))
+                .py(px(4.0))
+                .rounded(theme.radius_lg())
+                .bg(theme.bg_canvas)
+                .border_1()
+                .border_color(theme.border_subtle)
                 .flex()
                 .flex_col()
                 .child(detail_row(
                     umuryango_i18n::t(locale, "transactions.category"),
                     category_str,
+                    true,
                 ))
                 .children(
                     tx.description
@@ -157,15 +172,17 @@ pub(super) fn render_transaction_detail(
                             detail_row(
                                 umuryango_i18n::t(locale, "transactions.description"),
                                 desc.to_string(),
+                                true,
                             )
                         }),
                 )
-                .child(detail_row(
-                    umuryango_i18n::t(locale, "transactions.from_wallet"),
-                    source_wallet,
-                ))
+                .child(detail_row(source_wallet_label, source_wallet, true))
                 .children(dest_wallet.map(|to_w| {
-                    detail_row(umuryango_i18n::t(locale, "transactions.to_wallet"), to_w)
+                    detail_row(
+                        umuryango_i18n::t(locale, "transactions.to_wallet"),
+                        to_w,
+                        true,
+                    )
                 }))
                 .children(
                     tx.paid_to
@@ -175,12 +192,14 @@ pub(super) fn render_transaction_detail(
                             detail_row(
                                 umuryango_i18n::t(locale, "transactions.paid_to"),
                                 paid.to_string(),
+                                true,
                             )
                         }),
                 )
                 .child(detail_row(
                     umuryango_i18n::t(locale, "transactions.authorized_by"),
                     actor,
+                    false,
                 )),
         )
         .into_any_element()

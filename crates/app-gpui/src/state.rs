@@ -877,8 +877,20 @@ impl AppState {
         self.toast_message = None;
     }
 
+    pub fn due_recurring_rules_count(&self) -> usize {
+        let today = Utc::now().date_naive();
+        self.recurring_rules
+            .iter()
+            .filter(|r| r.is_active && r.next_due_date <= today)
+            .count()
+    }
+
+    pub fn total_unread_notifications_count(&self) -> usize {
+        self.unread_notifications_count + self.due_recurring_rules_count()
+    }
+
     pub fn has_unread_notifications(&self) -> bool {
-        self.unread_notifications_count > 0 || self.notifications.iter().any(|n| !n.is_read)
+        self.total_unread_notifications_count() > 0 || self.notifications.iter().any(|n| !n.is_read)
     }
 
     pub fn mark_all_notifications_as_read(&mut self) {
