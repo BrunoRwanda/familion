@@ -60,6 +60,8 @@ pub enum SyncMutation {
     UpdateTransaction {
         transaction_id: Uuid,
         source_wallet_id: Uuid,
+        #[serde(default)]
+        destination_wallet_id: Option<Uuid>,
         tx_type: TransactionType,
         amount: Decimal,
         category: String,

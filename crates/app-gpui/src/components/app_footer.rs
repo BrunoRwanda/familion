@@ -41,7 +41,7 @@ pub struct FooterTabSpec {
 /// Pure view-model for [`AppFooter`] enabling deterministic layout & state tests.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppFooterModel {
-    pub tabs: [FooterTabSpec; 5],
+    pub tabs: [FooterTabSpec; 4],
     pub show_money_subbar: bool,
     pub is_family: bool,
 }
@@ -53,9 +53,9 @@ impl AppFooterModel {
         let is_family = state.active_scope.is_family();
         let sidebar_open = state.sidebar_open;
 
-        let in_money_group = matches!(
+        let in_home_group = matches!(
             current,
-            Screen::Transactions | Screen::Loans | Screen::Plans
+            Screen::Dashboard | Screen::Transactions | Screen::Loans | Screen::Plans
         );
 
         let tabs = [
@@ -63,17 +63,9 @@ impl AppFooterModel {
                 id: "footer-tab-home",
                 label: t(loc, "nav.home"),
                 icon: AppIcon::Dashboard,
-                is_active: !sidebar_open && current == Screen::Dashboard,
+                is_active: !sidebar_open && in_home_group,
                 badge_count: 0,
                 action: FooterTabAction::Navigate(Screen::Dashboard),
-            },
-            FooterTabSpec {
-                id: "footer-tab-money",
-                label: t(loc, "nav.money"),
-                icon: AppIcon::PersonalWallet,
-                is_active: !sidebar_open && in_money_group,
-                badge_count: 0,
-                action: FooterTabAction::OpenMoneyGroup,
             },
             FooterTabSpec {
                 id: "footer-tab-projects",
@@ -103,7 +95,7 @@ impl AppFooterModel {
 
         Self {
             tabs,
-            show_money_subbar: !sidebar_open && matches!(current, Screen::Loans | Screen::Plans),
+            show_money_subbar: false,
             is_family,
         }
     }
@@ -437,7 +429,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn family_footer_renders_home_money_projects_reports_settings_in_both_locales() {
+    fn family_footer_renders_home_projects_reports_settings_in_both_locales() {
         let mut state = AppState {
             locale: Locale::En,
             active_scope: LedgerScope::Family {
@@ -450,21 +442,19 @@ mod tests {
 
         let en = AppFooterModel::compute(&state);
         assert_eq!(en.tabs[0].label, "Home");
-        assert_eq!(en.tabs[1].label, "Money");
-        assert_eq!(en.tabs[2].label, "Projects");
-        assert_eq!(en.tabs[3].label, "Reports");
-        assert_eq!(en.tabs[4].label, "Settings");
-        assert_eq!(en.tabs[4].icon, AppIcon::Settings);
+        assert_eq!(en.tabs[1].label, "Projects");
+        assert_eq!(en.tabs[2].label, "Reports");
+        assert_eq!(en.tabs[3].label, "Settings");
+        assert_eq!(en.tabs[3].icon, AppIcon::Settings);
         assert!(en.tabs[0].is_active);
         assert!(!en.show_money_subbar);
 
         state.locale = Locale::Rw;
         let rw = AppFooterModel::compute(&state);
         assert_eq!(rw.tabs[0].label, "Ahabanza");
-        assert_eq!(rw.tabs[1].label, "Amafaranga");
-        assert_eq!(rw.tabs[2].label, "Imishinga");
-        assert_eq!(rw.tabs[3].label, "Raporo");
-        assert_eq!(rw.tabs[4].label, "Igenamiterere");
+        assert_eq!(rw.tabs[1].label, "Imishinga");
+        assert_eq!(rw.tabs[2].label, "Raporo");
+        assert_eq!(rw.tabs[3].label, "Igenamiterere");
     }
 
     #[test]
@@ -480,13 +470,13 @@ mod tests {
         };
 
         let model = AppFooterModel::compute(&state);
-        assert_eq!(model.tabs[2].label, "Projects");
-        assert_eq!(model.tabs[2].icon, AppIcon::Projects);
-        assert!(model.tabs[2].is_active);
+        assert_eq!(model.tabs[1].label, "Projects");
+        assert_eq!(model.tabs[1].icon, AppIcon::Projects);
+        assert!(model.tabs[1].is_active);
     }
 
     #[test]
-    fn money_group_and_settings_tab_track_active_states() {
+    fn home_group_and_settings_tab_track_active_states() {
         let mut state = AppState {
             locale: Locale::En,
             active_scope: LedgerScope::Family {
@@ -499,25 +489,19 @@ mod tests {
         };
 
         let tx_screen = AppFooterModel::compute(&state);
-        assert!(tx_screen.tabs[1].is_active);
+        assert!(tx_screen.tabs[0].is_active);
         assert!(!tx_screen.show_money_subbar);
-
-        state.current_screen = Screen::Loans;
-        let money = AppFooterModel::compute(&state);
-        assert!(money.tabs[1].is_active);
-        assert!(money.show_money_subbar);
-        assert_eq!(money.tabs[4].badge_count, 0);
 
         state.current_screen = Screen::Settings;
         let settings = AppFooterModel::compute(&state);
-        assert!(settings.tabs[4].is_active);
-        assert_eq!(settings.tabs[4].icon, AppIcon::Settings);
+        assert!(settings.tabs[3].is_active);
+        assert_eq!(settings.tabs[3].icon, AppIcon::Settings);
         assert!(!settings.show_money_subbar);
 
         state.sidebar_open = true;
         let drawer_open = AppFooterModel::compute(&state);
-        assert!(!drawer_open.tabs[1].is_active);
-        assert!(!drawer_open.tabs[4].is_active);
+        assert!(!drawer_open.tabs[0].is_active);
+        assert!(!drawer_open.tabs[3].is_active);
         assert!(!drawer_open.show_money_subbar);
     }
 }

@@ -11,6 +11,7 @@ use crate::common::{
     Badge, Button, ButtonSize, ButtonVariant, Checkbox, PresetRadius, ProgressIndicator,
     ProgressTrack,
 };
+use crate::components::dashboard::surface::DashboardSurface;
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::state::ActiveModal;
 use crate::theme::SemanticTheme;
@@ -26,19 +27,18 @@ impl ProjectsSections {
         theme: &SemanticTheme,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
+        let surface = DashboardSurface::from_theme(theme);
+
         div()
             .w_full()
+            .p(px(14.0))
+            .rounded(theme.radius_lg())
+            .bg(surface.card_bg)
+            .border_1()
+            .border_color(surface.card_border)
             .flex()
             .flex_col()
-            .gap(px(10.0))
-            .child(
-                div()
-                    .w_full()
-                    .text_xs()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(theme.text_primary)
-                    .child(t(locale, "projects.section_linked_savings")),
-            )
+            .gap(px(4.0))
             .child(if items.is_empty() {
                 render_section_empty(
                     "projects-empty-savings",
@@ -53,13 +53,9 @@ impl ProjectsSections {
                     .w_full()
                     .flex()
                     .flex_col()
-                    .gap(px(10.0))
-                    .children(
-                        items
-                            .iter()
-                            .enumerate()
-                            .map(|(idx, item)| render_savings_card(idx, item, locale, theme, cx)),
-                    )
+                    .children(items.iter().enumerate().map(|(idx, item)| {
+                        render_savings_card(idx, idx > 0, item, locale, &surface, theme, cx)
+                    }))
                     .into_any_element()
             })
     }
@@ -70,13 +66,15 @@ impl ProjectsSections {
         theme: &SemanticTheme,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
+        let surface = DashboardSurface::from_theme(theme);
+
         div()
             .w_full()
             .p(px(14.0))
-            .rounded(theme.radius_xl())
-            .bg(theme.bg_surface)
+            .rounded(theme.radius_lg())
+            .bg(surface.card_bg)
             .border_1()
-            .border_color(theme.border_subtle)
+            .border_color(surface.card_border)
             .flex()
             .flex_col()
             .gap(px(10.0))
@@ -114,13 +112,15 @@ impl ProjectsSections {
         theme: &SemanticTheme,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
+        let surface = DashboardSurface::from_theme(theme);
+
         div()
             .w_full()
             .p(px(14.0))
-            .rounded(theme.radius_xl())
-            .bg(theme.bg_surface)
+            .rounded(theme.radius_lg())
+            .bg(surface.card_bg)
             .border_1()
-            .border_color(theme.border_subtle)
+            .border_color(surface.card_border)
             .flex()
             .flex_col()
             .gap(px(10.0))
@@ -155,8 +155,10 @@ impl ProjectsSections {
 
 fn render_savings_card(
     idx: usize,
+    has_top_divider: bool,
     item: &SavingsCardItem,
     locale: Locale,
+    surface: &DashboardSurface,
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
@@ -165,150 +167,152 @@ fn render_savings_card(
     let remaining = item.remaining;
     let wallet_name = item.wallet_name.clone();
     let is_dark = theme.mode.is_dark();
+    let hover_bg = surface.tile_hover_bg;
 
-    div()
+    let mut row = div()
         .id(format!("savings-project-card-{idx}-{project_id}"))
         .w_full()
-        .p(px(14.0))
-        .rounded(theme.radius_xl())
-        .bg(theme.bg_surface)
-        .border_1()
-        .border_color(theme.border_subtle)
+        .py(px(12.0))
+        .px(px(4.0))
+        .rounded(theme.radius_md())
         .cursor_pointer()
-        .hover(|s| s.border_color(theme.primary.opacity(0.6)))
-        .on_click(cx.listener(move |this, _, _, cx| {
-            this.open_project_detail(project_id, cx);
-        }))
-        .flex()
-        .flex_col()
-        .gap(px(10.0))
-        // Top: Title + countdown/wallet on left, + Allocate pill on right
-        .child(
-            div()
-                .w_full()
-                .flex()
-                .flex_row()
-                .items_start()
-                .justify_between()
-                .gap(px(10.0))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .flex()
-                        .flex_col()
-                        .gap(px(3.0))
-                        .child(
-                            div()
-                                .w_full()
-                                .truncate()
-                                .text_sm()
-                                .font_weight(FontWeight::BOLD)
-                                .text_color(theme.text_primary)
-                                .child(item.title.clone()),
-                        )
-                        .child(
-                            div()
-                                .w_full()
-                                .truncate()
-                                .text_xs()
-                                .text_color(theme.text_muted)
-                                .child(item.subtitle.clone()),
-                        ),
-                )
-                .child(if item.is_completed {
-                    Badge::new(t(locale, "projects.status_completed"))
-                        .secondary()
-                        .theme(theme)
-                        .into_any_element()
-                } else {
-                    div()
-                        .id(format!("savings-allocate-btn-{project_id}"))
-                        .flex_shrink_0()
-                        .px(px(12.0))
-                        .py(px(6.0))
-                        .rounded(theme.radius_md())
-                        .bg(theme.primary)
-                        .cursor_pointer()
-                        .hover(|s| s.bg(theme.primary_hover))
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .gap(px(4.0))
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            cx.stop_propagation();
-                            this.open_modal(
-                                ActiveModal::AllocateProject {
-                                    project_id,
-                                    title: title_for_modal.clone(),
-                                    remaining,
-                                    wallet_name: wallet_name.clone(),
-                                },
-                                window,
-                                cx,
-                            );
-                        }))
-                        .child(app_icon(
-                            AppIcon::Add,
-                            IconSize::Xs,
-                            if is_dark {
-                                IconTone::Default
-                            } else {
-                                IconTone::OnPrimaryButton
+        .hover(move |s| s.bg(hover_bg));
+    if has_top_divider {
+        row = row.border_t_1().border_color(surface.divider);
+    }
+    row.on_click(cx.listener(move |this, _, _, cx| {
+        this.open_project_detail(project_id, cx);
+    }))
+    .flex()
+    .flex_col()
+    .gap(px(10.0))
+    // Top: Title + countdown/wallet on left, + Allocate pill on right
+    .child(
+        div()
+            .w_full()
+            .flex()
+            .flex_row()
+            .items_start()
+            .justify_between()
+            .gap(px(10.0))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px(3.0))
+                    .child(
+                        div()
+                            .w_full()
+                            .truncate()
+                            .text_sm()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(theme.text_primary)
+                            .child(item.title.clone()),
+                    )
+                    .child(
+                        div()
+                            .w_full()
+                            .truncate()
+                            .text_xs()
+                            .text_color(theme.text_muted)
+                            .child(item.subtitle.clone()),
+                    ),
+            )
+            .child(if item.is_completed {
+                Badge::new(t(locale, "projects.status_completed"))
+                    .secondary()
+                    .theme(theme)
+                    .into_any_element()
+            } else {
+                div()
+                    .id(format!("savings-allocate-btn-{project_id}"))
+                    .flex_shrink_0()
+                    .px(px(12.0))
+                    .py(px(6.0))
+                    .rounded(theme.radius_md())
+                    .bg(theme.primary)
+                    .cursor_pointer()
+                    .hover(|s| s.bg(theme.primary_hover))
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(4.0))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        cx.stop_propagation();
+                        this.open_modal(
+                            ActiveModal::AllocateProject {
+                                project_id,
+                                title: title_for_modal.clone(),
+                                remaining,
+                                wallet_name: wallet_name.clone(),
                             },
-                            theme,
-                        ))
-                        .child(
-                            div()
-                                .text_xs()
-                                .font_weight(FontWeight::BOLD)
-                                .text_color(gpui_kit::white())
-                                .child(t(locale, "projects.allocate_short_btn")),
-                        )
-                        .into_any_element()
-                }),
-        )
-        // Middle: Allocated / Target RWF + pct
-        .child(
-            div()
-                .w_full()
-                .flex()
-                .flex_row()
-                .items_center()
-                .justify_between()
-                .gap(px(8.0))
-                .child(
-                    div()
-                        .min_w_0()
-                        .truncate()
-                        .text_xs()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(theme.text_primary)
-                        .child(item.progress_text.clone()),
-                )
-                .child(
-                    div()
-                        .flex_shrink_0()
-                        .text_xs()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(item.bar_color)
-                        .child(format!("{}%", item.pct.clamp(0, 100))),
-                ),
-        )
-        // Progress bar track
-        .child(
-            ProgressTrack::new()
-                .h(px(5.0))
-                .rounded(PresetRadius::FULL)
-                .bg(theme.bg_elevated)
-                .theme(theme)
-                .child(
-                    ProgressIndicator::new(item.pct.clamp(0, 100) as f32)
-                        .color(item.bar_color)
-                        .rounded(PresetRadius::FULL)
-                        .theme(theme),
-                ),
-        )
+                            window,
+                            cx,
+                        );
+                    }))
+                    .child(app_icon(
+                        AppIcon::Add,
+                        IconSize::Xs,
+                        if is_dark {
+                            IconTone::Default
+                        } else {
+                            IconTone::OnPrimaryButton
+                        },
+                        theme,
+                    ))
+                    .child(
+                        div()
+                            .text_xs()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(gpui_kit::white())
+                            .child(t(locale, "projects.allocate_short_btn")),
+                    )
+                    .into_any_element()
+            }),
+    )
+    // Middle: Allocated / Target RWF + pct
+    .child(
+        div()
+            .w_full()
+            .flex()
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .gap(px(8.0))
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .text_xs()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(theme.text_primary)
+                    .child(item.progress_text.clone()),
+            )
+            .child(
+                div()
+                    .flex_shrink_0()
+                    .text_xs()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(item.bar_color)
+                    .child(format!("{}%", item.pct.clamp(0, 100))),
+            ),
+    )
+    // Progress bar track
+    .child(
+        ProgressTrack::new()
+            .h(px(5.0))
+            .rounded(PresetRadius::FULL)
+            .bg(theme.bg_elevated)
+            .theme(theme)
+            .child(
+                ProgressIndicator::new(item.pct.clamp(0, 100) as f32)
+                    .color(item.bar_color)
+                    .rounded(PresetRadius::FULL)
+                    .theme(theme),
+            ),
+    )
 }
 
 fn render_event_row(

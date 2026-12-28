@@ -398,6 +398,7 @@ impl SyncWorker {
             SyncMutation::UpdateTransaction {
                 transaction_id,
                 source_wallet_id,
+                destination_wallet_id,
                 tx_type,
                 amount,
                 category,
@@ -405,6 +406,7 @@ impl SyncWorker {
             } => {
                 let req = UpdateTransactionRequest {
                     source_wallet_id: *source_wallet_id,
+                    destination_wallet_id: *destination_wallet_id,
                     tx_type: *tx_type,
                     amount: *amount,
                     category: category.clone(),
@@ -419,6 +421,13 @@ impl SyncWorker {
                         let _ = cache_repo.save_transaction(&result.transaction);
                         let _ = cache_repo
                             .update_wallet_balance(*source_wallet_id, result.source_wallet_balance);
+                        // Sync destination wallet balance after handover updates.
+                        if let (Some(dest_id), Some(dest_bal)) = (
+                            result.transaction.destination_wallet_id,
+                            result.destination_wallet_balance,
+                        ) {
+                            let _ = cache_repo.update_wallet_balance(dest_id, dest_bal);
+                        }
                         MutationOutcome::synced(false)
                     }
                     Err(e) => MutationOutcome::failed(Self::record_sync_error(db, item.id, &e)),

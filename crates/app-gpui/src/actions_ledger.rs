@@ -70,10 +70,17 @@ impl RootView {
         let valid_dst = self
             .quick_entry_form
             .destination_wallet_id
-            .is_some_and(|id| self.state.active_wallets().iter().any(|w| w.id == id));
+            .is_some_and(|id| {
+                Some(id) != self.quick_entry_form.source_wallet_id
+                    && self.state.active_wallets().iter().any(|w| w.id == id)
+            });
         if !valid_dst {
-            self.quick_entry_form.destination_wallet_id =
-                self.state.active_wallets().get(1).map(|w| w.id);
+            self.quick_entry_form.destination_wallet_id = self
+                .state
+                .active_wallets()
+                .iter()
+                .find(|w| Some(w.id) != self.quick_entry_form.source_wallet_id)
+                .map(|w| w.id);
         }
         self.quick_entry_form.authorized_by = if !self.state.user_id.is_nil() {
             Some(self.state.user_id)
@@ -116,7 +123,7 @@ impl RootView {
         let mode = match tx.tx_type {
             TransactionType::Income => QuickEntryMode::Income,
             TransactionType::Expense => QuickEntryMode::Expense,
-            TransactionType::Handover => return,
+            TransactionType::Handover => QuickEntryMode::Handover,
         };
         let amt_str = format_money_with_commas(&tx.amount.normalize().to_string());
         let desc_str = tx.description.clone().unwrap_or_default();
@@ -127,6 +134,7 @@ impl RootView {
         self.quick_entry_form.locked_mode = true;
         self.quick_entry_form.mode = mode;
         self.quick_entry_form.source_wallet_id = Some(tx.source_wallet_id);
+        self.quick_entry_form.destination_wallet_id = tx.destination_wallet_id;
         self.quick_entry_form.category = tx.category;
         self.quick_entry_form.amount_input = amt_str.clone();
         self.quick_entry_form.description = desc_str.clone();
@@ -151,7 +159,10 @@ impl RootView {
     pub fn set_quick_entry_mode(&mut self, mode: QuickEntryMode, cx: &mut Context<Self>) {
         self.quick_entry_form.mode = mode;
         self.sync_quick_entry_category_for_mode(mode);
-        if mode == QuickEntryMode::Handover && self.quick_entry_form.destination_wallet_id.is_none()
+        if mode == QuickEntryMode::Handover
+            && (self.quick_entry_form.destination_wallet_id.is_none()
+                || self.quick_entry_form.destination_wallet_id
+                    == self.quick_entry_form.source_wallet_id)
         {
             self.quick_entry_form.destination_wallet_id = self
                 .state
@@ -410,6 +421,7 @@ impl RootView {
             let client = self.api.client.clone();
             let req = UpdateTransactionRequest {
                 source_wallet_id: draft_tx.source_wallet_id,
+                destination_wallet_id: draft_tx.destination_wallet_id,
                 tx_type: draft_tx.tx_type,
                 amount: draft_tx.amount,
                 category: draft_tx.category.clone(),
@@ -427,6 +439,12 @@ impl RootView {
                             for w in &mut this.state.wallets {
                                 if w.id == result.transaction.source_wallet_id {
                                     w.balance = result.source_wallet_balance;
+                                } else if let (Some(dest_id), Some(dest_bal)) = (
+                                    result.transaction.destination_wallet_id,
+                                    result.destination_wallet_balance,
+                                ) && w.id == dest_id
+                                {
+                                    w.balance = dest_bal;
                                 }
                             }
                             if let Some(slot) =
@@ -597,8 +615,9 @@ impl RootView {
         {
             match existing.tx_type {
                 TransactionType::Income => old_w.balance -= existing.amount,
-                TransactionType::Expense => old_w.balance += existing.amount,
-                TransactionType::Handover => {}
+                TransactionType::Expense | TransactionType::Handover => {
+                    old_w.balance += existing.amount
+                }
             }
             if updated.source_wallet_id != existing.source_wallet_id
                 && old_w.balance < Decimal::ZERO
@@ -606,6 +625,22 @@ impl RootView {
                 return Err(DomainError::InsufficientCustodyBalance {
                     wallet: old_w.name.clone(),
                     available: old_w.balance + existing.amount,
+                    requested: existing.amount,
+                }
+                .to_string());
+            }
+        }
+        if existing.tx_type == TransactionType::Handover
+            && let Some(old_dest_id) = existing.destination_wallet_id
+            && let Some(old_dest_w) = staged_wallets.iter_mut().find(|w| w.id == old_dest_id)
+        {
+            old_dest_w.balance -= existing.amount;
+            if updated.destination_wallet_id != existing.destination_wallet_id
+                && old_dest_w.balance < Decimal::ZERO
+            {
+                return Err(DomainError::InsufficientCustodyBalance {
+                    wallet: old_dest_w.name.clone(),
+                    available: old_dest_w.balance + existing.amount,
                     requested: existing.amount,
                 }
                 .to_string());
@@ -646,6 +681,7 @@ impl RootView {
                 let _ = queue.enqueue(&SyncMutation::UpdateTransaction {
                     transaction_id: updated.id,
                     source_wallet_id: updated.source_wallet_id,
+                    destination_wallet_id: updated.destination_wallet_id,
                     tx_type: updated.tx_type,
                     amount: updated.amount,
                     category: updated.category,
@@ -666,9 +702,8 @@ impl RootView {
         existing: &Transaction,
         enqueue_sync: bool,
     ) -> Result<(), String> {
-        if let Some(w) = self
-            .state
-            .wallets
+        let mut staged_wallets = self.state.wallets.clone();
+        if let Some(w) = staged_wallets
             .iter_mut()
             .find(|w| w.id == existing.source_wallet_id)
         {
@@ -684,10 +719,26 @@ impl RootView {
                     }
                     w.balance -= existing.amount;
                 }
-                TransactionType::Expense => w.balance += existing.amount,
-                TransactionType::Handover => {}
+                TransactionType::Expense | TransactionType::Handover => {
+                    w.balance += existing.amount;
+                }
             }
         }
+        if existing.tx_type == TransactionType::Handover
+            && let Some(dest_id) = existing.destination_wallet_id
+            && let Some(dest_w) = staged_wallets.iter_mut().find(|w| w.id == dest_id)
+        {
+            if dest_w.balance < existing.amount {
+                return Err(DomainError::InsufficientCustodyBalance {
+                    wallet: dest_w.name.clone(),
+                    available: dest_w.balance,
+                    requested: existing.amount,
+                }
+                .to_string());
+            }
+            dest_w.balance -= existing.amount;
+        }
+        self.state.wallets = staged_wallets;
         self.state.transactions.retain(|t| t.id != existing.id);
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(db_lock) = self.db.as_ref().and_then(|d| d.lock().ok()) {

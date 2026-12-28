@@ -4,6 +4,8 @@
 pub mod balance_hero_card;
 pub mod category_spending_card;
 pub mod goals_progress_card;
+pub mod home_commitments;
+pub mod home_hero;
 pub mod loans_plans_overview_card;
 pub mod recent_transactions_card;
 pub mod scope_network_card;
@@ -16,6 +18,8 @@ pub use category_spending_card::{CategorySpendingCard, CategorySpendingItem};
 pub use goals_progress_card::{
     GoalProgressItem, GoalTarget, GoalsFooterAction, GoalsHeaderAction, GoalsProgressCard,
 };
+pub use home_commitments::HomeCommitments;
+pub use home_hero::HomeHero;
 pub use loans_plans_overview_card::{LoansOverviewBox, LoansPlansOverviewCard};
 pub use recent_transactions_card::{
     RecentTransactionsCard, RecentTxFooterAction, RecentTxItem, RecentTxMode, render_tx_item,

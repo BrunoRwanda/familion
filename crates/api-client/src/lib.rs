@@ -17,7 +17,7 @@ pub use dto::{
     CreateTransactionRequest, CreateWalletRequest, CustodyWalletView, DeleteTransactionResponse,
     JoinFamilyRequest, JoinFamilyResponse, LoginRequest, RegisterRequest, ShareLinkResponse,
     ToggleProjectRequest, TransactionExecutionResult, UpdateCategoryRequest,
-    UpdateTransactionRequest,
+    UpdateTransactionRequest, UpdateWalletRequest,
 };
 pub use endpoints::ApiEndpoints;
 pub use realtime::{RealtimeClient, RealtimeEvent, RealtimeHandle};

@@ -32,23 +32,6 @@ impl Sidebar {
     ) -> impl IntoElement {
         let loc = state.locale;
         let current = state.current_screen;
-        let money_active = matches!(
-            current,
-            Screen::Transactions | Screen::Loans | Screen::Plans
-        );
-
-        let money = nav_row(
-            "sidebar-nav-money".to_string(),
-            AppIcon::PersonalWallet,
-            t(loc, "nav.money"),
-            NavAction::Go(Screen::Transactions),
-            money_active,
-            None,
-            None,
-            theme,
-            cx,
-        );
-
         let family = div()
             .flex()
             .flex_col()
@@ -61,7 +44,6 @@ impl Sidebar {
                 theme,
                 cx,
             ))
-            .child(money)
             .child(go_row(
                 AppIcon::Projects,
                 t(loc, "nav.projects"),

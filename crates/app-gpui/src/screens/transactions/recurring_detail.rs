@@ -2,9 +2,9 @@
 //! when `state.selected_recurring_rule_id` is `Some(rule_id)`).
 
 use chrono::Utc;
-use gpui_kit::prelude::*;
 use gpui_kit::{
-    Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled, Window, div, px,
+    ColorSpace, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px, svg,
 };
 use umuryango_core_domain::models::{RecurringPaymentTiming, TransactionType};
 use umuryango_i18n::{Locale, t};
@@ -18,7 +18,8 @@ use crate::common::{
     Badge, Button, ButtonSize, ButtonVariant, Empty, EmptyDescription, EmptyHeader, EmptyMedia,
     ScrollArea, ScrollbarMode,
 };
-use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
+use crate::components::dashboard::surface::{DashboardSurface, render_rwf_inline};
+use crate::components::icon::{AppIcon, IconSize};
 use crate::hooks::use_mobile::is_mobile;
 use crate::state::AppState;
 use crate::theme::SemanticTheme;
@@ -91,27 +92,49 @@ impl RecurringDetailView {
         let pad_left = px(pad) + state.safe_area.left_px();
         let pad_right = px(pad) + state.safe_area.right_px();
 
-        ScrollArea::new(id)
-            .vertical()
-            .scrollbar_mode(ScrollbarMode::Always)
-            .theme(theme)
+        let top_glow = linear_gradient(
+            180.0,
+            linear_color_stop(
+                theme
+                    .primary
+                    .opacity(if theme.mode.is_dark() { 0.24 } else { 0.10 }),
+                0.0,
+            ),
+            linear_color_stop(theme.bg_canvas.opacity(0.0), 0.36),
+        )
+        .color_space(ColorSpace::Oklab);
+
+        div()
+            .id(id)
+            .relative()
             .flex_1()
             .w_full()
             .h_full()
             .min_w_0()
             .min_h_0()
-            .rounded_none()
             .bg(theme.bg_canvas)
             .font_family(theme.font_family)
-            .viewport_style(move |s| {
-                *s = std::mem::take(s)
+            .child(div().absolute().inset_0().bg(top_glow))
+            .child(
+                ScrollArea::new("recurring-detail-scroll-area")
+                    .vertical()
+                    .scrollbar_mode(ScrollbarMode::Always)
+                    .theme(theme)
+                    .w_full()
+                    .h_full()
+                    .min_w_0()
+                    .min_h_0()
                     .rounded_none()
-                    .pt(px(pad))
-                    .pb(pad_bottom)
-                    .pl(pad_left)
-                    .pr(pad_right);
-            })
-            .child(content)
+                    .viewport_style(move |s| {
+                        *s = std::mem::take(s)
+                            .rounded_none()
+                            .pt(px(pad))
+                            .pb(pad_bottom)
+                            .pl(pad_left)
+                            .pr(pad_right);
+                    })
+                    .child(content),
+            )
             .into_any_element()
     }
 }
@@ -186,299 +209,301 @@ fn render_hero_card(
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
-    let pad = if mobile { 16.0 } else { 20.0 };
+    let surface = DashboardSurface::from_theme(theme);
     let rule_id = snap.rule_id;
     let amount_color = match snap.tx_type {
-        TransactionType::Income => theme.income_color,
-        TransactionType::Expense => theme.expense_color,
+        TransactionType::Income => surface.emerald,
+        TransactionType::Expense => surface.coral,
         TransactionType::Handover => theme.warning_color,
     };
     let status_color = match snap.status {
-        RecurringRuleStatus::Overdue { .. } => theme.expense_color,
+        RecurringRuleStatus::Overdue { .. } => surface.coral,
         RecurringRuleStatus::DueToday => theme.warning_color,
-        RecurringRuleStatus::Upcoming { .. } => theme.income_color,
+        RecurringRuleStatus::Upcoming { .. } => surface.emerald,
         RecurringRuleStatus::Paused => theme.text_muted,
     };
 
-    let wallet_title = if snap.tx_type == TransactionType::Expense {
-        t(loc, "money_page.recurring_source_wallet_label")
-    } else {
-        t(loc, "money_page.recurring_income_wallet_label")
-    };
-
-    let mut meta_items = div()
-        .w_full()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .gap(px(12.0))
-        .child(meta_pill(
-            AppIcon::Calendar,
-            t(loc, "money_page.recurring_next_due_label"),
-            snap.next_due_text.clone(),
-            theme,
-        ))
-        .child(meta_pill(
-            AppIcon::PersonalWallet,
-            wallet_title,
-            snap.wallet_label.clone(),
-            theme,
-        ));
-
-    if let Some(person) = snap.recipient_person_label.as_ref() {
-        meta_items = meta_items.child(meta_pill(
-            AppIcon::User,
-            t(loc, "money_page.recurring_recipient_person_label"),
-            person.clone(),
-            theme,
-        ));
-    }
-    if let Some(rwallet) = snap.recipient_wallet_label.as_ref() {
-        meta_items = meta_items.child(meta_pill(
-            AppIcon::MobileMoney,
-            t(loc, "money_page.recurring_recipient_wallet_label"),
-            rwallet.clone(),
-            theme,
-        ));
-    }
-
     div()
         .w_full()
-        .p(px(pad))
-        .rounded(theme.radius_xl())
-        .bg(theme.bg_surface)
-        .border_1()
-        .border_color(theme.border_subtle)
         .flex()
         .flex_col()
-        .gap(px(14.0))
+        .gap(px(if mobile { 16.0 } else { 18.0 }))
+        // 1. Calm Centered Hero
         .child(
             div()
                 .w_full()
+                .pt(px(if mobile { 8.0 } else { 4.0 }))
+                .pb(px(4.0))
                 .flex()
-                .flex_row()
-                .flex_wrap()
-                .items_start()
-                .justify_between()
-                .gap(px(12.0))
+                .flex_col()
+                .items_center()
+                .gap(px(10.0))
+                .child(render_rwf_inline(
+                    &snap.amount_text,
+                    if mobile { 32.0 } else { 36.0 },
+                    FontWeight::BOLD,
+                    amount_color,
+                    theme.text_muted,
+                ))
                 .child(
                     div()
-                        .min_w_0()
-                        .flex_1()
                         .flex()
-                        .flex_col()
-                        .gap(px(6.0))
+                        .flex_row()
+                        .flex_wrap()
+                        .items_center()
+                        .justify_center()
+                        .gap(px(8.0))
                         .child(
                             div()
-                                .w_full()
+                                .px(px(12.0))
+                                .py(px(5.0))
+                                .rounded_full()
+                                .bg(surface.card_bg)
+                                .border_1()
+                                .border_color(surface.card_border)
                                 .flex()
                                 .flex_row()
-                                .flex_wrap()
                                 .items_center()
-                                .gap(px(8.0))
+                                .gap(px(6.0))
                                 .child(
-                                    div()
-                                        .text_lg()
-                                        .font_weight(FontWeight::BOLD)
-                                        .text_color(theme.text_primary)
-                                        .child(snap.title.clone()),
+                                    svg()
+                                        .path(AppIcon::Calendar.asset_path())
+                                        .size(px(IconSize::Xs.px()))
+                                        .text_color(theme.accent_primary),
                                 )
                                 .child(
                                     div()
-                                        .px(px(8.0))
-                                        .py(px(3.0))
-                                        .rounded(theme.radius_md())
-                                        .bg(status_color.opacity(0.16))
-                                        .border_1()
-                                        .border_color(status_color.opacity(0.42))
-                                        .text_size(px(11.0))
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .text_color(status_color)
-                                        .child(snap.status_label.clone()),
+                                        .text_xs()
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_color(theme.text_secondary)
+                                        .child(format!(
+                                            "{} · {} · {}",
+                                            snap.frequency_label,
+                                            snap.next_due_text,
+                                            snap.wallet_label
+                                        )),
                                 ),
                         )
                         .child(
                             div()
+                                .px(px(10.0))
+                                .py(px(4.0))
+                                .rounded_full()
+                                .bg(status_color.opacity(0.16))
+                                .border_1()
+                                .border_color(status_color.opacity(0.38))
                                 .text_xs()
-                                .text_color(theme.text_muted)
-                                .child(format!("{} · {}", snap.frequency_label, snap.category)),
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(status_color)
+                                .child(snap.status_label.clone()),
                         ),
-                )
-                .child(
-                    div()
-                        .flex_shrink_0()
-                        .text_xl()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(amount_color)
-                        .child(snap.amount_text.clone()),
                 ),
         )
-        .child(meta_items)
+        // 2. 4-Tile Quick Actions Row
         .child(
             div()
                 .w_full()
-                .pt(px(4.0))
-                .flex()
-                .flex_row()
-                .flex_wrap()
-                .items_center()
+                .grid()
+                .grid_cols(4)
                 .gap(px(8.0))
-                .child(
-                    Button::new("recurring-detail-pay-btn")
-                        .size(ButtonSize::Sm)
-                        .icon_start(AppIcon::Check)
-                        .label(t(loc, "money_page.recurring_record_payment_btn"))
-                        .theme(theme)
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            this.open_pay_recurring_modal(rule_id, window, cx);
-                        })),
-                )
-                .child(
-                    Button::new("recurring-detail-edit-btn")
-                        .variant(ButtonVariant::Outline)
-                        .size(ButtonSize::Sm)
-                        .icon_start(AppIcon::Settings)
-                        .label(t(loc, "money_page.recurring_edit_btn"))
-                        .theme(theme)
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            this.open_edit_recurring_modal(rule_id, window, cx);
-                        })),
-                )
-                .child(
-                    Button::new("recurring-detail-toggle-btn")
-                        .variant(ButtonVariant::Outline)
-                        .size(ButtonSize::Sm)
-                        .label(if snap.is_active {
-                            t(loc, "money_page.recurring_pause")
-                        } else {
-                            t(loc, "money_page.recurring_resume")
-                        })
-                        .theme(theme)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.toggle_recurring_rule_active(rule_id, cx);
-                        })),
-                )
-                .child(
-                    Button::new("recurring-detail-delete-btn")
-                        .variant(ButtonVariant::Destructive)
-                        .size(ButtonSize::Sm)
-                        .label(t(loc, "categories.delete_action"))
-                        .theme(theme)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.delete_recurring_rule(rule_id, cx);
-                        })),
-                ),
+                .child(render_quick_action_tile(
+                    "recurring-detail-pay-btn",
+                    AppIcon::Check,
+                    t(loc, "money_page.recurring_record_payment_btn"),
+                    true,
+                    false,
+                    theme,
+                    &surface,
+                    cx.listener(move |this, _, window, cx| {
+                        this.open_pay_recurring_modal(rule_id, window, cx);
+                    }),
+                ))
+                .child(render_quick_action_tile(
+                    "recurring-detail-break-btn",
+                    AppIcon::Calendar,
+                    t(loc, "money_page.recurring_skip_break"),
+                    false,
+                    false,
+                    theme,
+                    &surface,
+                    cx.listener(move |this, _, _, cx| {
+                        this.skip_recurring_break_month(rule_id, cx);
+                    }),
+                ))
+                .child(render_quick_action_tile(
+                    "recurring-detail-toggle-btn",
+                    AppIcon::SyncPending,
+                    if snap.is_active {
+                        t(loc, "money_page.recurring_pause")
+                    } else {
+                        t(loc, "money_page.recurring_resume")
+                    },
+                    false,
+                    false,
+                    theme,
+                    &surface,
+                    cx.listener(move |this, _, _, cx| {
+                        this.toggle_recurring_rule_active(rule_id, cx);
+                    }),
+                ))
+                .child(render_quick_action_tile(
+                    "recurring-detail-delete-btn",
+                    AppIcon::Close,
+                    t(loc, "categories.delete_action"),
+                    false,
+                    true,
+                    theme,
+                    &surface,
+                    cx.listener(move |this, _, _, cx| {
+                        this.delete_recurring_rule(rule_id, cx);
+                    }),
+                )),
         )
 }
 
-fn meta_pill(
+fn render_quick_action_tile(
+    id: &'static str,
     icon: AppIcon,
     label: String,
-    value: String,
+    highlighted: bool,
+    destructive: bool,
     theme: &SemanticTheme,
+    surface: &DashboardSurface,
+    on_click: impl Fn(&gpui_kit::ClickEvent, &mut gpui_kit::Window, &mut gpui_kit::App) + 'static,
 ) -> impl IntoElement {
+    let box_bg = if highlighted {
+        theme.accent_primary
+    } else {
+        surface.card_bg
+    };
+    let box_hover = if highlighted {
+        theme.primary_hover
+    } else {
+        surface.tile_hover_bg
+    };
+    let icon_color = if highlighted {
+        gpui_kit::white()
+    } else if destructive {
+        surface.coral
+    } else {
+        theme.text_primary
+    };
+
     div()
-        .px(px(10.0))
-        .py(px(8.0))
-        .rounded(theme.radius_lg())
-        .bg(theme.bg_canvas)
-        .border_1()
-        .border_color(theme.border_subtle.opacity(0.8))
+        .id(id)
+        .min_w_0()
+        .cursor_pointer()
+        .on_click(on_click)
         .flex()
-        .flex_row()
+        .flex_col()
         .items_center()
-        .gap(px(8.0))
-        .child(app_icon(icon, IconSize::Sm, IconTone::AccentPrimary, theme))
+        .gap(px(6.0))
         .child(
             div()
+                .w_full()
+                .h(px(48.0))
+                .rounded(theme.radius_lg())
+                .bg(box_bg)
+                .border_1()
+                .border_color(if highlighted {
+                    theme.accent_primary
+                } else {
+                    surface.card_border
+                })
+                .hover(move |s| s.bg(box_hover))
                 .flex()
-                .flex_col()
-                .gap(px(1.0))
+                .items_center()
+                .justify_center()
                 .child(
-                    div()
-                        .text_size(px(10.0))
-                        .text_color(theme.text_muted)
-                        .child(label),
-                )
-                .child(
-                    div()
-                        .text_xs()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(theme.text_primary)
-                        .child(value),
+                    svg()
+                        .path(icon.asset_path())
+                        .size(px(IconSize::Md.px()))
+                        .text_color(icon_color),
                 ),
+        )
+        .child(
+            div()
+                .w_full()
+                .truncate()
+                .text_center()
+                .text_size(px(11.5))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(if destructive {
+                    surface.coral
+                } else {
+                    theme.text_secondary
+                })
+                .child(label),
         )
 }
 
 fn render_kpi_grid(
     snap: &RecurringDetailSnapshot,
-    mobile: bool,
+    _mobile: bool,
     loc: Locale,
     theme: &SemanticTheme,
 ) -> impl IntoElement {
-    let cols = if mobile { 2 } else { 4 };
+    let surface = DashboardSurface::from_theme(theme);
     div()
         .w_full()
         .grid()
-        .grid_cols(cols)
+        .grid_cols(2)
         .gap(px(10.0))
-        .child(kpi_card(
-            t(loc, "money_page.recurring_kpi_total_paid"),
-            snap.total_paid_text.clone(),
-            theme.text_primary,
-            theme,
-        ))
-        .child(kpi_card(
-            t(loc, "money_page.recurring_kpi_payments_count"),
-            snap.payments_count_text.clone(),
-            theme.text_primary,
-            theme,
-        ))
-        .child(kpi_card(
-            t(loc, "money_page.recurring_kpi_on_time_rate"),
-            snap.on_time_rate_text.clone(),
-            theme.income_color,
-            theme,
-        ))
-        .child(kpi_card(
-            t(loc, "money_page.recurring_kpi_last_paid"),
-            snap.last_paid_text.clone(),
-            theme.text_primary,
-            theme,
-        ))
-}
-
-fn kpi_card(
-    label: String,
-    value: String,
-    value_color: gpui_kit::Hsla,
-    theme: &SemanticTheme,
-) -> impl IntoElement {
-    div()
-        .min_w_0()
-        .p(px(14.0))
-        .rounded(theme.radius_lg())
-        .bg(theme.bg_surface)
-        .border_1()
-        .border_color(theme.border_subtle)
-        .flex()
-        .flex_col()
-        .gap(px(6.0))
         .child(
             div()
-                .truncate()
-                .text_size(px(10.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(theme.text_muted)
-                .child(label),
+                .min_w_0()
+                .p(px(14.0))
+                .rounded(theme.radius_lg())
+                .bg(surface.card_bg)
+                .border_1()
+                .border_color(surface.card_border)
+                .flex()
+                .flex_col()
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(theme.text_muted)
+                        .child(t(loc, "money_page.recurring_kpi_total_paid")),
+                )
+                .child(render_rwf_inline(
+                    &snap.total_paid_text,
+                    18.0,
+                    FontWeight::BOLD,
+                    theme.text_primary,
+                    theme.text_muted,
+                )),
         )
         .child(
             div()
-                .truncate()
-                .text_base()
-                .font_weight(FontWeight::BOLD)
-                .text_color(value_color)
-                .child(value),
+                .min_w_0()
+                .p(px(14.0))
+                .rounded(theme.radius_lg())
+                .bg(surface.card_bg)
+                .border_1()
+                .border_color(surface.card_border)
+                .flex()
+                .flex_col()
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(theme.text_muted)
+                        .child(t(loc, "money_page.recurring_kpi_payments_count")),
+                )
+                .child(
+                    div()
+                        .truncate()
+                        .text_lg()
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(theme.text_primary)
+                        .child(format!(
+                            "{} · {}",
+                            snap.payments_count_text, snap.on_time_rate_text
+                        )),
+                ),
         )
 }
 

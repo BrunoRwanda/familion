@@ -183,7 +183,7 @@ pub struct MoneyInput {
     label: Option<SharedString>,
     currency_code: SharedString,
     height: Pixels,
-    radius: Pixels,
+    radius: Option<Pixels>,
     disabled: bool,
     invalid: bool,
     theme: Option<SemanticTheme>,
@@ -198,7 +198,7 @@ impl MoneyInput {
             label: None,
             currency_code: DEFAULT_MONEY_CURRENCY.into(),
             height: px(MONEY_CONTROL_HEIGHT_PX),
-            radius: px(MONEY_CONTROL_RADIUS_PX),
+            radius: None,
             disabled: false,
             invalid: false,
             theme: None,
@@ -222,7 +222,7 @@ impl MoneyInput {
     }
 
     pub fn radius(mut self, radius: Pixels) -> Self {
-        self.radius = radius;
+        self.radius = Some(radius);
         self
     }
 
@@ -277,11 +277,13 @@ impl RenderOnce for MoneyInput {
             theme.bg_canvas
         };
 
+        let radius = self.radius.unwrap_or_else(|| theme.radius_md());
+
         let mut control = div()
             .id(self.id)
             .w_full()
             .h(self.height)
-            .rounded(self.radius)
+            .rounded(radius)
             .border_1()
             .border_color(border_color)
             .bg(theme.bg_canvas)

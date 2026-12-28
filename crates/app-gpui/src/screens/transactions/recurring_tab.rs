@@ -4,21 +4,23 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    Context, FontWeight, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    StatefulInteractiveElement, Styled, div, px,
+    Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, div, px, svg,
 };
-use umuryango_core_domain::models::{RecurringPaymentTiming, TransactionType};
+use rust_decimal::Decimal;
+use umuryango_core_domain::models::{RecurringFrequency, RecurringPaymentTiming, TransactionType};
 use umuryango_i18n::{Locale, t, t_args};
 
-use super::commit_tab::render_card_add_pill;
 use super::recurring_metrics::RecurringRuleStatus;
 use crate::RootView;
+use crate::common::currencies::format_display_money;
 use crate::common::{Button, ButtonSize, ButtonVariant};
-use crate::components::icon::AppIcon;
+use crate::components::dashboard::surface::{DashboardSurface, render_rwf_inline};
+use crate::components::icon::{AppIcon, IconSize};
 use crate::components::money::{SearchFilterBar, SearchFilterMenuItem};
 use crate::screens::transactions::inputs::MoneyScreenInputs;
 use crate::screens::transactions::metrics::{MoneyPageSnapshot, RecurringItem};
-use crate::state::{ActiveModal, AppState, MoneyRecurringFilter};
+use crate::state::{ActiveModal, AppState, MoneyRecurringFilter, RecurringSummaryHorizon};
 use crate::theme::SemanticTheme;
 
 pub fn render_recurring_subtab(
@@ -30,8 +32,164 @@ pub fn render_recurring_subtab(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let locale = state.locale;
-    let pad = if is_mobile { 16.0 } else { 20.0 };
+    let surface = DashboardSurface::from_theme(theme);
     let active_filter = state.money_recurring_filter;
+
+    let horizon = state.recurring_summary_horizon;
+    let mut period_income = Decimal::ZERO;
+    let mut period_expense = Decimal::ZERO;
+    for rule in &state.recurring_rules {
+        if !rule.is_active {
+            continue;
+        }
+        let scaled = match (horizon, rule.frequency) {
+            (RecurringSummaryHorizon::Week, RecurringFrequency::Weekly) => rule.amount,
+            (RecurringSummaryHorizon::Week, RecurringFrequency::Monthly) => {
+                rule.amount / Decimal::from(4)
+            }
+            (RecurringSummaryHorizon::Week, RecurringFrequency::Quarterly) => {
+                rule.amount / Decimal::from(12)
+            }
+            (RecurringSummaryHorizon::Week, RecurringFrequency::Yearly) => {
+                rule.amount / Decimal::from(52)
+            }
+            (RecurringSummaryHorizon::Month, RecurringFrequency::Weekly) => {
+                rule.amount * Decimal::from(4)
+            }
+            (RecurringSummaryHorizon::Month, RecurringFrequency::Monthly) => rule.amount,
+            (RecurringSummaryHorizon::Month, RecurringFrequency::Quarterly) => {
+                rule.amount / Decimal::from(3)
+            }
+            (RecurringSummaryHorizon::Month, RecurringFrequency::Yearly) => {
+                rule.amount / Decimal::from(12)
+            }
+            (RecurringSummaryHorizon::Quarter, RecurringFrequency::Weekly) => {
+                rule.amount * Decimal::from(12)
+            }
+            (RecurringSummaryHorizon::Quarter, RecurringFrequency::Monthly) => {
+                rule.amount * Decimal::from(3)
+            }
+            (RecurringSummaryHorizon::Quarter, RecurringFrequency::Quarterly) => rule.amount,
+            (RecurringSummaryHorizon::Quarter, RecurringFrequency::Yearly) => {
+                rule.amount / Decimal::from(4)
+            }
+            (RecurringSummaryHorizon::Year, RecurringFrequency::Weekly) => {
+                rule.amount * Decimal::from(52)
+            }
+            (RecurringSummaryHorizon::Year, RecurringFrequency::Monthly) => {
+                rule.amount * Decimal::from(12)
+            }
+            (RecurringSummaryHorizon::Year, RecurringFrequency::Quarterly) => {
+                rule.amount * Decimal::from(4)
+            }
+            (RecurringSummaryHorizon::Year, RecurringFrequency::Yearly) => rule.amount,
+        };
+        match rule.tx_type {
+            TransactionType::Income => period_income += scaled,
+            TransactionType::Expense => period_expense += scaled,
+            TransactionType::Handover => {}
+        }
+    }
+    let period_net = period_income - period_expense;
+    let net_prefix = if period_net > Decimal::ZERO {
+        "+"
+    } else if period_net < Decimal::ZERO {
+        "-"
+    } else {
+        ""
+    };
+    let net_str = format!(
+        "{net_prefix}{}",
+        format_display_money(
+            period_net.abs(),
+            &state.display_currency,
+            state.currency_rate_from_rwf,
+        )
+    );
+    let net_color = if period_net > Decimal::ZERO {
+        surface.emerald
+    } else if period_net < Decimal::ZERO {
+        surface.coral
+    } else {
+        theme.text_primary
+    };
+    let inc_str = format_display_money(
+        period_income,
+        &state.display_currency,
+        state.currency_rate_from_rwf,
+    );
+    let exp_str = format_display_money(
+        period_expense,
+        &state.display_currency,
+        state.currency_rate_from_rwf,
+    );
+
+    let horizon_options = [
+        (
+            RecurringSummaryHorizon::Week,
+            "recurring-horizon-week",
+            t(locale, "money_page.freq_weekly"),
+        ),
+        (
+            RecurringSummaryHorizon::Month,
+            "recurring-horizon-month",
+            t(locale, "money_page.freq_monthly"),
+        ),
+        (
+            RecurringSummaryHorizon::Quarter,
+            "recurring-horizon-quarter",
+            t(locale, "money_page.freq_quarterly"),
+        ),
+        (
+            RecurringSummaryHorizon::Year,
+            "recurring-horizon-year",
+            t(locale, "money_page.freq_yearly"),
+        ),
+    ];
+    let mut horizon_bar = div()
+        .p(px(3.0))
+        .rounded_full()
+        .bg(surface.card_bg)
+        .border_1()
+        .border_color(surface.card_border)
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(2.0));
+    for (opt, btn_id, label) in horizon_options {
+        let selected = horizon == opt;
+        let bg = if selected {
+            theme.accent_primary
+        } else {
+            gpui_kit::transparent_black()
+        };
+        let text_col = if selected {
+            gpui_kit::white()
+        } else {
+            theme.text_muted
+        };
+        horizon_bar = horizon_bar.child(
+            div()
+                .id(btn_id)
+                .px(px(12.0))
+                .py(px(4.0))
+                .rounded_full()
+                .bg(bg)
+                .cursor_pointer()
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.state.recurring_summary_horizon = opt;
+                    cx.notify();
+                }))
+                .text_xs()
+                .font_weight(if selected {
+                    FontWeight::BOLD
+                } else {
+                    FontWeight::MEDIUM
+                })
+                .text_color(text_col)
+                .child(label),
+        );
+    }
 
     let menu_items = vec![
         SearchFilterMenuItem {
@@ -89,11 +247,11 @@ pub fn render_recurring_subtab(
     let mut card = div()
         .id("money-commit-recurring-card")
         .w_full()
-        .p(px(pad))
-        .rounded(theme.radius_xl())
-        .bg(theme.bg_surface)
+        .rounded(theme.radius_lg())
+        .bg(surface.card_bg)
         .border_1()
-        .border_color(theme.border_subtle)
+        .border_color(surface.card_border)
+        .p(px(14.0))
         .flex()
         .flex_col()
         .gap(px(12.0))
@@ -103,36 +261,26 @@ pub fn render_recurring_subtab(
                 .flex()
                 .flex_row()
                 .items_center()
-                .justify_between()
                 .gap(px(8.0))
-                .child(
-                    div()
-                        .min_w_0()
-                        .flex_1()
-                        .truncate()
-                        .text_sm()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(theme.text_primary)
-                        .child(t(locale, "money_page.subtab_recurring")),
-                )
-                .child(render_card_add_pill(
-                    "money-recurring-add-btn",
-                    t(locale, "money_page.add_short_btn"),
+                .child(div().flex_1().min_w_0().child(SearchFilterBar::render(
+                    "money-recurring-search-bar",
+                    &inputs.recurring_search,
+                    state.money_filter_menu_open,
+                    menu_items,
                     theme,
                     cx,
-                    |this, window, cx| {
-                        this.open_modal(ActiveModal::AddRecurring, window, cx);
-                    },
-                )),
-        )
-        .child(SearchFilterBar::render(
-            "money-recurring-search-bar",
-            &inputs.recurring_search,
-            state.money_filter_menu_open,
-            menu_items,
-            theme,
-            cx,
-        ));
+                )))
+                .children((!is_mobile).then(|| {
+                    Button::new("money-recurring-add-btn")
+                        .size(ButtonSize::Sm)
+                        .icon_start(AppIcon::Add)
+                        .label(t(locale, "money_page.add_short_btn"))
+                        .theme(theme)
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.open_modal(ActiveModal::AddRecurring, window, cx);
+                        }))
+                })),
+        );
 
     if snap.recurring_items.is_empty() {
         card = card.child(
@@ -177,7 +325,90 @@ pub fn render_recurring_subtab(
         card = card.child(list);
     }
 
-    card
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap(px(if is_mobile { 14.0 } else { 16.0 }))
+        // Monthly Net Gain Hero
+        .child(
+            div()
+                .w_full()
+                .pt(px(4.0))
+                .flex()
+                .flex_col()
+                .items_center()
+                .gap(px(6.0))
+                .child(render_rwf_inline(
+                    &net_str,
+                    if is_mobile { 28.0 } else { 32.0 },
+                    FontWeight::BOLD,
+                    net_color,
+                    theme.text_muted,
+                ))
+                .child(horizon_bar),
+        )
+        // 2-Column Monthly Income vs Expense
+        .child(
+            div()
+                .w_full()
+                .grid()
+                .grid_cols(2)
+                .gap(px(10.0))
+                .child(
+                    div()
+                        .min_w_0()
+                        .p(px(14.0))
+                        .rounded(theme.radius_lg())
+                        .bg(surface.card_bg)
+                        .border_1()
+                        .border_color(surface.card_border)
+                        .flex()
+                        .flex_col()
+                        .gap(px(6.0))
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(theme.text_muted)
+                                .child(t(locale, "money_page.legend_income")),
+                        )
+                        .child(render_rwf_inline(
+                            &inc_str,
+                            18.0,
+                            FontWeight::BOLD,
+                            surface.emerald,
+                            theme.text_muted,
+                        )),
+                )
+                .child(
+                    div()
+                        .min_w_0()
+                        .p(px(14.0))
+                        .rounded(theme.radius_lg())
+                        .bg(surface.card_bg)
+                        .border_1()
+                        .border_color(surface.card_border)
+                        .flex()
+                        .flex_col()
+                        .gap(px(6.0))
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(theme.text_muted)
+                                .child(t(locale, "money_page.legend_expenses")),
+                        )
+                        .child(render_rwf_inline(
+                            &exp_str,
+                            18.0,
+                            FontWeight::BOLD,
+                            surface.coral,
+                            theme.text_muted,
+                        )),
+                ),
+        )
+        .child(card)
 }
 
 fn render_recurring_row(
@@ -316,7 +547,6 @@ fn render_recurring_row(
                 .w_full()
                 .flex()
                 .flex_row()
-                .flex_wrap()
                 .items_center()
                 .justify_between()
                 .gap(px(8.0))
@@ -330,75 +560,10 @@ fn render_recurring_row(
                         .child(meta_text),
                 )
                 .child(
-                    div()
-                        .flex_shrink_0()
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .gap(px(10.0))
-                        .on_mouse_down(MouseButton::Left, |_, _, cx| {
-                            cx.stop_propagation();
-                        })
-                        .child(
-                            div()
-                                .id(format!("recurring-pay-{rule_id}"))
-                                .cursor_pointer()
-                                .text_size(px(11.0))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(theme.income_color)
-                                .hover(|s| s.text_color(theme.text_primary))
-                                .on_click(cx.listener(move |this, _, window, cx| {
-                                    cx.stop_propagation();
-                                    this.open_pay_recurring_modal(rule_id, window, cx);
-                                }))
-                                .child(t(locale, "money_page.recurring_pay_btn")),
-                        )
-                        .child(
-                            div()
-                                .id(format!("recurring-edit-{rule_id}"))
-                                .cursor_pointer()
-                                .text_size(px(11.0))
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(theme.primary_hover)
-                                .hover(|s| s.text_color(theme.text_primary))
-                                .on_click(cx.listener(move |this, _, window, cx| {
-                                    cx.stop_propagation();
-                                    this.open_edit_recurring_modal(rule_id, window, cx);
-                                }))
-                                .child(t(locale, "money_page.recurring_edit_btn")),
-                        )
-                        .child(
-                            div()
-                                .id(format!("recurring-toggle-{rule_id}"))
-                                .cursor_pointer()
-                                .text_size(px(11.0))
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(theme.text_muted)
-                                .hover(|s| s.text_color(theme.text_primary))
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    cx.stop_propagation();
-                                    this.toggle_recurring_rule_active(rule_id, cx);
-                                }))
-                                .child(if item.is_active {
-                                    t(locale, "money_page.recurring_pause")
-                                } else {
-                                    t(locale, "money_page.recurring_resume")
-                                }),
-                        )
-                        .child(
-                            div()
-                                .id(format!("recurring-delete-{rule_id}"))
-                                .cursor_pointer()
-                                .text_size(px(11.0))
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(theme.expense_color.opacity(0.85))
-                                .hover(|s| s.text_color(theme.expense_color))
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    cx.stop_propagation();
-                                    this.delete_recurring_rule(rule_id, cx);
-                                }))
-                                .child(t(locale, "categories.delete_action")),
-                        ),
+                    svg()
+                        .path(AppIcon::ChevronRight.asset_path())
+                        .size(px(IconSize::Xs.px()))
+                        .text_color(theme.text_muted),
                 ),
         )
 }

@@ -26,6 +26,7 @@ impl<'a> RecurringRepository<'a> {
         let wallet_id_str = rule.wallet_id.map(|id| id.to_string());
         let recipient_member_str = rule.recipient_member_id.map(|id| id.to_string());
         let recipient_wallet_str = rule.recipient_wallet_id.map(|id| id.to_string());
+        let linked_loan_str = rule.linked_loan_id.map(|id| id.to_string());
 
         self.db.conn().execute(
             r#"
@@ -33,8 +34,8 @@ impl<'a> RecurringRepository<'a> {
                 id, scope_type, family_id, user_id, tx_type, title, amount,
                 frequency, next_due_date, wallet_id, category,
                 recipient_member_id, recipient_name, recipient_wallet_id, recipient_wallet_name,
-                is_active, created_at, updated_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
+                linked_loan_id, is_active, created_at, updated_at
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)
             ON CONFLICT(id) DO UPDATE SET
                 tx_type = excluded.tx_type,
                 title = excluded.title,
@@ -47,6 +48,7 @@ impl<'a> RecurringRepository<'a> {
                 recipient_name = excluded.recipient_name,
                 recipient_wallet_id = excluded.recipient_wallet_id,
                 recipient_wallet_name = excluded.recipient_wallet_name,
+                linked_loan_id = excluded.linked_loan_id,
                 is_active = excluded.is_active,
                 updated_at = excluded.updated_at
             "#,
@@ -66,6 +68,7 @@ impl<'a> RecurringRepository<'a> {
                 rule.recipient_name,
                 recipient_wallet_str,
                 rule.recipient_wallet_name,
+                linked_loan_str,
                 if rule.is_active { 1 } else { 0 },
                 rule.created_at.to_rfc3339(),
                 rule.updated_at.to_rfc3339(),
@@ -80,7 +83,7 @@ impl<'a> RecurringRepository<'a> {
                 "SELECT id, scope_type, family_id, user_id, tx_type, title, amount,
                         frequency, next_due_date, wallet_id, category,
                         recipient_member_id, recipient_name, recipient_wallet_id, recipient_wallet_name,
-                        is_active, created_at, updated_at
+                        linked_loan_id, is_active, created_at, updated_at
                  FROM recurring_rules
                  WHERE scope_type = 'family' AND family_id = ?1
                  ORDER BY is_active DESC, next_due_date ASC, created_at DESC",
@@ -90,7 +93,7 @@ impl<'a> RecurringRepository<'a> {
                 "SELECT id, scope_type, family_id, user_id, tx_type, title, amount,
                         frequency, next_due_date, wallet_id, category,
                         recipient_member_id, recipient_name, recipient_wallet_id, recipient_wallet_name,
-                        is_active, created_at, updated_at
+                        linked_loan_id, is_active, created_at, updated_at
                  FROM recurring_rules
                  WHERE scope_type = 'personal' AND user_id = ?1
                  ORDER BY is_active DESC, next_due_date ASC, created_at DESC",
@@ -115,9 +118,10 @@ impl<'a> RecurringRepository<'a> {
             let recipient_name: Option<String> = row.get(12)?;
             let rec_wallet_str: Option<String> = row.get(13)?;
             let recipient_wallet_name: Option<String> = row.get(14)?;
-            let is_active_int: i64 = row.get(15)?;
-            let created_str: String = row.get(16)?;
-            let updated_str: String = row.get(17)?;
+            let linked_loan_str: Option<String> = row.get(15)?;
+            let is_active_int: i64 = row.get(16)?;
+            let created_str: String = row.get(17)?;
+            let updated_str: String = row.get(18)?;
 
             Ok(RecurringRule {
                 id: Uuid::parse_str(&id_str).unwrap_or_default(),
@@ -133,6 +137,7 @@ impl<'a> RecurringRepository<'a> {
                 recipient_name,
                 recipient_wallet_id: parse_opt_uuid(rec_wallet_str),
                 recipient_wallet_name,
+                linked_loan_id: parse_opt_uuid(linked_loan_str),
                 is_active: is_active_int != 0,
                 created_at: parse_dt(&created_str),
                 updated_at: parse_dt(&updated_str),
@@ -390,6 +395,7 @@ mod tests {
             recipient_name: Some("Mama Diane".to_string()),
             recipient_wallet_id: Some(recipient_wallet_id),
             recipient_wallet_name: Some("Mama MoMo".to_string()),
+            linked_loan_id: None,
             is_active: true,
             created_at: now,
             updated_at: now,

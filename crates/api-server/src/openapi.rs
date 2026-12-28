@@ -43,7 +43,9 @@ use crate::handlers::{
     transactions::{
         self, CreateTransactionPayload, ListTransactionsQuery, TransactionExecutionResult,
     },
-    wallets::{self, CreateWalletRequest, CustodyWalletView, ListWalletsQuery},
+    wallets::{
+        self, CreateWalletRequest, CustodyWalletView, ListWalletsQuery, UpdateWalletRequest,
+    },
 };
 use crate::state::GoogleProfilePrefill;
 use umuryango_core_domain::models::{
@@ -122,6 +124,7 @@ impl Modify for SecurityAddon {
         family_requests::mark_notifications_read,
         wallets::list_wallets,
         wallets::create_wallet,
+        wallets::update_wallet,
         categories::list_categories,
         categories::create_category,
         categories::update_category,
@@ -208,6 +211,7 @@ impl Modify for SecurityAddon {
             FamilyWithRole,
             ListWalletsQuery,
             CreateWalletRequest,
+            UpdateWalletRequest,
             CustodyWalletView,
             ListCategoriesQuery,
             CreateCategoryPayload,

@@ -76,7 +76,7 @@ impl Alert {
     pub fn new() -> Self {
         Self {
             variant: AlertVariant::Default,
-            accent_bar: true,
+            accent_bar: false,
             icon: None,
             action: None,
             theme: None,

@@ -4,7 +4,8 @@ use std::rc::Rc;
 
 use gpui_kit::component::input::InputState;
 use gpui_kit::{
-    Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled, Window, div, px,
+    Context, Entity, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
+    Styled, Window, div, px,
 };
 
 use crate::RootView;
@@ -71,6 +72,129 @@ impl SearchFilterBar {
             group = group.child(menu_item);
         }
 
+        Self::render_with_group(id, search_input, menu_open, false, group, theme, cx)
+    }
+
+    pub fn render_search_only(
+        id: &'static str,
+        search_input: &Entity<InputState>,
+        theme: &SemanticTheme,
+    ) -> impl IntoElement {
+        div()
+            .id(id)
+            .w_full()
+            .h(px(40.0))
+            .px(px(14.0))
+            .rounded(PresetRadius::FULL)
+            .bg(theme.bg_canvas)
+            .border_1()
+            .border_color(theme.border_subtle)
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(8.0))
+            .child(
+                div().flex_1().min_w_0().child(
+                    Input::new(search_input)
+                        .id(format!("{id}-input"))
+                        .borderless(true)
+                        .h(px(34.0))
+                        .theme(theme),
+                ),
+            )
+            .child(
+                div()
+                    .pr(px(2.0))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(app_icon(
+                        AppIcon::Search,
+                        IconSize::Sm,
+                        IconTone::Muted,
+                        theme,
+                    )),
+            )
+    }
+
+    pub fn render_with_button(
+        id: &'static str,
+        search_input: &Entity<InputState>,
+        has_active_filters: bool,
+        on_filter_click: impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut gpui_kit::App) + 'static,
+        theme: &SemanticTheme,
+        _cx: &Context<RootView>,
+    ) -> impl IntoElement {
+        let trigger = div()
+            .id(format!("{id}-filter-btn"))
+            .size(px(28.0))
+            .rounded(PresetRadius::FULL)
+            .flex()
+            .items_center()
+            .justify_center()
+            .cursor_pointer()
+            .hover(|s| s.bg(theme.bg_elevated))
+            .on_click(on_filter_click)
+            .child(app_icon(
+                AppIcon::Filter,
+                IconSize::Sm,
+                if has_active_filters {
+                    IconTone::AccentPrimary
+                } else {
+                    IconTone::Muted
+                },
+                theme,
+            ));
+
+        div()
+            .id(id)
+            .w_full()
+            .h(px(40.0))
+            .px(px(10.0))
+            .rounded(PresetRadius::FULL)
+            .bg(theme.bg_canvas)
+            .border_1()
+            .border_color(theme.border_subtle)
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(8.0))
+            .child(trigger)
+            .child(
+                div().flex_1().min_w_0().child(
+                    Input::new(search_input)
+                        .id(format!("{id}-input"))
+                        .borderless(true)
+                        .h(px(34.0))
+                        .theme(theme),
+                ),
+            )
+            .child(
+                div()
+                    .pr(px(4.0))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(app_icon(
+                        AppIcon::Search,
+                        IconSize::Sm,
+                        IconTone::Muted,
+                        theme,
+                    )),
+            )
+    }
+
+    pub fn render_with_group(
+        id: &'static str,
+        search_input: &Entity<InputState>,
+        menu_open: bool,
+        has_active_filters: bool,
+        group: DropdownMenuGroup,
+        theme: &SemanticTheme,
+        cx: &Context<RootView>,
+    ) -> impl IntoElement {
         let trigger = DropdownMenuTrigger::new(format!("{id}-filter-trigger")).child(
             div()
                 .id(format!("{id}-filter-btn"))
@@ -84,7 +208,11 @@ impl SearchFilterBar {
                 .child(app_icon(
                     AppIcon::Filter,
                     IconSize::Sm,
-                    IconTone::Muted,
+                    if has_active_filters {
+                        IconTone::AccentPrimary
+                    } else {
+                        IconTone::Muted
+                    },
                     theme,
                 )),
         );
@@ -93,7 +221,7 @@ impl SearchFilterBar {
             .side(PopoverSide::Bottom)
             .align(PopoverAlign::Start)
             .side_offset(6.0)
-            .w(px(210.0))
+            .w(px(240.0))
             .theme(theme)
             .child(group);
 

@@ -2,9 +2,9 @@
 //! (`Screen::Transactions` when `state.selected_loan_id` is `Some(loan_id)`).
 
 use chrono::{DateTime, Utc};
-use gpui_kit::prelude::*;
 use gpui_kit::{
-    Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled, Window, div, px,
+    ColorSpace, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px, svg,
 };
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
@@ -15,12 +15,12 @@ use uuid::Uuid;
 use crate::RootView;
 use crate::common::currencies::format_display_money;
 use crate::common::{
-    Avatar, AvatarSize, Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Empty,
-    EmptyDescription, EmptyHeader, EmptyMedia, PresetRadius, ProgressIndicator, ProgressTrack,
-    ScrollArea, ScrollbarMode,
+    Avatar, AvatarSize, Button, ButtonSize, ButtonVariant, Empty, EmptyDescription, EmptyHeader,
+    EmptyMedia, PresetRadius, ProgressIndicator, ProgressTrack, ScrollArea, ScrollbarMode,
 };
 use crate::components::dashboard::DashboardSurface;
-use crate::components::icon::AppIcon;
+use crate::components::dashboard::surface::render_rwf_inline;
+use crate::components::icon::{AppIcon, IconSize};
 use crate::hooks::use_mobile::is_mobile;
 use crate::screens::dashboard::formatters::format_short_month_day;
 use crate::state::{ActiveModal, AppState};
@@ -65,33 +65,35 @@ impl LoanDetailView {
             .flex_col()
             .gap(px(gap));
 
-        content = content.child(
-            div()
-                .w_full()
-                .flex()
-                .flex_row()
-                .items_center()
-                .justify_between()
-                .gap(px(12.0))
-                .child(
-                    Button::new("loan-detail-back-btn")
-                        .variant(ButtonVariant::Outline)
-                        .size(ButtonSize::Sm)
-                        .icon_start(AppIcon::ArrowLeft)
-                        .label(t(loc, "money_page.loan_back_to_list"))
-                        .theme(theme)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.close_loan_detail(cx);
-                        })),
-                )
-                .child(
-                    div()
-                        .text_xs()
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(theme.text_muted)
-                        .child(t(loc, "money_page.loan_detail_title")),
-                ),
-        );
+        if !mobile {
+            content = content.child(
+                div()
+                    .w_full()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(12.0))
+                    .child(
+                        Button::new("loan-detail-back-btn")
+                            .variant(ButtonVariant::Outline)
+                            .size(ButtonSize::Sm)
+                            .icon_start(AppIcon::ArrowLeft)
+                            .label(t(loc, "money_page.loan_back_to_list"))
+                            .theme(theme)
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.close_loan_detail(cx);
+                            })),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(theme.text_muted)
+                            .child(t(loc, "money_page.loan_detail_title")),
+                    ),
+            );
+        }
 
         content = content
             .child(render_hero_card(loan, state, mobile, loc, theme, cx))
@@ -110,27 +112,49 @@ impl LoanDetailView {
         let pad_left = px(pad) + state.safe_area.left_px();
         let pad_right = px(pad) + state.safe_area.right_px();
 
-        ScrollArea::new(id)
-            .vertical()
-            .scrollbar_mode(ScrollbarMode::Always)
-            .theme(theme)
+        let top_glow = linear_gradient(
+            180.0,
+            linear_color_stop(
+                theme
+                    .primary
+                    .opacity(if theme.mode.is_dark() { 0.24 } else { 0.10 }),
+                0.0,
+            ),
+            linear_color_stop(theme.bg_canvas.opacity(0.0), 0.36),
+        )
+        .color_space(ColorSpace::Oklab);
+
+        div()
+            .id(id)
+            .relative()
             .flex_1()
             .w_full()
             .h_full()
             .min_w_0()
             .min_h_0()
-            .rounded_none()
             .bg(theme.bg_canvas)
             .font_family(theme.font_family)
-            .viewport_style(move |s| {
-                *s = std::mem::take(s)
+            .child(div().absolute().inset_0().bg(top_glow))
+            .child(
+                ScrollArea::new("loan-detail-scroll-area")
+                    .vertical()
+                    .scrollbar_mode(ScrollbarMode::Always)
+                    .theme(theme)
+                    .w_full()
+                    .h_full()
+                    .min_w_0()
+                    .min_h_0()
                     .rounded_none()
-                    .pt(px(pad))
-                    .pb(pad_bottom)
-                    .pl(pad_left)
-                    .pr(pad_right);
-            })
-            .child(content)
+                    .viewport_style(move |s| {
+                        *s = std::mem::take(s)
+                            .rounded_none()
+                            .pt(px(pad))
+                            .pb(pad_bottom)
+                            .pl(pad_left)
+                            .pr(pad_right);
+                    })
+                    .child(content),
+            )
             .into_any_element()
     }
 }
@@ -201,14 +225,13 @@ fn collect_installments(state: &AppState, loan: &Loan) -> Vec<LoanInstallmentEnt
 
 fn render_hero_card(
     loan: &Loan,
-    _state: &AppState,
+    state: &AppState,
     mobile: bool,
     loc: Locale,
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let surface = DashboardSurface::from_theme(theme);
-    let pad = if mobile { 16.0 } else { 20.0 };
     let remaining = loan.balance_remaining.max(Decimal::ZERO);
     let principal = loan.principal_amount.max(Decimal::ZERO);
     let paid = (principal - remaining).max(Decimal::ZERO);
@@ -225,19 +248,32 @@ fn render_hero_card(
     };
 
     let (dir_label, accent) = match loan.direction {
-        LoanDirection::Lent => (t(loc, "loans.lent_out_title"), surface.emerald),
-        LoanDirection::Borrowed => (t(loc, "loans.borrowed_title"), surface.coral),
+        LoanDirection::Lent => (t(loc, "loans.lent_out"), surface.emerald),
+        LoanDirection::Borrowed => (t(loc, "loans.borrowed"), surface.coral),
     };
     let is_repaid = loan.status == LoanStatus::Repaid || remaining <= Decimal::ZERO;
     let status_label = if is_repaid {
         t(loc, "loans.status_repaid")
     } else {
-        t(loc, "dashboard.no_due_date")
+        loan.due_date
+            .map(|d| format_short_month_day(loc, d))
+            .unwrap_or_else(|| t(loc, "dashboard.no_due_date"))
     };
     let scope_label = if loan.scope.is_family() {
-        t(loc, "nav.family")
+        t(loc, "nav.group_family")
     } else {
-        t(loc, "nav.personal")
+        t(loc, "dashboard.personal_nav_title")
+    };
+
+    let remaining_text = format_display_money(
+        remaining,
+        &state.display_currency,
+        state.currency_rate_from_rwf,
+    );
+    let remaining_color = if is_repaid {
+        surface.emerald
+    } else {
+        surface.coral
     };
 
     let loan_id = loan.id;
@@ -245,127 +281,142 @@ fn render_hero_card(
 
     div()
         .w_full()
-        .p(px(pad))
-        .rounded(theme.radius_2xl())
-        .bg(surface.card_bg)
-        .border_1()
-        .border_color(surface.card_border)
         .flex()
         .flex_col()
-        .gap(px(14.0))
+        .gap(px(if mobile { 14.0 } else { 16.0 }))
+        // 1. Calm Centered Remaining Hero
         .child(
             div()
                 .w_full()
+                .pt(px(if mobile { 8.0 } else { 4.0 }))
+                .pb(px(4.0))
                 .flex()
-                .flex_row()
-                .flex_wrap()
+                .flex_col()
                 .items_center()
-                .justify_between()
                 .gap(px(10.0))
+                .child(render_rwf_inline(
+                    &remaining_text,
+                    if mobile { 32.0 } else { 36.0 },
+                    FontWeight::BOLD,
+                    remaining_color,
+                    theme.text_muted,
+                ))
                 .child(
                     div()
-                        .min_w_0()
-                        .flex_1()
+                        .px(px(12.0))
+                        .py(px(5.0))
+                        .rounded_full()
+                        .bg(surface.card_bg)
+                        .border_1()
+                        .border_color(surface.card_border)
                         .flex()
-                        .flex_col()
+                        .flex_row()
+                        .items_center()
                         .gap(px(6.0))
                         .child(
-                            div()
-                                .text_lg()
-                                .font_weight(FontWeight::BOLD)
-                                .text_color(theme.text_primary)
-                                .child(loan.counterparty_name.clone()),
+                            svg()
+                                .path(AppIcon::Loans.asset_path())
+                                .size(px(IconSize::Xs.px()))
+                                .text_color(accent),
                         )
                         .child(
                             div()
-                                .flex()
-                                .flex_row()
-                                .flex_wrap()
-                                .items_center()
-                                .gap(px(6.0))
-                                .child(
-                                    Badge::new(dir_label)
-                                        .variant(BadgeVariant::Outline)
-                                        .bg(accent.opacity(0.12))
-                                        .text_color(accent)
-                                        .theme(theme),
-                                )
-                                .child(Badge::new(scope_label).secondary().theme(theme))
-                                .child(
-                                    Badge::new(status_label)
-                                        .variant(BadgeVariant::Outline)
-                                        .bg(if is_repaid {
-                                            surface.emerald_tint
-                                        } else {
-                                            surface.tonal_bg
-                                        })
-                                        .text_color(if is_repaid {
-                                            surface.emerald
-                                        } else {
-                                            theme.text_secondary
-                                        })
-                                        .theme(theme),
-                                ),
+                                .text_xs()
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(theme.text_secondary)
+                                .child(format!("{dir_label} · {scope_label} · {status_label}")),
                         ),
                 )
                 .children((!is_repaid).then(|| {
-                    Button::new("loan-detail-repay-btn")
-                        .size(ButtonSize::Sm)
-                        .icon_start(AppIcon::Add)
-                        .label(t(loc, "money_page.payment_btn"))
-                        .theme(theme)
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            this.open_modal(
-                                ActiveModal::RepayLoan {
-                                    loan_id,
-                                    counterparty: counterparty.clone(),
-                                    remaining,
-                                },
-                                window,
-                                cx,
-                            );
-                        }))
+                    div()
+                        .w_full()
+                        .pt(px(4.0))
+                        .grid()
+                        .grid_cols(2)
+                        .gap(px(10.0))
+                        .child(
+                            Button::new("loan-detail-repay-btn")
+                                .w_full()
+                                .icon_start(AppIcon::Add)
+                                .label(t(loc, "money_page.payment_btn"))
+                                .theme(theme)
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.open_modal(
+                                        ActiveModal::RepayLoan {
+                                            loan_id,
+                                            counterparty: counterparty.clone(),
+                                            remaining,
+                                        },
+                                        window,
+                                        cx,
+                                    );
+                                })),
+                        )
+                        .child(
+                            Button::new("loan-detail-schedule-monthly-btn")
+                                .variant(ButtonVariant::Outline)
+                                .w_full()
+                                .icon_start(AppIcon::SyncPending)
+                                .label(t(loc, "money_page.schedule_monthly"))
+                                .theme(theme)
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.open_schedule_loan_recurring_modal(loan_id, window, cx);
+                                })),
+                        )
                 })),
         )
-        .children(
-            loan.notes
-                .as_deref()
-                .filter(|n| !n.trim().is_empty())
-                .map(|n| {
-                    div()
-                        .text_xs()
-                        .text_color(theme.text_muted)
-                        .child(n.to_string())
-                }),
-        )
+        // 2. Progress & Notes Card
         .child(
             div()
                 .w_full()
+                .p(px(14.0))
+                .rounded(theme.radius_lg())
+                .bg(surface.card_bg)
+                .border_1()
+                .border_color(surface.card_border)
                 .flex()
-                .flex_row()
-                .items_center()
+                .flex_col()
                 .gap(px(10.0))
-                .child(
-                    div().flex_1().min_w_0().child(
-                        ProgressTrack::new()
-                            .h(px(6.0))
-                            .rounded(PresetRadius::FULL)
-                            .bg(theme.bg_elevated)
-                            .theme(theme)
-                            .child(
-                                ProgressIndicator::new(pct as f32)
-                                    .color(accent)
-                                    .rounded(PresetRadius::FULL)
-                                    .theme(theme),
-                            ),
-                    ),
+                .children(
+                    loan.notes
+                        .as_deref()
+                        .filter(|n| !n.trim().is_empty())
+                        .map(|n| {
+                            div()
+                                .text_xs()
+                                .text_color(theme.text_muted)
+                                .child(n.to_string())
+                        }),
                 )
                 .child(
                     div()
-                        .text_xs()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(theme.text_primary)
-                        .child(format!("{pct}%")),
+                        .w_full()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap(px(10.0))
+                        .child(
+                            div().flex_1().min_w_0().child(
+                                ProgressTrack::new()
+                                    .h(px(6.0))
+                                    .rounded(PresetRadius::FULL)
+                                    .bg(theme.bg_elevated)
+                                    .theme(theme)
+                                    .child(
+                                        ProgressIndicator::new(pct as f32)
+                                            .color(accent)
+                                            .rounded(PresetRadius::FULL)
+                                            .theme(theme),
+                                    ),
+                            ),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(theme.text_primary)
+                                .child(format!("{pct}%")),
+                        ),
                 ),
         )
 }
@@ -373,7 +424,7 @@ fn render_hero_card(
 fn render_kpi_grid(
     loan: &Loan,
     state: &AppState,
-    mobile: bool,
+    _mobile: bool,
     loc: Locale,
     theme: &SemanticTheme,
 ) -> impl IntoElement {
@@ -384,88 +435,66 @@ fn render_kpi_grid(
     let code = &state.display_currency;
     let rate = state.currency_rate_from_rwf;
 
-    let due_text = loan
-        .due_date
-        .map(|d| format_short_month_day(loc, d))
-        .unwrap_or_else(|| t(loc, "dashboard.no_due_date"));
-    let created_sub = format!(
-        "{}: {}",
-        t(loc, "money_page.loan_created_at"),
-        loan.created_at.format("%b %d, %Y · %H:%M")
-    );
-
-    let kpi_card = |label: String, val: String, sub: Option<String>, accent: gpui_kit::Hsla| {
-        div()
-            .min_w_0()
-            .p(px(14.0))
-            .rounded(theme.radius_lg())
-            .bg(surface.card_bg)
-            .border_1()
-            .border_color(surface.card_border)
-            .flex()
-            .flex_col()
-            .gap(px(4.0))
-            .child(
-                div()
-                    .text_xs()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(theme.text_muted)
-                    .child(label),
-            )
-            .child(
-                div()
-                    .text_sm()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(accent)
-                    .child(val),
-            )
-            .children(sub.map(|s| {
-                div()
-                    .text_size(px(11.0))
-                    .text_color(theme.text_muted)
-                    .child(s)
-            }))
-    };
+    let principal_str = format_display_money(principal, code, rate);
+    let paid_str = format_display_money(paid, code, rate);
 
     div()
         .w_full()
         .grid()
-        .grid_cols(if mobile { 2 } else { 4 })
-        .gap(px(12.0))
-        .child(kpi_card(
-            t(loc, "money_page.loan_principal"),
-            format_display_money(principal, code, rate),
-            (loan.interest_rate > Decimal::ZERO).then(|| {
-                format!(
-                    "{}: {}%",
-                    t(loc, "money_page.loan_interest_rate"),
-                    loan.interest_rate.normalize()
+        .grid_cols(2)
+        .gap(px(10.0))
+        .child(
+            div()
+                .min_w_0()
+                .p(px(14.0))
+                .rounded(theme.radius_lg())
+                .bg(surface.card_bg)
+                .border_1()
+                .border_color(surface.card_border)
+                .flex()
+                .flex_col()
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(theme.text_muted)
+                        .child(t(loc, "money_page.loan_principal")),
                 )
-            }),
-            theme.text_primary,
-        ))
-        .child(kpi_card(
-            t(loc, "money_page.loan_paid_so_far"),
-            format_display_money(paid, code, rate),
-            None,
-            surface.emerald,
-        ))
-        .child(kpi_card(
-            t(loc, "loans.remaining"),
-            format_display_money(remaining, code, rate),
-            None,
-            if remaining > Decimal::ZERO {
-                surface.coral
-            } else {
-                surface.emerald
-            },
-        ))
-        .child(kpi_card(
-            t(loc, "loans.due_date"),
-            due_text,
-            Some(created_sub),
-            theme.text_primary,
-        ))
+                .child(render_rwf_inline(
+                    &principal_str,
+                    18.0,
+                    FontWeight::BOLD,
+                    theme.text_primary,
+                    theme.text_muted,
+                )),
+        )
+        .child(
+            div()
+                .min_w_0()
+                .p(px(14.0))
+                .rounded(theme.radius_lg())
+                .bg(surface.card_bg)
+                .border_1()
+                .border_color(surface.card_border)
+                .flex()
+                .flex_col()
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(theme.text_muted)
+                        .child(t(loc, "money_page.loan_paid_so_far")),
+                )
+                .child(render_rwf_inline(
+                    &paid_str,
+                    18.0,
+                    FontWeight::BOLD,
+                    surface.emerald,
+                    theme.text_muted,
+                )),
+        )
 }
 
 fn render_history_card(

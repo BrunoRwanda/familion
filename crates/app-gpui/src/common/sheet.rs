@@ -12,13 +12,14 @@
 //! - `SheetTitle` & `SheetDescription`: reused directly from [`crate::common::dialog`].
 
 use std::rc::Rc;
+use std::time::Duration;
 
 use gpui_kit::component::StyledExt as _;
 pub use gpui_kit::component::sheet::Sheet as KitSheet;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, ElementId, InteractiveElement, IntoElement, KeyDownEvent,
-    MouseButton, ParentElement, RenderOnce, StatefulInteractiveElement, StyleRefinement, Styled,
-    Window, div, hsla, px,
+    Animation, AnimationExt as _, AnyElement, App, ClickEvent, ElementId, InteractiveElement,
+    IntoElement, KeyDownEvent, MouseButton, ParentElement, RenderOnce, StatefulInteractiveElement,
+    StyleRefinement, Styled, Window, div, ease_out_quint, hsla, px,
 };
 
 use crate::common::button::{Button, ButtonSize, ButtonVariant};
@@ -201,6 +202,7 @@ impl RenderOnce for SheetContent {
             (viewport_w * 0.75).min(px(384.0))
         };
 
+        let anim_id = ElementId::Name(format!("{}-sheet-slide", self.id).into());
         let close_btn_id = ElementId::Name(format!("{}-sheet-close", self.id).into());
         let on_close_btn = self.on_close.clone();
         let on_close_esc = self.on_close;
@@ -267,7 +269,22 @@ impl RenderOnce for SheetContent {
             panel = panel.child(close_btn);
         }
 
-        panel.refine_style(&self.style)
+        let styled_panel = panel.refine_style(&self.style);
+
+        if matches!(self.side, SheetSide::Bottom) {
+            return styled_panel
+                .with_animation(
+                    anim_id,
+                    Animation::new(Duration::from_millis(220)).with_easing(ease_out_quint()),
+                    |el, delta| {
+                        let offset = (1.0 - delta) * 32.0;
+                        el.mb(px(-offset)).opacity(delta)
+                    },
+                )
+                .into_any_element();
+        }
+
+        styled_panel.into_any_element()
     }
 }
 

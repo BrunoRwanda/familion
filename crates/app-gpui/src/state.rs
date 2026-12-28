@@ -92,6 +92,7 @@ pub struct AppState {
     pub nav_transition_direction: i8,
     pub nav_transition_id: u64,
     pub show_command_palette: bool,
+    pub hide_balances: bool,
     pub command_query: String,
     pub dashboard_period: Option<DashboardPeriod>,
     pub dashboard_tx_filter: DashboardTxFilter,
@@ -100,14 +101,32 @@ pub struct AppState {
     pub commit_sub_tab: CommitSubTab,
     pub projects_filter: ProjectsFilter,
     pub money_cashflow_filter: MoneyCashflowFilter,
+    pub cashflow_wallet_filter: Option<Uuid>,
+    pub cashflow_person_filter: Option<Uuid>,
+    pub cashflow_time_filter: CashflowTimeFilter,
+    pub cashflow_amount_filter: CashflowAmountFilter,
+    pub cashflow_min_amount: Option<Decimal>,
+    pub cashflow_max_amount: Option<Decimal>,
+    pub cashflow_date_from: Option<NaiveDate>,
+    pub cashflow_date_to: Option<NaiveDate>,
+    pub loan_min_amount: Option<Decimal>,
+    pub loan_max_amount: Option<Decimal>,
+    pub loan_date_from: Option<NaiveDate>,
+    pub loan_date_to: Option<NaiveDate>,
     pub money_loan_filter: MoneyLoanFilter,
     pub money_recurring_filter: MoneyRecurringFilter,
+    pub recurring_summary_horizon: RecurringSummaryHorizon,
     pub money_cashflow_search: String,
+    pub money_categories_search: String,
     pub money_loans_search: String,
     pub money_handovers_search: String,
     pub money_recurring_search: String,
     pub period_menu_open: bool,
     pub money_filter_menu_open: bool,
+    pub cashflow_date_picker_open: bool,
+    pub cashflow_date_to_picker_open: bool,
+    pub loan_date_from_picker_open: bool,
+    pub loan_date_to_picker_open: bool,
 
     // Financial Reports state
     pub report_period: ReportPeriod,
@@ -169,6 +188,7 @@ pub struct AppState {
     pub recurring_detail_return_screen: Option<Screen>,
     pub selected_loan_id: Option<Uuid>,
     pub selected_project_id: Option<Uuid>,
+    pub selected_wallet_id: Option<Uuid>,
     pub loan_payments: Vec<crate::state_types::LoanPaymentRecord>,
     pub projects: Vec<Project>,
     pub loans: Vec<Loan>,
@@ -301,6 +321,7 @@ impl Default for AppState {
             nav_transition_direction: 1,
             nav_transition_id: 0,
             show_command_palette: false,
+            hide_balances: false,
             command_query: String::new(),
             dashboard_period: None,
             dashboard_tx_filter: DashboardTxFilter::All,
@@ -309,14 +330,32 @@ impl Default for AppState {
             commit_sub_tab: CommitSubTab::Loans,
             projects_filter: ProjectsFilter::All,
             money_cashflow_filter: MoneyCashflowFilter::All,
+            cashflow_wallet_filter: None,
+            cashflow_person_filter: None,
+            cashflow_time_filter: CashflowTimeFilter::PeriodDefault,
+            cashflow_amount_filter: CashflowAmountFilter::All,
+            cashflow_min_amount: None,
+            cashflow_max_amount: None,
+            cashflow_date_from: None,
+            cashflow_date_to: None,
+            loan_min_amount: None,
+            loan_max_amount: None,
+            loan_date_from: None,
+            loan_date_to: None,
             money_loan_filter: MoneyLoanFilter::All,
             money_recurring_filter: MoneyRecurringFilter::All,
+            recurring_summary_horizon: RecurringSummaryHorizon::default(),
             money_cashflow_search: String::new(),
+            money_categories_search: String::new(),
             money_loans_search: String::new(),
             money_handovers_search: String::new(),
             money_recurring_search: String::new(),
             period_menu_open: false,
             money_filter_menu_open: false,
+            cashflow_date_picker_open: false,
+            cashflow_date_to_picker_open: false,
+            loan_date_from_picker_open: false,
+            loan_date_to_picker_open: false,
 
             report_period: ReportPeriod::Month,
             report_anchor_date: Utc::now().date_naive(),
@@ -378,6 +417,7 @@ impl Default for AppState {
             recurring_detail_return_screen: None,
             selected_loan_id: None,
             selected_project_id: None,
+            selected_wallet_id: None,
             loan_payments: Vec::new(),
             projects: Vec::new(),
             loans: Vec::new(),
@@ -582,14 +622,31 @@ impl AppState {
         self.commit_sub_tab = CommitSubTab::Loans;
         self.projects_filter = ProjectsFilter::All;
         self.money_cashflow_filter = MoneyCashflowFilter::All;
+        self.cashflow_wallet_filter = None;
+        self.cashflow_person_filter = None;
+        self.cashflow_time_filter = CashflowTimeFilter::PeriodDefault;
+        self.cashflow_amount_filter = CashflowAmountFilter::All;
+        self.cashflow_min_amount = None;
+        self.cashflow_max_amount = None;
+        self.cashflow_date_from = None;
+        self.cashflow_date_to = None;
+        self.loan_min_amount = None;
+        self.loan_max_amount = None;
+        self.loan_date_from = None;
+        self.loan_date_to = None;
         self.money_loan_filter = MoneyLoanFilter::All;
         self.money_recurring_filter = MoneyRecurringFilter::All;
         self.money_cashflow_search.clear();
+        self.money_categories_search.clear();
         self.money_loans_search.clear();
         self.money_handovers_search.clear();
         self.money_recurring_search.clear();
         self.period_menu_open = false;
         self.money_filter_menu_open = false;
+        self.cashflow_date_picker_open = false;
+        self.cashflow_date_to_picker_open = false;
+        self.loan_date_from_picker_open = false;
+        self.loan_date_to_picker_open = false;
         self.report_period_menu_open = false;
         self.report_export_menu_open = false;
         self.report_share_dialog_open = false;
@@ -606,6 +663,7 @@ impl AppState {
         self.recurring_detail_return_screen = None;
         self.selected_loan_id = None;
         self.selected_project_id = None;
+        self.selected_wallet_id = None;
         self.loan_payments.clear();
         self.projects.clear();
         self.loans.clear();
@@ -654,6 +712,10 @@ impl AppState {
         self.page_menu_open = false;
         self.period_menu_open = false;
         self.money_filter_menu_open = false;
+        self.cashflow_date_picker_open = false;
+        self.cashflow_date_to_picker_open = false;
+        self.loan_date_from_picker_open = false;
+        self.loan_date_to_picker_open = false;
         self.report_period_menu_open = false;
         self.report_export_menu_open = false;
         self.report_share_dialog_open = false;
@@ -665,6 +727,7 @@ impl AppState {
         self.recurring_detail_return_screen = None;
         self.selected_loan_id = None;
         self.selected_project_id = None;
+        self.selected_wallet_id = None;
         self.auth_prefs_open = false;
         self.auth_theme_dialog_open = false;
         self.show_command_palette = false;
@@ -832,10 +895,11 @@ impl AppState {
     }
 
     pub fn is_own_transaction(&self, tx: &Transaction) -> bool {
-        tx.authorized_by == self.user_id
+        (tx.authorized_by == self.user_id
+            || (self.active_scope.is_family() && self.is_family_admin()))
             && matches!(
                 tx.tx_type,
-                TransactionType::Income | TransactionType::Expense
+                TransactionType::Income | TransactionType::Expense | TransactionType::Handover
             )
     }
 
@@ -897,6 +961,24 @@ impl AppState {
 
     pub fn total_balance(&self) -> Decimal {
         self.wallets.iter().map(|w| w.balance).sum()
+    }
+
+    pub fn has_active_cashflow_filters(&self) -> bool {
+        self.cashflow_wallet_filter.is_some()
+            || self.cashflow_person_filter.is_some()
+            || self.cashflow_time_filter != CashflowTimeFilter::PeriodDefault
+            || self.cashflow_amount_filter != CashflowAmountFilter::All
+            || self.cashflow_min_amount.is_some()
+            || self.cashflow_max_amount.is_some()
+            || self.cashflow_date_from.is_some()
+            || self.cashflow_date_to.is_some()
+    }
+
+    pub fn has_active_loan_filters(&self) -> bool {
+        self.loan_min_amount.is_some()
+            || self.loan_max_amount.is_some()
+            || self.loan_date_from.is_some()
+            || self.loan_date_to.is_some()
     }
 
     pub fn total_income(&self) -> Decimal {

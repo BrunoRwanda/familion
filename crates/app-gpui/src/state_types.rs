@@ -86,6 +86,15 @@ impl CashFlowSubTab {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum RecurringSummaryHorizon {
+    Week,
+    #[default]
+    Month,
+    Quarter,
+    Year,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum CommitSubTab {
     #[default]
     Loans,
@@ -192,6 +201,26 @@ pub enum MoneyCashflowFilter {
     Income,
     Expense,
     Handover,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum CashflowTimeFilter {
+    #[default]
+    PeriodDefault,
+    Today,
+    ThisWeek,
+    LastWeek,
+    AllTime,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum CashflowAmountFilter {
+    #[default]
+    All,
+    Under10k,
+    From10kTo50k,
+    From50kTo200k,
+    Over200k,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -321,6 +350,9 @@ impl Screen {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ActiveModal {
     AddWallet,
+    EditWallet {
+        wallet_id: Uuid,
+    },
     AddProject,
     AllocateProject {
         project_id: Uuid,
@@ -361,6 +393,9 @@ pub enum ActiveModal {
     ViewProject {
         project_id: Uuid,
     },
+    ViewWallet {
+        wallet_id: Uuid,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -399,6 +434,7 @@ pub struct EntityFormState {
     pub recurring_pay_date: NaiveDate,
     pub recurring_pay_date_picker_open: bool,
     pub recurring_pay_wallet_id: Option<Uuid>,
+    pub recurring_linked_loan_id: Option<Uuid>,
 }
 
 impl Default for EntityFormState {
@@ -438,6 +474,7 @@ impl Default for EntityFormState {
             recurring_pay_date: Utc::now().date_naive(),
             recurring_pay_date_picker_open: false,
             recurring_pay_wallet_id: None,
+            recurring_linked_loan_id: None,
         }
     }
 }

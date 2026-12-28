@@ -28,6 +28,57 @@ use crate::screens::dashboard::formatters::format_grouped_i128;
 use crate::state::{ActiveModal, CommitSubTab, MoneyTab, Screen};
 
 impl RootView {
+    pub fn open_schedule_loan_recurring_modal(
+        &mut self,
+        loan_id: Uuid,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(loan) = self.state.loans.iter().find(|l| l.id == loan_id).cloned() else {
+            return;
+        };
+        let tx_type = match loan.direction {
+            umuryango_core_domain::models::LoanDirection::Borrowed => TransactionType::Expense,
+            umuryango_core_domain::models::LoanDirection::Lent => TransactionType::Income,
+        };
+        let cats =
+            QuickEntryDialog::categories_for_kind(&self.state, category_kind_for_tx(tx_type));
+        let default_cat = cats
+            .iter()
+            .find(|c| {
+                let lc = c.to_lowercase();
+                lc.contains("loan") || lc.contains("debt") || lc.contains("inguzanyo")
+            })
+            .cloned()
+            .unwrap_or_else(|| cats.into_iter().next().unwrap_or_default());
+        let today = Utc::now().date_naive();
+
+        self.entity_modal_inputs.reset(window, cx);
+        self.state.entity_form = Default::default();
+        self.state.entity_form.primary_text = loan.counterparty_name.clone();
+        self.state.entity_form.recurring_tx_type = tx_type;
+        self.state.entity_form.recurring_frequency =
+            umuryango_core_domain::models::RecurringFrequency::Monthly;
+        self.state.entity_form.recurring_wallet_id = self
+            .state
+            .active_wallets()
+            .first()
+            .or_else(|| self.state.wallets.first())
+            .map(|w| w.id);
+        self.state.entity_form.recurring_category = default_cat;
+        self.state.entity_form.recurring_weekday = today.weekday().num_days_from_monday();
+        self.state.entity_form.recurring_month_day = today.day();
+        self.state.entity_form.recurring_yearly_month = today.month();
+        self.state.entity_form.recurring_yearly_day = today.day();
+        self.state.entity_form.recurring_linked_loan_id = Some(loan_id);
+
+        self.entity_modal_inputs.primary.update(cx, |input, cx| {
+            input.set_value(&loan.counterparty_name, window, cx)
+        });
+        self.state.active_modal = Some(ActiveModal::AddRecurring);
+        cx.notify();
+    }
+
     pub fn open_recurring_detail(&mut self, rule_id: Uuid, cx: &mut Context<Self>) {
         let return_screen = self.state.current_screen;
         if return_screen != Screen::Transactions {
@@ -99,6 +150,7 @@ impl RootView {
         self.state.entity_form.recurring_recipient_name = recipient_name.clone();
         self.state.entity_form.recurring_recipient_wallet_id = rule.recipient_wallet_id;
         self.state.entity_form.recurring_recipient_wallet_name = recipient_wallet_name.clone();
+        self.state.entity_form.recurring_linked_loan_id = rule.linked_loan_id;
 
         self.entity_modal_inputs
             .primary
@@ -161,6 +213,7 @@ impl RootView {
         self.state.entity_form.recurring_recipient_name = recipient_name.clone();
         self.state.entity_form.recurring_recipient_wallet_id = rule.recipient_wallet_id;
         self.state.entity_form.recurring_recipient_wallet_name = recipient_wallet_name.clone();
+        self.state.entity_form.recurring_linked_loan_id = rule.linked_loan_id;
 
         self.entity_modal_inputs
             .amount
@@ -228,18 +281,7 @@ impl RootView {
             };
 
         let now = Utc::now();
-        let next_due_date = if edit_rule_id.is_some() {
-            form.recurring_next_due_override.unwrap_or_else(|| {
-                compute_recurring_next_due_date(
-                    now.date_naive(),
-                    form.recurring_frequency,
-                    form.recurring_weekday,
-                    form.recurring_month_day,
-                    form.recurring_yearly_month,
-                    form.recurring_yearly_day,
-                )
-            })
-        } else {
+        let next_due_date = form.recurring_next_due_override.unwrap_or_else(|| {
             compute_recurring_next_due_date(
                 now.date_naive(),
                 form.recurring_frequency,
@@ -248,7 +290,7 @@ impl RootView {
                 form.recurring_yearly_month,
                 form.recurring_yearly_day,
             )
-        };
+        });
 
         let (rule, toast_key) = if let Some(rule_id) = edit_rule_id {
             let Some(existing) = self
@@ -270,6 +312,7 @@ impl RootView {
             existing.recipient_name = recipient_name;
             existing.recipient_wallet_id = recipient_wallet_id;
             existing.recipient_wallet_name = recipient_wallet_name;
+            existing.linked_loan_id = form.recurring_linked_loan_id;
             existing.updated_at = now;
             (existing.clone(), "money_page.recurring_updated_toast")
         } else {
@@ -287,6 +330,7 @@ impl RootView {
                 recipient_name,
                 recipient_wallet_id,
                 recipient_wallet_name,
+                linked_loan_id: form.recurring_linked_loan_id,
                 is_active: true,
                 created_at: now,
                 updated_at: now,
@@ -550,6 +594,43 @@ impl RootView {
         cx.notify();
     }
 
+    pub fn skip_recurring_break_month(&mut self, rule_id: Uuid, cx: &mut Context<Self>) {
+        let Some(rule) = self
+            .state
+            .recurring_rules
+            .iter_mut()
+            .find(|r| r.id == rule_id)
+        else {
+            return;
+        };
+        if let Some(shifted) = rule
+            .next_due_date
+            .checked_add_months(chrono::Months::new(1))
+        {
+            rule.next_due_date = shifted;
+            rule.updated_at = Utc::now();
+        }
+        let updated = rule.clone();
+
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(db_lock) = self.db.as_ref().and_then(|d| d.lock().ok()) {
+            let repo = RecurringRepository::new(&db_lock);
+            let _ = repo.save_recurring_rule(&updated);
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = updated;
+
+        self.sync_android_local_reminders();
+        self.state.set_toast(
+            t(
+                self.state.locale,
+                "money_page.recurring_skipped_break_toast",
+            ),
+            false,
+        );
+        cx.notify();
+    }
+
     pub fn delete_recurring_rule(&mut self, rule_id: Uuid, cx: &mut Context<Self>) {
         let before = self.state.recurring_rules.len();
         self.state.recurring_rules.retain(|r| r.id != rule_id);
@@ -588,14 +669,18 @@ impl RootView {
             let repo = RecurringRepository::new(&db_lock);
             let _ = repo.save_recurring_payment(&record);
         }
+        let paid_amount = record.amount;
+        let paid_at = record.created_at;
         self.state.recurring_payments.insert(0, record);
 
+        let mut linked_loan_id = None;
         if let Some(rule) = self
             .state
             .recurring_rules
             .iter_mut()
             .find(|r| r.id == rule_id)
         {
+            linked_loan_id = rule.linked_loan_id;
             rule.next_due_date = rule.frequency.advance_date(rule.next_due_date);
             rule.updated_at = Utc::now();
             let updated = rule.clone();
@@ -607,6 +692,37 @@ impl RootView {
             }
             #[cfg(target_arch = "wasm32")]
             let _ = updated;
+        }
+
+        if let Some(loan_id) = linked_loan_id
+            && let Some(loan) = self.state.loans.iter_mut().find(|l| l.id == loan_id)
+        {
+            loan.balance_remaining = (loan.balance_remaining - paid_amount).max(Decimal::ZERO);
+            if loan.balance_remaining <= Decimal::ZERO {
+                loan.status = umuryango_core_domain::models::LoanStatus::Repaid;
+            }
+            let updated_loan = loan.clone();
+            self.state
+                .loan_payments
+                .push(crate::state_types::LoanPaymentRecord {
+                    id: Uuid::new_v4(),
+                    loan_id,
+                    amount: paid_amount,
+                    paid_at,
+                    actor_name: self.state.user_name.clone(),
+                });
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(db_lock) = self.db.as_ref().and_then(|d| d.lock().ok()) {
+                let cache = crate::db_facade::CacheRepository::new(&db_lock);
+                let _ = cache.save_loan(&updated_loan);
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            if self.state.auth_token.is_some() && self.state.sync_status != SyncStatus::Offline {
+                let client = self.api.client.clone();
+                let _ = self
+                    .api
+                    .run(async move { client.repay_loan(loan_id, paid_amount).await });
+            }
         }
 
         self.sync_android_local_reminders();

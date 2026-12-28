@@ -38,7 +38,8 @@ impl RecurringRecipientPicker {
 
         let show_custom_person_input = !is_family || selected_member_id.is_none();
 
-        let mut container = div().w_full().flex().flex_col().gap(px(12.0));
+        let mut container = div().w_full().flex().flex_col().gap(px(10.0));
+        let mut person_select_field: Option<gpui_kit::AnyElement> = None;
 
         if is_family && !active_members.is_empty() {
             let select_value = selected_member_id
@@ -128,7 +129,7 @@ impl RecurringRecipientPicker {
                     }
                 });
 
-            container = container.child(
+            person_select_field = Some(
                 Field::new()
                     .gap(px(6.0))
                     .theme(theme)
@@ -136,17 +137,9 @@ impl RecurringRecipientPicker {
                         Label::new(t(locale, "money_page.recurring_recipient_person_label"))
                             .theme(theme),
                     )
-                    .child(select),
+                    .child(select)
+                    .into_any_element(),
             );
-        }
-
-        if show_custom_person_input {
-            container = container.child(EntityModalDialog::render_floating_input(
-                "modal-recurring-recipient-name-input",
-                t(locale, "money_page.recurring_recipient_name_label"),
-                &inputs.recurring_recipient_name,
-                theme,
-            ));
         }
 
         // Recipient Wallet candidates: member's wallets when a member is selected, else active wallets in scope.
@@ -173,6 +166,7 @@ impl RecurringRecipientPicker {
             .filter(|wid| candidate_wallets.iter().any(|w| w.id == *wid));
         let show_custom_wallet_input = candidate_wallets.is_empty() || selected_wallet_id.is_none();
 
+        let mut wallet_select_field: Option<gpui_kit::AnyElement> = None;
         if !candidate_wallets.is_empty() {
             let wallet_select_value = selected_wallet_id
                 .map(|id| id.to_string())
@@ -261,7 +255,7 @@ impl RecurringRecipientPicker {
                     }
                 });
 
-            container = container.child(
+            wallet_select_field = Some(
                 Field::new()
                     .gap(px(6.0))
                     .theme(theme)
@@ -269,17 +263,74 @@ impl RecurringRecipientPicker {
                         Label::new(t(locale, "money_page.recurring_recipient_wallet_label"))
                             .theme(theme),
                     )
-                    .child(select),
+                    .child(select)
+                    .into_any_element(),
             );
         }
 
-        if show_custom_wallet_input {
-            container = container.child(EntityModalDialog::render_floating_input(
-                "modal-recurring-recipient-wallet-input",
-                t(locale, "money_page.recurring_recipient_wallet_name_label"),
-                &inputs.recurring_recipient_wallet,
-                theme,
-            ));
+        match (person_select_field, wallet_select_field) {
+            (Some(person), Some(wallet)) => {
+                container = container.child(
+                    div()
+                        .w_full()
+                        .grid()
+                        .grid_cols(2)
+                        .gap(px(10.0))
+                        .child(div().min_w_0().child(person))
+                        .child(div().min_w_0().child(wallet)),
+                );
+            }
+            (Some(person), None) => container = container.child(person),
+            (None, Some(wallet)) => container = container.child(wallet),
+            (None, None) => {}
+        }
+
+        match (show_custom_person_input, show_custom_wallet_input) {
+            (true, true) => {
+                container =
+                    container.child(
+                        div()
+                            .w_full()
+                            .grid()
+                            .grid_cols(2)
+                            .gap(px(10.0))
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .child(EntityModalDialog::render_floating_input(
+                                        "modal-recurring-recipient-name-input",
+                                        t(locale, "money_page.recurring_recipient_name_label"),
+                                        &inputs.recurring_recipient_name,
+                                        theme,
+                                    )),
+                            )
+                            .child(div().min_w_0().child(
+                                EntityModalDialog::render_floating_input(
+                                    "modal-recurring-recipient-wallet-input",
+                                    t(locale, "money_page.recurring_recipient_wallet_name_label"),
+                                    &inputs.recurring_recipient_wallet,
+                                    theme,
+                                ),
+                            )),
+                    );
+            }
+            (true, false) => {
+                container = container.child(EntityModalDialog::render_floating_input(
+                    "modal-recurring-recipient-name-input",
+                    t(locale, "money_page.recurring_recipient_name_label"),
+                    &inputs.recurring_recipient_name,
+                    theme,
+                ));
+            }
+            (false, true) => {
+                container = container.child(EntityModalDialog::render_floating_input(
+                    "modal-recurring-recipient-wallet-input",
+                    t(locale, "money_page.recurring_recipient_wallet_name_label"),
+                    &inputs.recurring_recipient_wallet,
+                    theme,
+                ));
+            }
+            (false, false) => {}
         }
 
         container

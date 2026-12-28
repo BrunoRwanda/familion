@@ -196,7 +196,57 @@ impl Navbar {
             .border_color(theme.border_subtle.opacity(0.65))
             .font_family(theme.font_family);
 
+        if state.current_screen == Screen::Dashboard
+            && let Some(wallet_id) = state.selected_wallet_id
+        {
+            let wallet_name = state
+                .wallets
+                .iter()
+                .find(|w| w.id == wallet_id)
+                .map(|w| w.name.clone())
+                .unwrap_or_else(|| t(loc, "wallets.title"));
+            return bar
+                .child(render_mobile_back_button(
+                    "navbar-wallet-detail-back-btn",
+                    wallet_name,
+                    theme,
+                    cx.listener(|this, _, _, cx| {
+                        this.state.selected_wallet_id = None;
+                        cx.notify();
+                    }),
+                ))
+                .children(state.can_create_wallet().then(|| {
+                    Button::new("navbar-wallet-edit-btn")
+                        .variant(ButtonVariant::Outline)
+                        .size(ButtonSize::Sm)
+                        .label(t(loc, "wallets.edit_wallet"))
+                        .theme(theme)
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.open_modal(ActiveModal::EditWallet { wallet_id }, window, cx);
+                        }))
+                }))
+                .into_any_element();
+        }
+
         if state.current_screen == Screen::Transactions {
+            if let Some(loan_id) = state.selected_loan_id {
+                let loan_title = state
+                    .loans
+                    .iter()
+                    .find(|l| l.id == loan_id)
+                    .map(|l| l.counterparty_name.clone())
+                    .unwrap_or_else(|| t(loc, "money_page.subtab_loans"));
+                return bar
+                    .child(render_mobile_back_button(
+                        "navbar-loan-detail-back-btn",
+                        loan_title,
+                        theme,
+                        cx.listener(|this, _, _, cx| {
+                            this.close_loan_detail(cx);
+                        }),
+                    ))
+                    .into_any_element();
+            }
             if let Some(rule_id) = state.selected_recurring_rule_id {
                 let rule_title = state
                     .recurring_rules
@@ -226,23 +276,112 @@ impl Navbar {
                     .into_any_element();
             }
 
-            return bar
-                .child(render_mobile_back_button(
-                    "navbar-money-back-btn",
-                    t(loc, "nav.money"),
-                    theme,
-                    cx.listener(|this, _, _, cx| {
-                        this.select_screen(Screen::Dashboard, cx);
-                    }),
-                ))
-                .child(PeriodDropdown::render(
-                    "navbar-mobile-period-dropdown",
-                    state,
-                    false,
-                    theme,
-                    cx,
-                ))
-                .into_any_element();
+            return match state.money_tab {
+                crate::state::MoneyTab::Overview => bar
+                    .child(render_mobile_back_button(
+                        "navbar-money-back-btn",
+                        t(loc, "nav.money"),
+                        theme,
+                        cx.listener(|this, _, _, cx| {
+                            this.select_screen(Screen::Dashboard, cx);
+                        }),
+                    ))
+                    .child(PeriodDropdown::render(
+                        "navbar-mobile-period-dropdown",
+                        state,
+                        false,
+                        theme,
+                        cx,
+                    ))
+                    .into_any_element(),
+                crate::state::MoneyTab::CashFlow => bar
+                    .child(render_mobile_back_button(
+                        "navbar-money-subpage-back-btn",
+                        t(loc, "money_page.subtab_cashflow"),
+                        theme,
+                        cx.listener(|this, _, _, cx| {
+                            this.select_screen(Screen::Dashboard, cx);
+                        }),
+                    ))
+                    .child(PeriodDropdown::render(
+                        "navbar-mobile-cashflow-period",
+                        state,
+                        false,
+                        theme,
+                        cx,
+                    ))
+                    .into_any_element(),
+                crate::state::MoneyTab::Commit => {
+                    let (title, add_btn) = match state.commit_sub_tab {
+                        crate::state::CommitSubTab::Loans => (
+                            t(loc, "money_page.subtab_loans"),
+                            Button::new("navbar-money-loans-add")
+                                .size(ButtonSize::Sm)
+                                .icon_start(AppIcon::Add)
+                                .label(t(loc, "money_page.add_short_btn"))
+                                .theme(theme)
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.open_modal(ActiveModal::AddLoan, window, cx);
+                                }))
+                                .into_any_element(),
+                        ),
+                        crate::state::CommitSubTab::Handovers => (
+                            t(loc, "money_page.subtab_handovers"),
+                            Button::new("navbar-money-handover-add")
+                                .size(ButtonSize::Sm)
+                                .icon_start(AppIcon::Handover)
+                                .label(t(loc, "dashboard.quick_handover_short"))
+                                .theme(theme)
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.open_quick_handover(window, cx);
+                                }))
+                                .into_any_element(),
+                        ),
+                        crate::state::CommitSubTab::Recurring => (
+                            t(loc, "money_page.subtab_recurring"),
+                            Button::new("navbar-money-recurring-add")
+                                .size(ButtonSize::Sm)
+                                .icon_start(AppIcon::Add)
+                                .label(t(loc, "money_page.add_short_btn"))
+                                .theme(theme)
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.open_modal(ActiveModal::AddRecurring, window, cx);
+                                }))
+                                .into_any_element(),
+                        ),
+                    };
+                    bar.child(render_mobile_back_button(
+                        "navbar-money-commit-back-btn",
+                        title,
+                        theme,
+                        cx.listener(|this, _, _, cx| {
+                            this.select_screen(Screen::Dashboard, cx);
+                        }),
+                    ))
+                    .child(add_btn)
+                    .into_any_element()
+                }
+                crate::state::MoneyTab::Savings => bar
+                    .child(render_mobile_back_button(
+                        "navbar-money-savings-back-btn",
+                        t(loc, "money_page.tab_savings"),
+                        theme,
+                        cx.listener(|this, _, _, cx| {
+                            this.select_screen(Screen::Dashboard, cx);
+                        }),
+                    ))
+                    .child(
+                        Button::new("navbar-money-savings-add")
+                            .size(ButtonSize::Sm)
+                            .icon_start(AppIcon::Add)
+                            .label(t(loc, "money_page.add_short_btn"))
+                            .theme(theme)
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.open_modal(ActiveModal::AddPlan, window, cx);
+                            })),
+                    )
+                    .into_any_element(),
+            };
         }
 
         if state.current_screen == Screen::Projects {

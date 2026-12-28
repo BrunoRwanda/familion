@@ -7,15 +7,15 @@ pub mod project_detail;
 
 use chrono::Utc;
 use gpui_kit::{
-    Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    ColorSpace, Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px,
 };
 use umuryango_i18n::t;
 
 use crate::RootView;
 use crate::common::{Button, ButtonSize, ScrollArea, ScrollbarMode};
+use crate::components::dashboard::surface::DashboardSurface;
 use crate::components::icon::AppIcon;
-use crate::components::money::SegmentedTabBar;
 use crate::hooks::use_mobile::is_mobile;
 use crate::state::{ActiveModal, AppState, ProjectsFilter};
 use crate::theme::SemanticTheme;
@@ -57,13 +57,77 @@ impl ProjectsScreen {
         let h_pad = if mobile { 14.0 } else { 24.0 };
         let top_pad = if mobile { 14.0 } else { 24.0 };
         let filter = state.projects_filter;
+        let surface = DashboardSurface::from_theme(theme);
 
-        let tab_labels = vec![
-            t(locale, "projects.tab_all"),
-            t(locale, "projects.tab_savings"),
-            t(locale, "projects.tab_events"),
-            t(locale, "projects.tab_tasks"),
+        let filter_pills = [
+            (
+                ProjectsFilter::All,
+                "proj-pill-all",
+                t(locale, "projects.tab_all"),
+            ),
+            (
+                ProjectsFilter::Savings,
+                "proj-pill-savings",
+                t(locale, "projects.tab_savings"),
+            ),
+            (
+                ProjectsFilter::Events,
+                "proj-pill-events",
+                t(locale, "projects.tab_events"),
+            ),
+            (
+                ProjectsFilter::Tasks,
+                "proj-pill-tasks",
+                t(locale, "projects.tab_tasks"),
+            ),
         ];
+        let mut pill_row = div()
+            .w_full()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .items_center()
+            .gap(px(8.0));
+        for (filt, pill_id, label) in filter_pills {
+            let selected = filter == filt;
+            let bg = if selected {
+                theme.accent_primary
+            } else {
+                surface.card_bg
+            };
+            let border = if selected {
+                theme.accent_primary
+            } else {
+                surface.card_border
+            };
+            let text_col = if selected {
+                gpui_kit::white()
+            } else {
+                theme.text_secondary
+            };
+            pill_row = pill_row.child(
+                div()
+                    .id(pill_id)
+                    .px(px(14.0))
+                    .py(px(6.0))
+                    .rounded_full()
+                    .bg(bg)
+                    .border_1()
+                    .border_color(border)
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.set_projects_filter(filt, cx);
+                    }))
+                    .text_xs()
+                    .font_weight(if selected {
+                        FontWeight::BOLD
+                    } else {
+                        FontWeight::MEDIUM
+                    })
+                    .text_color(text_col)
+                    .child(label),
+            );
+        }
 
         let mut content = div()
             .w_full()
@@ -106,19 +170,10 @@ impl ProjectsScreen {
         }
 
         content = content
-            // Top Projects & Savings Committed Hero Card
-            .child(ProjectsHeroCard::render(&snap.hero, locale, mobile, theme))
-            // 4-tab filter bar: All | Savings Projects | Events & Birthdays | To-Do List
-            .child(SegmentedTabBar::render(
-                "projects-filter-tabs",
-                &tab_labels,
-                filter.to_index(),
-                theme,
-                cx,
-                |idx, this, _, cx| {
-                    this.set_projects_filter(ProjectsFilter::from_index(idx), cx);
-                },
-            ));
+            .child(ProjectsHeroCard::render(
+                &snap.hero, locale, mobile, theme, cx,
+            ))
+            .child(pill_row);
 
         if matches!(filter, ProjectsFilter::All | ProjectsFilter::Savings) {
             content = content.child(ProjectsSections::render_savings_section(
@@ -181,27 +236,49 @@ impl ProjectsScreen {
             ));
         }
 
-        ScrollArea::new(id)
-            .vertical()
-            .scrollbar_mode(ScrollbarMode::Always)
-            .theme(theme)
+        let top_glow = linear_gradient(
+            180.0,
+            linear_color_stop(
+                theme
+                    .primary
+                    .opacity(if theme.mode.is_dark() { 0.24 } else { 0.10 }),
+                0.0,
+            ),
+            linear_color_stop(theme.bg_canvas.opacity(0.0), 0.36),
+        )
+        .color_space(ColorSpace::Oklab);
+
+        div()
+            .id(id)
+            .relative()
             .flex_1()
             .w_full()
             .h_full()
             .min_w_0()
             .min_h_0()
-            .rounded_none()
             .bg(theme.bg_canvas)
             .font_family(theme.font_family)
-            .viewport_style(move |s| {
-                *s = std::mem::take(s)
+            .child(div().absolute().inset_0().bg(top_glow))
+            .child(
+                ScrollArea::new("projects-scroll-area")
+                    .vertical()
+                    .scrollbar_mode(ScrollbarMode::Always)
+                    .theme(theme)
+                    .w_full()
+                    .h_full()
+                    .min_w_0()
+                    .min_h_0()
                     .rounded_none()
-                    .pt(px(top_pad))
-                    .pb(px(28.0) + state.safe_area.total_bottom_px())
-                    .pl(px(h_pad) + state.safe_area.left_px())
-                    .pr(px(h_pad) + state.safe_area.right_px());
-            })
-            .child(content)
+                    .viewport_style(move |s| {
+                        *s = std::mem::take(s)
+                            .rounded_none()
+                            .pt(px(top_pad))
+                            .pb(px(28.0) + state.safe_area.total_bottom_px())
+                            .pl(px(h_pad) + state.safe_area.left_px())
+                            .pr(px(h_pad) + state.safe_area.right_px());
+                    })
+                    .child(content),
+            )
             .into_any_element()
     }
 }

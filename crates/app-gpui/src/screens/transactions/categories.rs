@@ -11,13 +11,13 @@ use umuryango_i18n::{Locale, t};
 use uuid::Uuid;
 
 use crate::RootView;
-use crate::common::currencies::{format_display_compact, format_display_money};
+use crate::common::currencies::format_display_money;
 use crate::common::{
     Button, ButtonSize, PresetRadius, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 };
-use crate::components::dashboard::{CategorySpendingCard, CategorySpendingItem};
-use crate::components::money::{MoneyCategoryForm, MoneyCategoryInputs};
+use crate::components::money::{MoneyCategoryForm, MoneyCategoryInputs, SearchFilterBar};
 use crate::components::quick_entry::QuickEntryDialog;
+use crate::screens::transactions::inputs::MoneyScreenInputs;
 use crate::state::AppState;
 use crate::theme::SemanticTheme;
 
@@ -177,6 +177,7 @@ fn build_combined_breakdown_rows(
 
 pub fn render_categories_tab(
     state: &AppState,
+    inputs: &MoneyScreenInputs,
     category_inputs: &MoneyCategoryInputs,
     _is_family: bool,
     is_mobile: bool,
@@ -184,40 +185,16 @@ pub fn render_categories_tab(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let locale = state.locale;
-    let (rows, share_total) = build_combined_breakdown_rows(state, theme);
-
-    let share_items: Vec<CategorySpendingItem> = rows
-        .iter()
-        .filter(|r| r.amount > Decimal::ZERO)
-        .take(5)
-        .map(|r| CategorySpendingItem {
-            name: r.name.clone(),
-            compact_amount: format_display_compact(
-                r.amount,
-                &state.display_currency,
-                state.currency_rate_from_rwf,
-            ),
-            share_pct: r.share_pct,
-            value_f32: r.amount.to_f32().unwrap_or(0.0).max(0.0),
-            color: r.color,
-        })
-        .collect();
-
-    let pie_panel = CategorySpendingCard::render_custom(
-        "money-cat-tab-pie",
-        &t(locale, "money_page.share_title"),
-        &t(locale, "money_page.total_caps"),
-        &format_display_compact(
-            share_total,
-            &state.display_currency,
-            state.currency_rate_from_rwf,
-        ),
-        &format!("{} · %", state.display_currency),
-        &t(locale, "money_page.share_empty"),
-        &share_items,
-        is_mobile,
-        theme,
-    );
+    let (all_rows, _share_total) = build_combined_breakdown_rows(state, theme);
+    let query = state.money_categories_search.trim().to_lowercase();
+    let rows: Vec<CategoryBreakdownRow> = if query.is_empty() {
+        all_rows
+    } else {
+        all_rows
+            .into_iter()
+            .filter(|r| r.name.to_lowercase().contains(&query))
+            .collect()
+    };
 
     let total_len = rows.len();
 
@@ -229,27 +206,17 @@ pub fn render_categories_tab(
         .flex()
         .flex_row()
         .flex_wrap()
-        .justify_between()
         .items_center()
-        .gap(px(12.0))
+        .gap(px(10.0))
         .child(
             div()
-                .flex()
-                .flex_col()
-                .gap(px(2.0))
-                .child(
-                    div()
-                        .text_sm()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(theme.text_primary)
-                        .child(t(locale, "money_page.categories_list_title")),
-                )
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(theme.text_muted)
-                        .child(t(locale, "money_page.categories_list_sub")),
-                ),
+                .flex_1()
+                .min_w(px(180.0))
+                .child(SearchFilterBar::render_search_only(
+                    "money-categories-search-bar",
+                    &inputs.categories_search,
+                    theme,
+                )),
         )
         .child(MoneyCategoryForm::render(
             "categories-tab-add-form",
@@ -260,7 +227,18 @@ pub fn render_categories_tab(
             cx,
         ));
 
-    let list_body = if is_mobile {
+    let list_body = if rows.is_empty() {
+        div()
+            .w_full()
+            .py(px(24.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_xs()
+            .text_color(theme.text_muted)
+            .child(t(locale, "money_page.no_matching_entries"))
+            .into_any_element()
+    } else if is_mobile {
         div()
             .w_full()
             .flex()
@@ -358,7 +336,6 @@ pub fn render_categories_tab(
         .flex()
         .flex_col()
         .gap(px(14.0))
-        .child(pie_panel)
         .child(breakdown_card)
 }
 

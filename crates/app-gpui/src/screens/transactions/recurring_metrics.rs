@@ -337,6 +337,7 @@ mod tests {
             recipient_name: Some("Landlord Jean".to_string()),
             recipient_wallet_id: None,
             recipient_wallet_name: Some("MTN MoMo 0788000111".to_string()),
+            linked_loan_id: None,
             is_active: true,
             created_at: now,
             updated_at: now,

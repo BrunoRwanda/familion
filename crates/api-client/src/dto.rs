@@ -108,6 +108,12 @@ pub struct CreateWalletRequest {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UpdateWalletRequest {
+    pub name: Option<String>,
+    pub is_active: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreateCategoryRequest {
     pub scope: String,
     pub family_id: Option<Uuid>,
@@ -180,6 +186,8 @@ pub struct CreateTransactionRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UpdateTransactionRequest {
     pub source_wallet_id: Uuid,
+    #[serde(default)]
+    pub destination_wallet_id: Option<Uuid>,
     pub tx_type: TransactionType,
     pub amount: Decimal,
     pub category: String,

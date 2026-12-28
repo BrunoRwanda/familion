@@ -23,7 +23,9 @@ use crate::state::{
 };
 
 #[cfg(not(target_arch = "wasm32"))]
-use umuryango_api_client::{CreateLoanRequest, CreatePlanRequest, CreateWalletRequest};
+use umuryango_api_client::{
+    CreateLoanRequest, CreatePlanRequest, CreateWalletRequest, UpdateWalletRequest,
+};
 
 impl RootView {
     pub fn open_modal(&mut self, modal: ActiveModal, window: &mut Window, cx: &mut Context<Self>) {
@@ -32,6 +34,36 @@ impl RootView {
                 umuryango_i18n::t(self.state.locale, "wallets.admin_only_create_wallet"),
                 true,
             );
+            cx.notify();
+            return;
+        }
+        if let ActiveModal::EditWallet { wallet_id } = modal {
+            if !self.state.can_create_wallet() {
+                self.state.set_toast(
+                    umuryango_i18n::t(self.state.locale, "wallets.admin_only_manage_wallet"),
+                    true,
+                );
+                cx.notify();
+                return;
+            }
+            let Some(wallet_name) = self
+                .state
+                .wallets
+                .iter()
+                .find(|w| w.id == wallet_id)
+                .map(|w| w.name.clone())
+            else {
+                return;
+            };
+            self.entity_modal_inputs.reset(window, cx);
+            self.state.entity_form = EntityFormState {
+                primary_text: wallet_name.clone(),
+                ..Default::default()
+            };
+            self.entity_modal_inputs
+                .primary
+                .update(cx, |input, cx| input.set_value(&wallet_name, window, cx));
+            self.state.active_modal = Some(ActiveModal::EditWallet { wallet_id });
             cx.notify();
             return;
         }
@@ -297,6 +329,10 @@ impl RootView {
             }
             ActiveModal::PayRecurring { rule_id } => {
                 self.submit_pay_recurring_modal(rule_id, cx);
+                return;
+            }
+            ActiveModal::EditWallet { wallet_id } => {
+                self.submit_update_wallet(wallet_id, Some(primary), None, cx);
                 return;
             }
             ActiveModal::ViewTransaction { .. }
@@ -695,12 +731,14 @@ impl RootView {
             }
             ActiveModal::AddProject
             | ActiveModal::AllocateProject { .. }
+            | ActiveModal::EditWallet { .. }
             | ActiveModal::AddRecurring
             | ActiveModal::EditRecurring { .. }
             | ActiveModal::PayRecurring { .. }
             | ActiveModal::ViewTransaction { .. }
             | ActiveModal::ViewLoanPayment { .. }
-            | ActiveModal::ViewProject { .. } => {
+            | ActiveModal::ViewProject { .. }
+            | ActiveModal::ViewWallet { .. } => {
                 unreachable!("handled above")
             }
         }
@@ -891,6 +929,132 @@ impl RootView {
                 });
             })
             .detach();
+        }
+    }
+
+    pub fn submit_update_wallet(
+        &mut self,
+        wallet_id: Uuid,
+        name: Option<String>,
+        is_active: Option<bool>,
+        cx: &mut Context<Self>,
+    ) {
+        let locale = self.state.locale;
+        if !self.state.can_create_wallet() {
+            self.state.set_toast(
+                umuryango_i18n::t(locale, "wallets.admin_only_manage_wallet"),
+                true,
+            );
+            cx.notify();
+            return;
+        }
+        let cleaned_name = match name {
+            Some(raw) => {
+                let trimmed = raw.trim().to_string();
+                if trimmed.is_empty() {
+                    self.state.set_toast(
+                        umuryango_i18n::t(locale, "wallets.wallet_name_required"),
+                        true,
+                    );
+                    cx.notify();
+                    return;
+                }
+                Some(trimmed)
+            }
+            None => None,
+        };
+
+        #[cfg(not(target_arch = "wasm32"))]
+        let is_offline_now =
+            self.state.auth_token.is_none() || self.state.sync_status == SyncStatus::Offline;
+
+        #[cfg(not(target_arch = "wasm32"))]
+        if !is_offline_now {
+            let req = UpdateWalletRequest {
+                name: cleaned_name.clone(),
+                is_active,
+            };
+            let client = self.api.client.clone();
+            self.state.is_busy = true;
+            cx.notify();
+            let fut = self
+                .api
+                .run(async move { client.update_wallet(wallet_id, &req).await });
+            cx.spawn(async move |this, cx| {
+                let res = fut.await;
+                let _ = this.update(cx, |this, cx| {
+                    this.state.is_busy = false;
+                    match res {
+                        Ok(updated) => {
+                            this.apply_wallet_update_locally(&updated);
+                            this.state.active_modal = None;
+                            let msg = if !updated.is_active {
+                                umuryango_i18n::t(locale, "wallets.wallet_disabled")
+                            } else if is_active == Some(true) {
+                                umuryango_i18n::t(locale, "wallets.wallet_enabled")
+                            } else {
+                                umuryango_i18n::t(locale, "wallets.wallet_updated")
+                            };
+                            this.state.set_toast(msg, false);
+                            cx.notify();
+                            this.refresh_active_scope(cx);
+                        }
+                        Err(err) => {
+                            if err.is_unauthorized() {
+                                this.handle_session_expired(cx);
+                                return;
+                            }
+                            this.state.set_toast(err.user_message(locale), true);
+                            cx.notify();
+                        }
+                    }
+                });
+            })
+            .detach();
+            return;
+        }
+
+        if let Some(mut wallet) = self
+            .state
+            .wallets
+            .iter()
+            .find(|w| w.id == wallet_id)
+            .cloned()
+        {
+            if let Some(next_name) = cleaned_name {
+                wallet.name = next_name;
+            }
+            if let Some(active) = is_active {
+                wallet.is_active = active;
+            }
+            wallet.updated_at = Utc::now();
+            self.apply_wallet_update_locally(&wallet);
+            self.state.active_modal = None;
+            let msg = if !wallet.is_active {
+                umuryango_i18n::t(locale, "wallets.wallet_disabled")
+            } else if is_active == Some(true) {
+                umuryango_i18n::t(locale, "wallets.wallet_enabled")
+            } else {
+                umuryango_i18n::t(locale, "wallets.wallet_updated")
+            };
+            self.state.set_toast(msg, false);
+            cx.notify();
+        }
+    }
+
+    fn apply_wallet_update_locally(&mut self, updated: &Wallet) {
+        if !updated.is_active {
+            self.state.wallets.retain(|w| w.id != updated.id);
+            if self.state.selected_wallet_id == Some(updated.id) {
+                self.state.selected_wallet_id = None;
+            }
+        } else {
+            self.insert_and_persist_wallet(updated);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(db_lock) = self.db.as_ref().and_then(|d| d.lock().ok()) {
+            let repo = CacheRepository::new(&db_lock);
+            let _ = repo.upsert_wallet(updated);
         }
     }
 }

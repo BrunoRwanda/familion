@@ -353,3 +353,145 @@ pub async fn create_wallet(
         Ok(HttpResponse::Created().json(wallet))
     }
 }
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct UpdateWalletRequest {
+    #[schema(example = "BK Joint Updated")]
+    pub name: Option<String>,
+    #[schema(example = true)]
+    pub is_active: Option<bool>,
+}
+
+/// Update wallet name or active status (admin only for family wallets)
+#[utoipa::path(
+    patch,
+    path = "/api/v1/wallets/{id}",
+    tag = "Wallets",
+    security(
+        ("bearer_auth" = [])
+    ),
+    request_body = UpdateWalletRequest,
+    params(
+        ("id" = Uuid, Path, description = "Wallet ID"),
+        ("Accept-Language" = Option<String>, Header, description = "Language preference (rw or en)")
+    ),
+    responses(
+        (status = 200, description = "Wallet updated successfully", body = Wallet),
+        (status = 401, description = "Unauthorized", body = LocalizedErrorResponse),
+        (status = 403, description = "Forbidden (insufficient role)", body = LocalizedErrorResponse),
+        (status = 404, description = "Wallet not found", body = LocalizedErrorResponse),
+        (status = 409, description = "Validation error", body = LocalizedErrorResponse),
+        (status = 500, description = "Internal server error", body = LocalizedErrorResponse)
+    )
+)]
+pub async fn update_wallet(
+    data: web::Data<AppState>,
+    user: AuthenticatedUser,
+    path: web::Path<Uuid>,
+    payload: web::Json<UpdateWalletRequest>,
+) -> Result<HttpResponse, ApiError> {
+    let wallet_id = path.into_inner();
+
+    #[derive(sqlx::FromRow)]
+    struct WalletRow {
+        id: Uuid,
+        scope: String,
+        user_id: Option<Uuid>,
+        family_id: Option<Uuid>,
+        wallet_type: String,
+        name: String,
+        account_number: Option<String>,
+        currency: String,
+        balance: Decimal,
+        custodian_id: Option<Uuid>,
+        is_active: bool,
+        created_at: DateTime<Utc>,
+    }
+
+    let existing = sqlx::query_as::<_, WalletRow>(
+        r#"
+        SELECT id, scope::TEXT as scope, user_id, family_id, wallet_type::TEXT as wallet_type,
+               name, account_number, currency, balance, custodian_id, is_active, created_at
+        FROM wallets
+        WHERE id = $1
+        "#,
+    )
+    .bind(wallet_id)
+    .fetch_optional(&data.db)
+    .await
+    .map_err(|e| ApiError::database(e, user.locale))?;
+
+    let Some(existing) = existing else {
+        return Err(ApiError::not_found(user.locale));
+    };
+
+    let scope = if existing.scope.eq_ignore_ascii_case("family") {
+        let Some(family_id) = existing.family_id else {
+            let msg = umuryango_i18n::t(user.locale, "errors.family_id_required");
+            return Err(ApiError::conflict(msg, user.locale));
+        };
+        let member =
+            require_family_membership(&data.db, user.user_id, family_id, user.locale).await?;
+        require_role(&member, &[FamilyRole::Head], user.locale)?;
+        LedgerScope::Family { family_id }
+    } else {
+        if existing.user_id != Some(user.user_id) {
+            let msg = umuryango_i18n::t(user.locale, "errors.forbidden");
+            return Err(ApiError::forbidden(msg, user.locale));
+        }
+        LedgerScope::Personal {
+            user_id: user.user_id,
+        }
+    };
+
+    let next_name = match payload.name.as_deref() {
+        Some(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                let msg = umuryango_i18n::t(user.locale, "wallets.wallet_name_required");
+                return Err(ApiError::conflict(msg, user.locale));
+            }
+            trimmed.to_string()
+        }
+        None => existing.name,
+    };
+    let next_active = payload.is_active.unwrap_or(existing.is_active);
+    let now = Utc::now();
+
+    sqlx::query(
+        r#"
+        UPDATE wallets
+        SET name = $2, is_active = $3, updated_at = $4
+        WHERE id = $1
+        "#,
+    )
+    .bind(wallet_id)
+    .bind(&next_name)
+    .bind(next_active)
+    .bind(now)
+    .execute(&data.db)
+    .await
+    .map_err(|e| ApiError::database(e, user.locale))?;
+
+    let channel = match existing.wallet_type.to_lowercase().as_str() {
+        "bank" => WalletChannel::Bank,
+        "momo" | "mobile_money" => WalletChannel::MobileMoney,
+        _ => WalletChannel::CashInHand,
+    };
+
+    let updated = Wallet {
+        id: existing.id,
+        scope,
+        channel,
+        name: next_name,
+        account_number: existing.account_number,
+        currency: existing.currency,
+        balance: existing.balance,
+        custodian_id: existing.custodian_id,
+        is_active: next_active,
+        created_at: existing.created_at,
+        updated_at: now,
+    };
+
+    Ok(HttpResponse::Ok().json(updated))
+}

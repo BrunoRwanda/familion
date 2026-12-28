@@ -62,6 +62,87 @@ impl RootView {
         cx.notify();
     }
 
+    pub fn set_cashflow_wallet_filter(
+        &mut self,
+        wallet_id: Option<uuid::Uuid>,
+        cx: &mut Context<Self>,
+    ) {
+        self.state.cashflow_wallet_filter = wallet_id;
+        cx.notify();
+    }
+
+    pub fn set_cashflow_person_filter(
+        &mut self,
+        person_id: Option<uuid::Uuid>,
+        cx: &mut Context<Self>,
+    ) {
+        self.state.cashflow_person_filter = person_id;
+        cx.notify();
+    }
+
+    pub fn set_cashflow_time_filter(
+        &mut self,
+        filter: crate::state::CashflowTimeFilter,
+        cx: &mut Context<Self>,
+    ) {
+        use chrono::{Datelike, Duration, Utc};
+        let today = Utc::now().date_naive();
+        self.state.cashflow_time_filter = filter;
+        match filter {
+            crate::state::CashflowTimeFilter::Today => {
+                self.state.cashflow_date_from = Some(today);
+                self.state.cashflow_date_to = Some(today);
+            }
+            crate::state::CashflowTimeFilter::ThisWeek => {
+                self.state.cashflow_date_from = Some(today - Duration::days(6));
+                self.state.cashflow_date_to = Some(today);
+            }
+            crate::state::CashflowTimeFilter::LastWeek => {
+                let days_since_mon = i64::from(today.weekday().num_days_from_monday());
+                let this_mon = today - Duration::days(days_since_mon);
+                self.state.cashflow_date_from = Some(this_mon - Duration::days(7));
+                self.state.cashflow_date_to = Some(this_mon - Duration::days(1));
+            }
+            crate::state::CashflowTimeFilter::PeriodDefault
+            | crate::state::CashflowTimeFilter::AllTime => {
+                self.state.cashflow_date_from = None;
+                self.state.cashflow_date_to = None;
+            }
+        }
+        cx.notify();
+    }
+
+    pub fn set_cashflow_amount_filter(
+        &mut self,
+        filter: crate::state::CashflowAmountFilter,
+        cx: &mut Context<Self>,
+    ) {
+        self.state.cashflow_amount_filter = filter;
+        self.state.cashflow_min_amount = None;
+        self.state.cashflow_max_amount = None;
+        cx.notify();
+    }
+
+    pub fn clear_cashflow_filters(&mut self, cx: &mut Context<Self>) {
+        self.state.cashflow_wallet_filter = None;
+        self.state.cashflow_person_filter = None;
+        self.state.cashflow_time_filter = crate::state::CashflowTimeFilter::PeriodDefault;
+        self.state.cashflow_amount_filter = crate::state::CashflowAmountFilter::All;
+        self.state.cashflow_min_amount = None;
+        self.state.cashflow_max_amount = None;
+        self.state.cashflow_date_from = None;
+        self.state.cashflow_date_to = None;
+        cx.notify();
+    }
+
+    pub fn clear_loan_filters(&mut self, cx: &mut Context<Self>) {
+        self.state.loan_min_amount = None;
+        self.state.loan_max_amount = None;
+        self.state.loan_date_from = None;
+        self.state.loan_date_to = None;
+        cx.notify();
+    }
+
     pub fn open_loan_detail(&mut self, loan_id: uuid::Uuid, cx: &mut Context<Self>) {
         self.select_screen(Screen::Transactions, cx);
         self.state.selected_loan_id = Some(loan_id);

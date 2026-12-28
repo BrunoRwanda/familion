@@ -222,6 +222,7 @@ impl LocalDatabase {
                 recipient_name TEXT,
                 recipient_wallet_id TEXT,
                 recipient_wallet_name TEXT,
+                linked_loan_id TEXT,
                 is_active INTEGER NOT NULL DEFAULT 1,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
@@ -445,6 +446,7 @@ impl LocalDatabase {
             "recipient_name",
             "recipient_wallet_id",
             "recipient_wallet_name",
+            "linked_loan_id",
         ] {
             let check_sql = format!("SELECT {col} FROM recurring_rules LIMIT 1");
             if self.conn.prepare(&check_sql).is_err() {

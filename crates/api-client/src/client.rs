@@ -414,6 +414,22 @@ impl ApiClient {
         Self::handle_response(resp).await
     }
 
+    pub async fn update_wallet(
+        &self,
+        wallet_id: Uuid,
+        req: &UpdateWalletRequest,
+    ) -> Result<Wallet, ApiClientError> {
+        let url = format!("{}{}/{}", self.base_url, ApiEndpoints::WALLETS, wallet_id);
+        let resp = self
+            .http
+            .patch(&url)
+            .headers(self.build_headers(None).await)
+            .json(req)
+            .send()
+            .await?;
+        Self::handle_response(resp).await
+    }
+
     // ================= CATEGORIES =================
 
     pub async fn list_categories(

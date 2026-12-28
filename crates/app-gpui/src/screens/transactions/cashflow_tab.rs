@@ -2,8 +2,6 @@
 //! - Cash Flow (Income & Expenses searchable, filterable transaction ledger)
 //! - Categories (Combined Income/Expense category share breakdown & category management)
 
-use std::rc::Rc;
-
 use gpui_kit::{
     Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
@@ -12,17 +10,60 @@ use umuryango_core_domain::models::TransactionType;
 use umuryango_i18n::t;
 
 use crate::RootView;
-use crate::common::{Button, ButtonSize, ButtonVariant, PresetRadius};
+use crate::common::{Button, ButtonSize, ButtonVariant};
 use crate::components::dashboard::render_tx_item;
-use crate::components::icon::AppIcon;
-use crate::components::money::{
-    MoneyCategoryInputs, SearchFilterBar, SearchFilterMenuItem, SegmentedTabBar,
-};
+use crate::components::dashboard::surface::{DashboardSurface, render_rwf_inline};
+use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
+use crate::components::money::{MoneyCategoryInputs, SearchFilterBar};
+use crate::components::quick_entry::QuickEntryMode;
 use crate::screens::transactions::categories::render_categories_tab;
 use crate::screens::transactions::inputs::MoneyScreenInputs;
 use crate::screens::transactions::metrics::{CashFlowRowItem, MoneyPageSnapshot};
-use crate::state::{AppState, CashFlowSubTab, MoneyCashflowFilter};
+use crate::state::{
+    AppState, CashFlowSubTab, CashflowAmountFilter, CashflowTimeFilter, MoneyCashflowFilter,
+};
 use crate::theme::SemanticTheme;
+
+pub fn render_cashflow_add_button(
+    id: &'static str,
+    state: &AppState,
+    theme: &SemanticTheme,
+    cx: &Context<RootView>,
+) -> Option<gpui_kit::AnyElement> {
+    if state.cashflow_sub_tab == CashFlowSubTab::Categories {
+        return None;
+    }
+    let locale = state.locale;
+    let filter = state.money_cashflow_filter;
+    let (label, mode_opt) = match filter {
+        MoneyCashflowFilter::Income => (
+            t(locale, "dashboard.quick_income_btn"),
+            Some(QuickEntryMode::Income),
+        ),
+        MoneyCashflowFilter::Expense => (
+            t(locale, "dashboard.quick_expense_btn"),
+            Some(QuickEntryMode::Expense),
+        ),
+        MoneyCashflowFilter::Handover => (
+            t(locale, "dashboard.quick_handover_short"),
+            Some(QuickEntryMode::Handover),
+        ),
+        MoneyCashflowFilter::All => (t(locale, "money_page.add_short_btn"), None),
+    };
+    Some(
+        Button::new(id)
+            .size(ButtonSize::Sm)
+            .icon_start(AppIcon::Add)
+            .label(label)
+            .theme(theme)
+            .on_click(cx.listener(move |this, _, window, cx| match mode_opt {
+                Some(QuickEntryMode::Handover) => this.open_quick_handover(window, cx),
+                Some(mode) => this.open_money_entry(mode, window, cx),
+                None => this.open_quick_entry(window, cx),
+            }))
+            .into_any_element(),
+    )
+}
 
 pub fn render_cashflow_tab(
     snap: &MoneyPageSnapshot,
@@ -34,134 +75,428 @@ pub fn render_cashflow_tab(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let locale = state.locale;
-    let labels = [
-        t(locale, "money_page.subtab_cashflow"),
-        t(locale, "money_page.subtab_categories"),
-    ];
-
-    let sub_nav = SegmentedTabBar::render(
-        "money-cashflow-subtabs",
-        &labels,
-        state.cashflow_sub_tab.to_index(),
-        theme,
-        cx,
-        |idx, this, _, cx| {
-            this.set_cashflow_sub_tab(CashFlowSubTab::from_index(idx), cx);
-        },
-    );
-
-    let body = match state.cashflow_sub_tab {
-        CashFlowSubTab::CashFlow => {
-            render_all_cashflow_ledger(snap, state, inputs, is_mobile, theme, cx).into_any_element()
-        }
-        CashFlowSubTab::Categories => {
-            render_categories_tab(state, category_inputs, snap.is_family, is_mobile, theme, cx)
-                .into_any_element()
-        }
+    let surface = DashboardSurface::from_theme(theme);
+    let is_categories = state.cashflow_sub_tab == CashFlowSubTab::Categories;
+    let active_filter = state.money_cashflow_filter;
+    let hidden = state.hide_balances;
+    let exp_display = if hidden {
+        "••••••".to_string()
+    } else {
+        snap.balance_hero.expenses_value_text.clone()
+    };
+    let inc_display = if hidden {
+        "••••••".to_string()
+    } else {
+        snap.balance_hero.income_value_text.clone()
     };
 
-    div()
-        .w_full()
-        .flex()
-        .flex_col()
-        .gap(px(14.0))
-        .child(sub_nav)
-        .child(body)
-}
-
-fn render_all_cashflow_ledger(
-    snap: &MoneyPageSnapshot,
-    state: &AppState,
-    inputs: &MoneyScreenInputs,
-    is_mobile: bool,
-    theme: &SemanticTheme,
-    cx: &Context<RootView>,
-) -> impl IntoElement {
-    let locale = state.locale;
-    let pad = if is_mobile { 16.0 } else { 20.0 };
-    let active_filter = state.money_cashflow_filter;
-
-    let mut menu_items = vec![
-        SearchFilterMenuItem {
-            id: "cf-filter-all".to_string(),
-            label: t(locale, "money_page.filter_all"),
-            checked: active_filter == MoneyCashflowFilter::All,
-            icon: None,
-            separator_before: false,
-            on_select: Rc::new(|this, _, cx| {
-                this.set_money_cashflow_filter(MoneyCashflowFilter::All, cx);
-            }),
-        },
-        SearchFilterMenuItem {
-            id: "cf-filter-income".to_string(),
-            label: t(locale, "money_page.legend_income"),
-            checked: active_filter == MoneyCashflowFilter::Income,
-            icon: Some(AppIcon::Income),
-            separator_before: false,
-            on_select: Rc::new(|this, _, cx| {
-                this.set_money_cashflow_filter(MoneyCashflowFilter::Income, cx);
-            }),
-        },
-        SearchFilterMenuItem {
-            id: "cf-filter-expense".to_string(),
-            label: t(locale, "money_page.legend_expenses"),
-            checked: active_filter == MoneyCashflowFilter::Expense,
-            icon: Some(AppIcon::Expense),
-            separator_before: false,
-            on_select: Rc::new(|this, _, cx| {
-                this.set_money_cashflow_filter(MoneyCashflowFilter::Expense, cx);
-            }),
-        },
+    let mut filter_pills = vec![
+        (
+            MoneyCashflowFilter::All,
+            "cf-pill-all",
+            t(locale, "money_page.filter_all"),
+        ),
+        (
+            MoneyCashflowFilter::Income,
+            "cf-pill-income",
+            t(locale, "money_page.legend_income"),
+        ),
+        (
+            MoneyCashflowFilter::Expense,
+            "cf-pill-expense",
+            t(locale, "money_page.legend_expenses"),
+        ),
     ];
-
     if snap.is_family
         || snap
             .cashflow_rows
             .iter()
             .any(|r| r.item.tx_type == TransactionType::Handover)
     {
-        menu_items.push(SearchFilterMenuItem {
-            id: "cf-filter-handover".to_string(),
-            label: t(locale, "money_page.subtab_handovers"),
-            checked: active_filter == MoneyCashflowFilter::Handover,
-            icon: Some(AppIcon::Handover),
-            separator_before: false,
-            on_select: Rc::new(|this, _, cx| {
-                this.set_money_cashflow_filter(MoneyCashflowFilter::Handover, cx);
-            }),
-        });
+        filter_pills.push((
+            MoneyCashflowFilter::Handover,
+            "cf-pill-handover",
+            t(locale, "money_page.subtab_handovers"),
+        ));
+    }
+    let mut pill_row = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(px(8.0));
+    for (filt, pill_id, label) in filter_pills {
+        let selected = !is_categories && active_filter == filt;
+        let bg = if selected {
+            theme.accent_primary
+        } else {
+            surface.card_bg
+        };
+        let border = if selected {
+            theme.accent_primary
+        } else {
+            surface.card_border
+        };
+        let text_col = if selected {
+            gpui_kit::white()
+        } else {
+            theme.text_secondary
+        };
+        pill_row = pill_row.child(
+            div()
+                .id(pill_id)
+                .px(px(14.0))
+                .py(px(6.0))
+                .rounded_full()
+                .bg(bg)
+                .border_1()
+                .border_color(border)
+                .cursor_pointer()
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.state.cashflow_sub_tab = CashFlowSubTab::CashFlow;
+                    this.set_money_cashflow_filter(filt, cx);
+                }))
+                .text_xs()
+                .font_weight(if selected {
+                    FontWeight::BOLD
+                } else {
+                    FontWeight::MEDIUM
+                })
+                .text_color(text_col)
+                .child(label),
+        );
+    }
+    pill_row = pill_row.child(
+        div()
+            .id("cf-pill-categories")
+            .px(px(14.0))
+            .py(px(6.0))
+            .rounded_full()
+            .bg(if is_categories {
+                theme.accent_primary
+            } else {
+                surface.card_bg
+            })
+            .border_1()
+            .border_color(if is_categories {
+                theme.accent_primary
+            } else {
+                surface.card_border
+            })
+            .cursor_pointer()
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.open_money_categories_tab(cx);
+            }))
+            .text_xs()
+            .font_weight(if is_categories {
+                FontWeight::BOLD
+            } else {
+                FontWeight::MEDIUM
+            })
+            .text_color(if is_categories {
+                gpui_kit::white()
+            } else {
+                theme.text_secondary
+            })
+            .child(t(locale, "money_page.subtab_categories")),
+    );
+
+    let body = if is_categories {
+        render_categories_tab(
+            state,
+            inputs,
+            category_inputs,
+            snap.is_family,
+            is_mobile,
+            theme,
+            cx,
+        )
+        .into_any_element()
+    } else {
+        render_all_cashflow_ledger(snap, state, inputs, theme, cx).into_any_element()
+    };
+
+    let card_hover = surface.tile_hover_bg;
+    let exp_border = if !is_categories && active_filter == MoneyCashflowFilter::Expense {
+        theme.accent_primary
+    } else {
+        surface.card_border
+    };
+    let inc_border = if !is_categories && active_filter == MoneyCashflowFilter::Income {
+        theme.accent_primary
+    } else {
+        surface.card_border
+    };
+
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap(px(if is_mobile { 14.0 } else { 16.0 }))
+        // 2-Column Expenses | Income Summary
+        .child(
+            div()
+                .w_full()
+                .grid()
+                .grid_cols(2)
+                .gap(px(10.0))
+                .child(
+                    div()
+                        .id("cf-summary-expense-card")
+                        .min_w_0()
+                        .p(px(14.0))
+                        .rounded(theme.radius_lg())
+                        .bg(surface.card_bg)
+                        .border_1()
+                        .border_color(exp_border)
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(card_hover))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.state.cashflow_sub_tab = CashFlowSubTab::CashFlow;
+                            this.set_money_cashflow_filter(MoneyCashflowFilter::Expense, cx);
+                        }))
+                        .flex()
+                        .flex_col()
+                        .gap(px(6.0))
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(theme.text_muted)
+                                .child(t(locale, "money_page.legend_expenses")),
+                        )
+                        .child(render_rwf_inline(
+                            &exp_display,
+                            18.0,
+                            FontWeight::BOLD,
+                            surface.coral,
+                            theme.text_muted,
+                        )),
+                )
+                .child(
+                    div()
+                        .id("cf-summary-income-card")
+                        .min_w_0()
+                        .p(px(14.0))
+                        .rounded(theme.radius_lg())
+                        .bg(surface.card_bg)
+                        .border_1()
+                        .border_color(inc_border)
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(card_hover))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.state.cashflow_sub_tab = CashFlowSubTab::CashFlow;
+                            this.set_money_cashflow_filter(MoneyCashflowFilter::Income, cx);
+                        }))
+                        .flex()
+                        .flex_col()
+                        .gap(px(6.0))
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(theme.text_muted)
+                                .child(t(locale, "money_page.legend_income")),
+                        )
+                        .child(render_rwf_inline(
+                            &inc_display,
+                            18.0,
+                            FontWeight::BOLD,
+                            surface.emerald,
+                            theme.text_muted,
+                        )),
+                ),
+        )
+        .child(pill_row)
+        .child(body)
+}
+
+fn render_active_filter_chips(
+    state: &AppState,
+    theme: &SemanticTheme,
+    cx: &Context<RootView>,
+) -> Option<gpui_kit::AnyElement> {
+    if !state.has_active_cashflow_filters() {
+        return None;
+    }
+    let locale = state.locale;
+    let mut row = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(px(6.0));
+
+    let chip = |id: &'static str, label: String| {
+        div()
+            .id(id)
+            .px(px(10.0))
+            .py(px(4.0))
+            .rounded_full()
+            .bg(theme.bg_elevated)
+            .border_1()
+            .border_color(theme.border_subtle)
+            .cursor_pointer()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(6.0))
+            .text_xs()
+            .text_color(theme.text_primary)
+            .child(label)
+            .child(app_icon(
+                AppIcon::Close,
+                IconSize::Xs,
+                IconTone::Muted,
+                theme,
+            ))
+    };
+
+    if let Some(wid) = state.cashflow_wallet_filter
+        && let Some(w) = state.wallets.iter().find(|w| w.id == wid)
+    {
+        row = row.child(chip("cf-chip-wallet", w.name.clone()).on_click(cx.listener(
+            |this, _, _, cx| {
+                this.set_cashflow_wallet_filter(None, cx);
+            },
+        )));
     }
 
-    menu_items.push(SearchFilterMenuItem {
-        id: "cf-action-manage-categories".to_string(),
-        label: t(locale, "money_page.manage_categories_btn"),
-        checked: false,
-        icon: Some(AppIcon::Transactions),
-        separator_before: true,
-        on_select: Rc::new(|this, _, cx| {
-            this.open_money_categories_tab(cx);
-        }),
-    });
+    if let Some(uid) = state.cashflow_person_filter
+        && let Some(name) = state.actor_name(uid)
+    {
+        row = row.child(
+            chip("cf-chip-person", name).on_click(cx.listener(|this, _, _, cx| {
+                this.set_cashflow_person_filter(None, cx);
+            })),
+        );
+    }
 
-    menu_items.push(SearchFilterMenuItem {
-        id: "cf-action-log-tx".to_string(),
-        label: t(locale, "dashboard.quick_log_btn"),
-        checked: false,
-        icon: Some(AppIcon::Add),
-        separator_before: false,
-        on_select: Rc::new(|this, window, cx| {
-            this.open_quick_entry(window, cx);
-        }),
-    });
+    if state.cashflow_time_filter != CashflowTimeFilter::PeriodDefault {
+        let label = match state.cashflow_time_filter {
+            CashflowTimeFilter::PeriodDefault => String::new(),
+            CashflowTimeFilter::Today => t(locale, "money_page.filter_time_today"),
+            CashflowTimeFilter::ThisWeek => t(locale, "money_page.filter_time_week"),
+            CashflowTimeFilter::LastWeek => t(locale, "money_page.filter_time_last_week"),
+            CashflowTimeFilter::AllTime => t(locale, "dashboard.period_all_time"),
+        };
+        row = row.child(
+            chip("cf-chip-time", label).on_click(cx.listener(|this, _, _, cx| {
+                this.set_cashflow_time_filter(CashflowTimeFilter::PeriodDefault, cx);
+            })),
+        );
+    }
+
+    if state.cashflow_amount_filter != CashflowAmountFilter::All {
+        let label = match state.cashflow_amount_filter {
+            CashflowAmountFilter::All => String::new(),
+            CashflowAmountFilter::Under10k => t(locale, "money_page.filter_amount_under_10k"),
+            CashflowAmountFilter::From10kTo50k => t(locale, "money_page.filter_amount_10k_50k"),
+            CashflowAmountFilter::From50kTo200k => t(locale, "money_page.filter_amount_50k_200k"),
+            CashflowAmountFilter::Over200k => t(locale, "money_page.filter_amount_over_200k"),
+        };
+        row = row.child(
+            chip("cf-chip-amount", label).on_click(cx.listener(|this, _, _, cx| {
+                this.set_cashflow_amount_filter(CashflowAmountFilter::All, cx);
+            })),
+        );
+    }
+
+    if state.cashflow_time_filter == CashflowTimeFilter::PeriodDefault {
+        if let Some(from) = state.cashflow_date_from {
+            row = row.child(
+                chip(
+                    "cf-chip-date-from",
+                    format!("{}: {from}", t(locale, "money_page.filter_from_date")),
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.state.cashflow_date_from = None;
+                    cx.notify();
+                })),
+            );
+        }
+
+        if let Some(to) = state.cashflow_date_to {
+            row = row.child(
+                chip(
+                    "cf-chip-date-to",
+                    format!("{}: {to}", t(locale, "money_page.filter_to_date")),
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.state.cashflow_date_to = None;
+                    cx.notify();
+                })),
+            );
+        }
+    }
+
+    if let Some(min) = state.cashflow_min_amount {
+        row = row.child(
+            chip("cf-chip-min-amt", format!(">= {} RWF", min.normalize())).on_click(cx.listener(
+                |this, _, window, cx| {
+                    this.money_inputs
+                        .cashflow_min_amount
+                        .update(cx, |input, cx| input.set_value("", window, cx));
+                    this.state.cashflow_min_amount = None;
+                    cx.notify();
+                },
+            )),
+        );
+    }
+
+    if let Some(max) = state.cashflow_max_amount {
+        row = row.child(
+            chip("cf-chip-max-amt", format!("<= {} RWF", max.normalize())).on_click(cx.listener(
+                |this, _, window, cx| {
+                    this.money_inputs
+                        .cashflow_max_amount
+                        .update(cx, |input, cx| input.set_value("", window, cx));
+                    this.state.cashflow_max_amount = None;
+                    cx.notify();
+                },
+            )),
+        );
+    }
+
+    row = row.child(
+        div()
+            .id("cf-chip-clear-all")
+            .px(px(8.0))
+            .py(px(4.0))
+            .cursor_pointer()
+            .text_xs()
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(theme.accent_primary)
+            .child(t(locale, "money_page.clear_filters"))
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.money_inputs.clear_cashflow_filter_inputs(window, cx);
+                this.clear_cashflow_filters(cx);
+            })),
+    );
+
+    Some(row.into_any_element())
+}
+
+fn render_all_cashflow_ledger(
+    snap: &MoneyPageSnapshot,
+    state: &AppState,
+    inputs: &MoneyScreenInputs,
+    theme: &SemanticTheme,
+    cx: &Context<RootView>,
+) -> impl IntoElement {
+    let locale = state.locale;
+    let surface = DashboardSurface::from_theme(theme);
 
     let mut card = div()
         .id("money-cashflow-card")
         .w_full()
-        .p(px(pad))
-        .rounded(theme.radius_xl())
-        .bg(theme.bg_surface)
+        .p(px(14.0))
+        .rounded(theme.radius_lg())
+        .bg(surface.card_bg)
         .border_1()
-        .border_color(theme.border_subtle)
+        .border_color(surface.card_border)
         .flex()
         .flex_col()
         .gap(px(12.0))
@@ -171,47 +506,31 @@ fn render_all_cashflow_ledger(
                 .flex()
                 .flex_row()
                 .items_center()
-                .justify_between()
-                .gap(px(8.0))
+                .gap(px(10.0))
                 .child(
                     div()
-                        .min_w_0()
                         .flex_1()
-                        .truncate()
-                        .text_sm()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(theme.text_primary)
-                        .child(t(locale, "dashboard.recent_transactions_title")),
+                        .min_w_0()
+                        .child(SearchFilterBar::render_with_button(
+                            "money-cashflow-search-bar",
+                            &inputs.cashflow_search,
+                            state.has_active_cashflow_filters(),
+                            cx.listener(|this, _, _, cx| {
+                                let next = !this.state.money_filter_menu_open;
+                                this.set_money_filter_menu_open(next, cx);
+                            }),
+                            theme,
+                            cx,
+                        )),
                 )
-                .children((active_filter != MoneyCashflowFilter::All).then(|| {
-                    let chip_label = match active_filter {
-                        MoneyCashflowFilter::Income => t(locale, "money_page.legend_income"),
-                        MoneyCashflowFilter::Expense => t(locale, "money_page.legend_expenses"),
-                        MoneyCashflowFilter::Handover => t(locale, "money_page.subtab_handovers"),
-                        MoneyCashflowFilter::All => String::new(),
-                    };
-                    div()
-                        .flex_shrink_0()
-                        .px(px(8.0))
-                        .py(px(3.0))
-                        .rounded(PresetRadius::FULL)
-                        .bg(theme.primary.opacity(0.14))
-                        .border_1()
-                        .border_color(theme.primary.opacity(0.45))
-                        .text_size(px(10.5))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(theme.primary_hover)
-                        .child(chip_label)
-                })),
+                .children(render_cashflow_add_button(
+                    "money-cashflow-inline-add-btn",
+                    state,
+                    theme,
+                    cx,
+                )),
         )
-        .child(SearchFilterBar::render(
-            "money-cashflow-search-bar",
-            &inputs.cashflow_search,
-            state.money_filter_menu_open,
-            menu_items,
-            theme,
-            cx,
-        ));
+        .children(render_active_filter_chips(state, theme, cx));
 
     if snap.cashflow_rows.is_empty() {
         card = card.child(
@@ -251,7 +570,7 @@ fn render_all_cashflow_ledger(
                         .bg(theme.border_subtle.opacity(0.65)),
                 );
             }
-            list = list.child(render_cashflow_row(row, snap.is_family, locale, theme, cx));
+            list = list.child(render_cashflow_row(row, snap.is_family, theme, cx));
         }
         card = card.child(list);
     }
@@ -262,15 +581,12 @@ fn render_all_cashflow_ledger(
 fn render_cashflow_row(
     row: &CashFlowRowItem,
     is_family: bool,
-    locale: umuryango_i18n::Locale,
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let tx_id = row.tx_id;
-    let can_edit = row.can_edit;
-    let can_delete = row.can_delete;
 
-    let mut wrapper = div()
+    div()
         .id(format!("cf-tx-row-{tx_id}"))
         .w_full()
         .px(px(6.0))
@@ -286,56 +602,5 @@ fn render_cashflow_row(
                 cx,
             );
         }))
-        .flex()
-        .flex_col()
-        .child(render_tx_item(&row.item, is_family, theme));
-
-    if can_edit || can_delete {
-        let mut actions = div()
-            .w_full()
-            .pb(px(8.0))
-            .flex()
-            .flex_row()
-            .items_center()
-            .justify_end()
-            .gap(px(12.0));
-
-        if can_edit {
-            actions = actions.child(
-                div()
-                    .id(format!("cf-tx-edit-{tx_id}"))
-                    .cursor_pointer()
-                    .text_size(px(11.0))
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(theme.text_muted)
-                    .hover(|s| s.text_color(theme.text_primary))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        cx.stop_propagation();
-                        this.open_edit_money_entry(tx_id, window, cx);
-                    }))
-                    .child(t(locale, "money_page.action_update")),
-            );
-        }
-
-        if can_delete {
-            actions = actions.child(
-                div()
-                    .id(format!("cf-tx-del-{tx_id}"))
-                    .cursor_pointer()
-                    .text_size(px(11.0))
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(theme.expense_color.opacity(0.85))
-                    .hover(|s| s.text_color(theme.expense_color))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        cx.stop_propagation();
-                        this.delete_money_entry(tx_id, cx);
-                    }))
-                    .child(t(locale, "money_page.action_remove")),
-            );
-        }
-
-        wrapper = wrapper.child(actions);
-    }
-
-    wrapper
+        .child(render_tx_item(&row.item, is_family, theme))
 }

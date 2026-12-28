@@ -1,9 +1,6 @@
-//! Unified Money page (`Screen::Transactions`) supporting both Family and Personal scopes
-//! across Mobile (single-column stack) and Tablet/Desktop (2-column bento grid).
-//!
-//! 4 primary tabs (`Overview | Cash Flow | Commit | Savings`), with Cash Flow sub-tabs
-//! (`Cash Flow | Categories`) and Commit sub-tabs (`Loans & Debts | Handovers | Recurring`),
-//! plus a dedicated detail & payment history view when a recurring rule is selected.
+//! Unified Money page (`Screen::Transactions`) with a distinct, compact Hub
+//! organized by Cash Flow, Commitments (`Loans & Debts`, `Handovers`, `Recurring`),
+//! and Savings & Goals — opening dedicated sub-pages with zero nested tabs.
 
 pub mod cashflow_tab;
 pub mod categories;
@@ -19,27 +16,27 @@ pub mod savings_tab;
 
 use chrono::Utc;
 use gpui_kit::{
-    Context, ElementId, FontWeight, IntoElement, ParentElement, Styled, Window, div, px,
+    ColorSpace, Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px, svg,
 };
-use umuryango_i18n::t;
+use umuryango_i18n::{Locale, t};
 
 use crate::RootView;
-use crate::common::{Button, ButtonSize};
-use crate::common::{ScrollArea, ScrollbarMode};
-use crate::components::dashboard::{BalanceHeroCard, BalanceHeroHoldActions};
-use crate::components::icon::AppIcon;
-use crate::components::money::{MoneyCategoryInputs, PeriodDropdown, SegmentedTabBar};
+use crate::common::{Button, ButtonSize, ButtonVariant, ScrollArea, ScrollbarMode};
+use crate::components::dashboard::WeeklyCashflowCard;
+use crate::components::dashboard::surface::{DashboardSurface, render_icon_well};
+use crate::components::icon::{AppIcon, IconSize};
+use crate::components::money::{MoneyCategoryInputs, PeriodDropdown};
 use crate::components::quick_entry::QuickEntryMode;
 use crate::hooks::use_mobile::viewport_width;
 use crate::screens::dashboard::formatters::{DESKTOP_SIDEBAR_WIDTH_PX, DashboardLayoutTier};
-use crate::state::{AppState, MoneyTab};
+use crate::state::{AppState, CashFlowSubTab, CommitSubTab, MoneyCashflowFilter, MoneyTab};
 use crate::theme::SemanticTheme;
 
 use self::cashflow_tab::render_cashflow_tab;
 use self::commit_tab::render_commit_tab;
 use self::inputs::MoneyScreenInputs;
 use self::metrics::MoneyPageSnapshot;
-use self::overview_tab::render_overview_tab;
 use self::recurring_detail::RecurringDetailView;
 use self::savings_tab::render_savings_tab;
 
@@ -95,151 +92,266 @@ impl TransactionsScreen {
         let tier = DashboardLayoutTier::from_content_width(content_width);
         let is_mobile = tier.is_mobile();
         let pad = px(tier.outer_padding_px());
-        let gap = px(tier.grid_gap_px());
-        let locale = state.locale;
+        let gap = px(if is_mobile { 16.0 } else { 18.0 });
         let snap = MoneyPageSnapshot::compute(state, Utc::now());
 
-        let tab_labels = [
-            t(locale, "money_page.tab_overview"),
-            t(locale, "money_page.tab_cashflow"),
-            t(locale, "money_page.tab_commit"),
-            t(locale, "money_page.tab_savings"),
-        ];
+        let mut content = div().w_full().max_w(px(1100.0)).flex().flex_col().gap(gap);
 
-        let primary_tabs = SegmentedTabBar::render(
-            "money-primary-tabs",
-            &tab_labels,
-            state.money_tab.to_index(),
-            theme,
-            cx,
-            |idx, this, _, cx| {
-                this.set_money_tab(MoneyTab::from_index(idx), cx);
-            },
-        );
-
-        let view_income = cx.entity().clone();
-        let view_expense = cx.entity().clone();
-        let view_savings = cx.entity().clone();
-        let view_handover = cx.entity().clone();
-        let view_income_hold = cx.entity().clone();
-        let view_expense_hold = cx.entity().clone();
-        let view_savings_hold = cx.entity().clone();
-        let view_handover_hold = cx.entity().clone();
-        let handover_label = t(locale, "dashboard.handover_btn");
-        let hero_card = BalanceHeroCard::render_interactive_with_actions(
-            "money-hero",
-            &snap.balance_hero,
-            Some(&snap.period_badge_text),
-            true,
-            is_mobile,
-            theme,
-            Some(Box::new(move |_, window, cx| {
-                view_income.update(cx, |this, cx| {
-                    this.open_money_entry(QuickEntryMode::Income, window, cx);
-                });
-            })),
-            Some(Box::new(move |_, window, cx| {
-                view_expense.update(cx, |this, cx| {
-                    this.open_money_entry(QuickEntryMode::Expense, window, cx);
-                });
-            })),
-            Some(Box::new(move |_, window, cx| {
-                view_savings.update(cx, |this, cx| {
-                    this.open_modal(crate::state::ActiveModal::AddPlan, window, cx);
-                });
-            })),
-            Some(&handover_label),
-            Some(Box::new(move |_, window, cx| {
-                view_handover.update(cx, |this, cx| {
-                    this.open_quick_handover(window, cx);
-                });
-            })),
-            BalanceHeroHoldActions {
-                on_income_hold: Some(Box::new(move |_, cx| {
-                    view_income_hold.update(cx, |this, cx| {
-                        this.open_money_cashflow_filtered_tab(
-                            crate::state::MoneyCashflowFilter::Income,
-                            cx,
-                        );
-                    });
-                })),
-                on_expense_hold: Some(Box::new(move |_, cx| {
-                    view_expense_hold.update(cx, |this, cx| {
-                        this.open_money_cashflow_filtered_tab(
-                            crate::state::MoneyCashflowFilter::Expense,
-                            cx,
-                        );
-                    });
-                })),
-                on_savings_hold: Some(Box::new(move |_, cx| {
-                    view_savings_hold.update(cx, |this, cx| {
-                        this.open_money_savings_tab(cx);
-                    });
-                })),
-                on_handover_hold: Some(Box::new(move |_, cx| {
-                    view_handover_hold.update(cx, |this, cx| {
-                        this.open_money_handovers_tab(cx);
-                    });
-                })),
-            },
-        );
-
-        let active_tab_content = match state.money_tab {
-            MoneyTab::Overview => {
-                render_overview_tab(&snap, state, tier, theme, cx).into_any_element()
+        if state.money_tab == MoneyTab::Overview {
+            if !is_mobile {
+                content = content.child(Self::render_desktop_header(state, &snap, theme, cx));
             }
-            MoneyTab::CashFlow => {
-                render_cashflow_tab(&snap, state, inputs, category_inputs, is_mobile, theme, cx)
-                    .into_any_element()
+            content = content.child(Self::render_money_hub(state, &snap, is_mobile, theme, cx));
+        } else {
+            if !is_mobile {
+                content = content.child(Self::render_desktop_subpage_header(state, theme, cx));
             }
-            MoneyTab::Commit => {
-                render_commit_tab(&snap, state, inputs, is_mobile, theme, cx).into_any_element()
-            }
-            MoneyTab::Savings => {
-                render_savings_tab(&snap, state, is_mobile, theme, cx).into_any_element()
-            }
-        };
-
-        let mut content = div().w_full().max_w(px(1440.0)).flex().flex_col().gap(gap);
-
-        if !is_mobile {
-            content = content.child(Self::render_desktop_header(state, &snap, theme, cx));
+            let subpage = match state.money_tab {
+                MoneyTab::CashFlow => {
+                    render_cashflow_tab(&snap, state, inputs, category_inputs, is_mobile, theme, cx)
+                        .into_any_element()
+                }
+                MoneyTab::Commit => {
+                    render_commit_tab(&snap, state, inputs, is_mobile, theme, cx).into_any_element()
+                }
+                MoneyTab::Savings => {
+                    render_savings_tab(&snap, state, is_mobile, theme, cx).into_any_element()
+                }
+                MoneyTab::Overview => unreachable!(),
+            };
+            content = content.child(subpage);
         }
 
-        content = content
-            .child(hero_card)
-            .child(primary_tabs)
-            .child(active_tab_content);
+        let top_glow = linear_gradient(
+            180.0,
+            linear_color_stop(
+                theme
+                    .primary
+                    .opacity(if theme.mode.is_dark() { 0.24 } else { 0.10 }),
+                0.0,
+            ),
+            linear_color_stop(theme.bg_canvas.opacity(0.0), 0.36),
+        )
+        .color_space(ColorSpace::Oklab);
 
-        ScrollArea::new(id)
-            .vertical()
-            .scrollbar_mode(ScrollbarMode::Always)
-            .theme(theme)
+        div()
+            .id(id)
+            .relative()
             .flex_1()
             .w_full()
             .h_full()
             .min_w_0()
             .min_h_0()
-            .rounded_none()
             .bg(theme.bg_canvas)
             .font_family(theme.font_family)
-            .viewport_style(move |s| {
-                *s = std::mem::take(s)
+            .child(div().absolute().inset_0().bg(top_glow))
+            .child(
+                ScrollArea::new("money-scroll-area")
+                    .vertical()
+                    .scrollbar_mode(ScrollbarMode::Always)
+                    .theme(theme)
+                    .w_full()
+                    .h_full()
+                    .min_w_0()
+                    .min_h_0()
                     .rounded_none()
-                    .pt(pad)
-                    .pb(pad + state.safe_area.total_bottom_px())
-                    .pl(pad + state.safe_area.left_px())
-                    .pr(pad + state.safe_area.right_px());
-            })
+                    .viewport_style(move |s| {
+                        *s = std::mem::take(s)
+                            .rounded_none()
+                            .pt(pad)
+                            .pb(pad + state.safe_area.total_bottom_px())
+                            .pl(pad + state.safe_area.left_px())
+                            .pr(pad + state.safe_area.right_px());
+                    })
+                    .child(
+                        div()
+                            .w_full()
+                            .flex()
+                            .flex_col()
+                            .items_center()
+                            .child(content),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    fn render_money_hub(
+        state: &AppState,
+        snap: &MoneyPageSnapshot,
+        is_mobile: bool,
+        theme: &SemanticTheme,
+        cx: &Context<RootView>,
+    ) -> impl IntoElement {
+        let locale = state.locale;
+        let surface = DashboardSurface::from_theme(theme);
+
+        let cashflow_sub = t(locale, "dashboard.weekly_cash_flow_sub")
+            .replace("{month}", &snap.cashflow_month_name);
+        let weekly_chart = WeeklyCashflowCard::render(
+            &t(locale, "dashboard.income_vs_expense_title"),
+            &cashflow_sub,
+            &t(locale, "dashboard.legend_in"),
+            &t(locale, "dashboard.legend_out"),
+            &snap.cashflow_y_ticks,
+            &snap.cashflow_bars,
+            is_mobile,
+            theme,
+        );
+
+        let cashflow_summary = format!(
+            "{} {}",
+            snap.cashflow_rows.len(),
+            t(locale, "transactions.title")
+        );
+
+        // 1. Cash Flow Section (2-column grid: Cash Flow | Categories)
+        let cashflow_section = div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(px(10.0))
+            .child(section_label(t(locale, "money_page.tab_cashflow"), theme))
             .child(
                 div()
                     .w_full()
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .child(content),
-            )
-            .into_any_element()
+                    .grid()
+                    .grid_cols(2)
+                    .gap(px(10.0))
+                    .child(render_hub_grid_card(
+                        "money-hub-cashflow",
+                        AppIcon::Transactions,
+                        t(locale, "money_page.subtab_cashflow"),
+                        cashflow_summary,
+                        surface.emerald_tint,
+                        surface.emerald,
+                        theme,
+                        &surface,
+                        cx.listener(|this, _, _, cx| {
+                            this.open_money_cashflow_filtered_tab(MoneyCashflowFilter::All, cx);
+                        }),
+                    ))
+                    .child(render_hub_grid_card(
+                        "money-hub-categories",
+                        AppIcon::Filter,
+                        t(locale, "money_page.subtab_categories"),
+                        t(locale, "money_page.manage_categories_btn"),
+                        surface.tonal_bg,
+                        theme.accent_primary,
+                        theme,
+                        &surface,
+                        cx.listener(|this, _, _, cx| {
+                            this.open_money_categories_tab(cx);
+                        }),
+                    )),
+            );
+
+        // 2. Commitments Section (Loans & Debts, Handovers, Recurring)
+        let mut commit_list = div()
+            .w_full()
+            .rounded(theme.radius_lg())
+            .bg(surface.card_bg)
+            .border_1()
+            .border_color(surface.card_border)
+            .overflow_hidden()
+            .flex()
+            .flex_col()
+            .child(render_hub_nav_row(
+                "money-hub-loans",
+                AppIcon::Loans,
+                t(locale, "money_page.subtab_loans"),
+                snap.commit_loans.len().to_string(),
+                surface.coral_tint,
+                surface.coral,
+                true,
+                theme,
+                &surface,
+                cx.listener(|this, _, _, cx| {
+                    this.set_money_tab(MoneyTab::Commit, cx);
+                    this.set_commit_sub_tab(CommitSubTab::Loans, cx);
+                }),
+            ));
+
+        if snap.is_family {
+            commit_list = commit_list.child(render_hub_nav_row(
+                "money-hub-handovers",
+                AppIcon::Handover,
+                t(locale, "money_page.subtab_handovers"),
+                format!(
+                    "{} · {}",
+                    snap.commit_handovers.len(),
+                    snap.handovers_total_text
+                ),
+                surface.tonal_bg,
+                if surface.is_dark {
+                    theme.accent_secondary
+                } else {
+                    theme.accent_primary
+                },
+                true,
+                theme,
+                &surface,
+                cx.listener(|this, _, _, cx| {
+                    this.open_money_handovers_tab(cx);
+                }),
+            ));
+        }
+
+        commit_list = commit_list.child(render_hub_nav_row(
+            "money-hub-recurring",
+            AppIcon::SyncPending,
+            t(locale, "money_page.subtab_recurring"),
+            snap.recurring_items.len().to_string(),
+            surface.tonal_bg,
+            theme.accent_primary,
+            false,
+            theme,
+            &surface,
+            cx.listener(|this, _, _, cx| {
+                this.set_money_tab(MoneyTab::Commit, cx);
+                this.set_commit_sub_tab(CommitSubTab::Recurring, cx);
+            }),
+        ));
+
+        let commit_section = div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(px(10.0))
+            .child(section_label(t(locale, "money_page.tab_commit"), theme))
+            .child(commit_list);
+
+        // 3. Savings & Goals Section
+        let savings_card = div()
+            .w_full()
+            .rounded(theme.radius_lg())
+            .bg(surface.card_bg)
+            .border_1()
+            .border_color(surface.card_border)
+            .overflow_hidden()
+            .child(render_hub_nav_row(
+                "money-hub-savings",
+                AppIcon::FuturePlans,
+                t(locale, "money_page.tab_savings"),
+                snap.savings_goals.len().to_string(),
+                surface.emerald_tint,
+                surface.emerald,
+                false,
+                theme,
+                &surface,
+                cx.listener(|this, _, _, cx| {
+                    this.open_money_savings_tab(cx);
+                }),
+            ));
+
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(px(if is_mobile { 16.0 } else { 18.0 }))
+            .child(cashflow_section)
+            .child(commit_section)
+            .child(savings_card)
+            .child(weekly_chart)
     }
 
     fn render_desktop_header(
@@ -302,28 +414,6 @@ impl TransactionsScreen {
                         cx,
                     ))
                     .child(
-                        Button::new("money-desktop-manage-categories")
-                            .outline()
-                            .size(ButtonSize::Sm)
-                            .icon_start(AppIcon::Transactions)
-                            .label(t(locale, "money_page.manage_categories_btn"))
-                            .theme(theme)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.open_money_categories_tab(cx);
-                            })),
-                    )
-                    .children(snap.is_family.then(|| {
-                        Button::new("money-desktop-handover")
-                            .outline()
-                            .size(ButtonSize::Sm)
-                            .icon_start(AppIcon::Handover)
-                            .label(t(locale, "dashboard.handover_btn"))
-                            .theme(theme)
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.open_quick_handover(window, cx);
-                            }))
-                    }))
-                    .child(
                         Button::new("money-desktop-add-income")
                             .outline()
                             .size(ButtonSize::Sm)
@@ -346,4 +436,265 @@ impl TransactionsScreen {
                     ),
             )
     }
+
+    fn render_desktop_subpage_header(
+        state: &AppState,
+        theme: &SemanticTheme,
+        cx: &Context<RootView>,
+    ) -> impl IntoElement {
+        let locale = state.locale;
+        let title = subpage_title(state, locale);
+        let show_period = state.money_tab == MoneyTab::CashFlow
+            && state.cashflow_sub_tab == CashFlowSubTab::CashFlow;
+
+        div()
+            .w_full()
+            .flex()
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .gap(px(12.0))
+            .child(
+                div()
+                    .id("money-subpage-back-btn")
+                    .cursor_pointer()
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.select_screen(crate::state::Screen::Dashboard, cx);
+                    }))
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(10.0))
+                    .child(
+                        div()
+                            .size(px(32.0))
+                            .rounded_full()
+                            .bg(theme.bg_surface)
+                            .border_1()
+                            .border_color(theme.border_subtle)
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .child(
+                                svg()
+                                    .path(AppIcon::ArrowLeft.asset_path())
+                                    .size(px(IconSize::Sm.px()))
+                                    .text_color(theme.text_primary),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .text_lg()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(theme.text_primary)
+                            .child(title),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(8.0))
+                    .children(show_period.then(|| {
+                        PeriodDropdown::render(
+                            "money-subpage-desktop-period",
+                            state,
+                            true,
+                            theme,
+                            cx,
+                        )
+                    }))
+                    .children(
+                        (state.money_tab == MoneyTab::CashFlow
+                            && state.cashflow_sub_tab == CashFlowSubTab::CashFlow)
+                            .then(|| {
+                                Button::new("money-subpage-categories-btn")
+                                    .variant(ButtonVariant::Outline)
+                                    .size(ButtonSize::Sm)
+                                    .icon_start(AppIcon::Filter)
+                                    .label(t(locale, "money_page.subtab_categories"))
+                                    .theme(theme)
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.open_money_categories_tab(cx);
+                                    }))
+                            }),
+                    ),
+            )
+    }
+}
+
+fn section_label(label: String, theme: &SemanticTheme) -> impl IntoElement {
+    div()
+        .text_xs()
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(theme.text_muted)
+        .child(label.to_uppercase())
+}
+
+fn subpage_title(state: &AppState, locale: Locale) -> String {
+    match state.money_tab {
+        MoneyTab::Overview => t(locale, "nav.money"),
+        MoneyTab::CashFlow => match state.cashflow_sub_tab {
+            CashFlowSubTab::CashFlow => t(locale, "money_page.subtab_cashflow"),
+            CashFlowSubTab::Categories => t(locale, "money_page.subtab_categories"),
+        },
+        MoneyTab::Commit => match state.commit_sub_tab {
+            CommitSubTab::Loans => t(locale, "money_page.subtab_loans"),
+            CommitSubTab::Handovers => t(locale, "money_page.subtab_handovers"),
+            CommitSubTab::Recurring => t(locale, "money_page.subtab_recurring"),
+        },
+        MoneyTab::Savings => t(locale, "money_page.tab_savings"),
+    }
+}
+
+fn render_hub_grid_card(
+    id: &'static str,
+    icon: AppIcon,
+    title: String,
+    subtitle: String,
+    icon_bg: gpui_kit::Hsla,
+    icon_fg: gpui_kit::Hsla,
+    theme: &SemanticTheme,
+    surface: &DashboardSurface,
+    on_click: impl Fn(&gpui_kit::ClickEvent, &mut gpui_kit::Window, &mut gpui_kit::App) + 'static,
+) -> impl IntoElement {
+    let card_hover = surface.tile_hover_bg;
+    div()
+        .id(id)
+        .min_w_0()
+        .p(px(14.0))
+        .rounded(theme.radius_lg())
+        .bg(surface.card_bg)
+        .border_1()
+        .border_color(surface.card_border)
+        .cursor_pointer()
+        .hover(move |s| s.bg(card_hover))
+        .on_click(on_click)
+        .flex()
+        .flex_col()
+        .gap(px(10.0))
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .child(render_icon_well(
+                    icon,
+                    IconSize::Sm,
+                    icon_bg,
+                    icon_fg,
+                    34.0,
+                    10.0,
+                ))
+                .child(
+                    svg()
+                        .path(AppIcon::ChevronRight.asset_path())
+                        .size(px(IconSize::Xs.px()))
+                        .text_color(theme.text_muted),
+                ),
+        )
+        .child(
+            div()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .gap(px(2.0))
+                .child(
+                    div()
+                        .truncate()
+                        .text_sm()
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(theme.text_primary)
+                        .child(title),
+                )
+                .child(
+                    div()
+                        .truncate()
+                        .text_xs()
+                        .text_color(theme.text_muted)
+                        .child(subtitle),
+                ),
+        )
+}
+
+fn render_hub_nav_row(
+    id: &'static str,
+    icon: AppIcon,
+    title: String,
+    subtitle: String,
+    icon_bg: gpui_kit::Hsla,
+    icon_fg: gpui_kit::Hsla,
+    show_divider: bool,
+    theme: &SemanticTheme,
+    surface: &DashboardSurface,
+    on_click: impl Fn(&gpui_kit::ClickEvent, &mut gpui_kit::Window, &mut gpui_kit::App) + 'static,
+) -> impl IntoElement {
+    let row_hover = surface.tile_hover_bg;
+    let mut row = div()
+        .id(id)
+        .w_full()
+        .px(px(14.0))
+        .py(px(12.0))
+        .cursor_pointer()
+        .hover(move |s| s.bg(row_hover))
+        .on_click(on_click)
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .gap(px(12.0));
+
+    if show_divider {
+        row = row.border_b_1().border_color(surface.divider);
+    }
+
+    row.child(
+        div()
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(12.0))
+            .child(render_icon_well(
+                icon,
+                IconSize::Sm,
+                icon_bg,
+                icon_fg,
+                36.0,
+                10.0,
+            ))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.0))
+                    .child(
+                        div()
+                            .truncate()
+                            .text_sm()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(theme.text_primary)
+                            .child(title),
+                    )
+                    .child(
+                        div()
+                            .truncate()
+                            .text_xs()
+                            .text_color(theme.text_muted)
+                            .child(subtitle),
+                    ),
+            ),
+    )
+    .child(
+        svg()
+            .path(AppIcon::ChevronRight.asset_path())
+            .size(px(IconSize::Sm.px()))
+            .text_color(theme.text_muted),
+    )
 }

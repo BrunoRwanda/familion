@@ -143,6 +143,9 @@ impl RenderOnce for DialogPortal {
                     .relative()
                     .w(viewport.width)
                     .h(viewport.height)
+                    .flex()
+                    .items_center()
+                    .justify_center()
                     .children(self.children),
             ),
         )

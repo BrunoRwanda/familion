@@ -1,4 +1,7 @@
-use gpui_kit::{Context, ElementId, FontWeight, IntoElement, ParentElement, Styled, div, px};
+use gpui_kit::{
+    Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, div, px,
+};
 use rust_decimal::Decimal;
 use umuryango_core_domain::models::{CategoryKind, Transaction, TransactionType, Wallet};
 use umuryango_core_domain::scope::LedgerScope;
@@ -8,7 +11,8 @@ use uuid::Uuid;
 use crate::RootView;
 use crate::common::{
     Button, ButtonGroup, ButtonSize, ButtonVariant, DialogContent, DialogOverlay, DialogPortal,
-    FloatingInput, Label, MoneyInput, NativeSelect, NativeSelectOption, parse_money_decimal,
+    FloatingInput, Label, MoneyInput, NativeSelect, NativeSelectOption, SheetContent, SheetOverlay,
+    SheetPortal, SheetSide, parse_money_decimal,
 };
 use crate::components::icon::AppIcon;
 use crate::components::money::{MoneyCategoryForm, MoneyCategoryInputs};
@@ -124,6 +128,7 @@ impl QuickEntryDialog {
         wallets: &[Wallet],
         is_family: bool,
         is_busy: bool,
+        is_mobile: bool,
         locale: Locale,
         theme: &SemanticTheme,
         cx: &Context<RootView>,
@@ -189,11 +194,156 @@ impl QuickEntryDialog {
             QuickEntryMode::Expense | QuickEntryMode::Handover => CategoryKind::Expense,
         };
 
-        let portal = DialogPortal::new().child(
-            DialogOverlay::new("quick-entry-overlay")
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.close_quick_entry(cx);
-                }))
+        let modal_header = div()
+            .w_full()
+            .px(px(if is_mobile { 20.0 } else { 24.0 }))
+            .py(px(if is_mobile { 14.0 } else { 18.0 }))
+            .border_b_1()
+            .border_color(theme.border_subtle)
+            .flex()
+            .flex_row()
+            .justify_between()
+            .items_center()
+            .gap(px(12.0))
+            .child(
+                div()
+                    .text_base()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(theme.text_primary)
+                    .child(header_title),
+            )
+            .child(
+                Button::new("quick-entry-close-x")
+                    .outline()
+                    .size(ButtonSize::IconSm)
+                    .icon(AppIcon::Close)
+                    .theme(theme)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.close_quick_entry(cx);
+                    })),
+            );
+
+        let mode_tabs = form.shows_mode_tabs().then(|| {
+            div()
+                .w_full()
+                .px(px(if is_mobile { 20.0 } else { 24.0 }))
+                .pt(px(14.0))
+                .child(
+                    ButtonGroup::horizontal()
+                        .w_full()
+                        .child(Self::render_mode_tab(
+                            "quick-entry-tab-expense",
+                            QuickEntryMode::Expense,
+                            form.mode == QuickEntryMode::Expense,
+                            AppIcon::Expense,
+                            expense_label,
+                            theme,
+                            cx,
+                        ))
+                        .child(Self::render_mode_tab(
+                            "quick-entry-tab-income",
+                            QuickEntryMode::Income,
+                            form.mode == QuickEntryMode::Income,
+                            AppIcon::Income,
+                            income_label,
+                            theme,
+                            cx,
+                        ))
+                        .children(is_family.then(|| {
+                            Self::render_mode_tab(
+                                "quick-entry-tab-handover",
+                                QuickEntryMode::Handover,
+                                form.mode == QuickEntryMode::Handover,
+                                AppIcon::Handover,
+                                handover_label,
+                                theme,
+                                cx,
+                            )
+                        })),
+                )
+        });
+
+        let modal_footer = div()
+            .w_full()
+            .px(px(if is_mobile { 20.0 } else { 24.0 }))
+            .py(px(16.0))
+            .border_t_1()
+            .border_color(theme.border_subtle)
+            .flex()
+            .flex_row()
+            .justify_end()
+            .items_center()
+            .gap(px(10.0))
+            .child(
+                Button::new("quick-entry-cancel-btn")
+                    .outline()
+                    .label(umuryango_i18n::t(locale, "common.cancel"))
+                    .theme(theme)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.close_quick_entry(cx);
+                    })),
+            )
+            .child(
+                Button::new("quick-entry-confirm-btn")
+                    .loading(is_busy)
+                    .label(save_label)
+                    .theme(theme)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.submit_quick_entry(cx);
+                    })),
+            );
+
+        let portal = if is_mobile {
+            SheetPortal::new()
+                .child(
+                    SheetOverlay::new("quick-entry-overlay")
+                        .side(SheetSide::Bottom)
+                        .bg(gpui_kit::hsla(0.0, 0.0, 0.0, 0.55))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.close_quick_entry(cx);
+                        }))
+                        .child(
+                            SheetContent::new(id)
+                                .side(SheetSide::Bottom)
+                                .show_close_button(false)
+                                .on_close(move |_window, cx| {
+                                    view_for_close.update(cx, |this, cx| {
+                                        this.close_quick_entry(cx);
+                                    });
+                                })
+                                .p(px(0.0))
+                                .gap(px(0.0))
+                                .pb(state.safe_area.total_bottom_px())
+                                .rounded_t(px(24.0))
+                                .rounded_b(px(0.0))
+                                .bg(theme.bg_surface)
+                                .border_t_1()
+                                .border_color(theme.border_subtle)
+                                .theme(theme)
+                                .child(modal_header)
+                                .children(mode_tabs)
+                                .child(
+                                    div()
+                                        .id("quick-entry-mobile-scroll")
+                                        .w_full()
+                                        .flex_1()
+                                        .min_h(px(0.0))
+                                        .overflow_y_scroll()
+                                        .child(body),
+                                )
+                                .child(modal_footer),
+                        ),
+                )
+                .into_any_element()
+        } else {
+            DialogPortal::new()
+                .child(
+                    DialogOverlay::new("quick-entry-overlay").on_click(cx.listener(
+                        |this, _, _, cx| {
+                            this.close_quick_entry(cx);
+                        },
+                    )),
+                )
                 .child(
                     DialogContent::new(id)
                         .show_close_button(false)
@@ -204,117 +354,23 @@ impl QuickEntryDialog {
                         })
                         .p(px(0.0))
                         .gap(px(0.0))
-                        .w_full()
+                        .w(px(520.0))
                         .max_w(px(520.0))
                         .bg(theme.bg_surface)
                         .border_1()
                         .border_color(theme.border_subtle)
                         .theme(theme)
-                        // Modal header with full-width bottom divider & square X close button
-                        .child(
-                            div()
-                                .w_full()
-                                .px(px(24.0))
-                                .py(px(18.0))
-                                .border_b_1()
-                                .border_color(theme.border_subtle)
-                                .flex()
-                                .flex_row()
-                                .justify_between()
-                                .items_center()
-                                .gap(px(12.0))
-                                .child(
-                                    div()
-                                        .text_base()
-                                        .font_weight(FontWeight::BOLD)
-                                        .text_color(theme.text_primary)
-                                        .child(header_title),
-                                )
-                                .child(
-                                    Button::new("quick-entry-close-x")
-                                        .outline()
-                                        .size(ButtonSize::IconSm)
-                                        .icon(AppIcon::Close)
-                                        .theme(theme)
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            this.close_quick_entry(cx);
-                                        })),
-                                ),
-                        )
-                        // Optional mode switcher (only when opened in unlocked mode)
-                        .children(form.shows_mode_tabs().then(|| {
-                            div().w_full().px(px(24.0)).pt(px(16.0)).child(
-                                ButtonGroup::horizontal()
-                                    .w_full()
-                                    .child(Self::render_mode_tab(
-                                        "quick-entry-tab-expense",
-                                        QuickEntryMode::Expense,
-                                        form.mode == QuickEntryMode::Expense,
-                                        AppIcon::Expense,
-                                        expense_label,
-                                        theme,
-                                        cx,
-                                    ))
-                                    .child(Self::render_mode_tab(
-                                        "quick-entry-tab-income",
-                                        QuickEntryMode::Income,
-                                        form.mode == QuickEntryMode::Income,
-                                        AppIcon::Income,
-                                        income_label,
-                                        theme,
-                                        cx,
-                                    ))
-                                    .children(is_family.then(|| {
-                                        Self::render_mode_tab(
-                                            "quick-entry-tab-handover",
-                                            QuickEntryMode::Handover,
-                                            form.mode == QuickEntryMode::Handover,
-                                            AppIcon::Handover,
-                                            handover_label,
-                                            theme,
-                                            cx,
-                                        )
-                                    })),
-                            )
-                        }))
-                        // Form body
+                        .child(modal_header)
+                        .children(mode_tabs)
                         .child(body)
-                        // Modal footer
-                        .child(
-                            div()
-                                .w_full()
-                                .px(px(24.0))
-                                .py(px(16.0))
-                                .border_t_1()
-                                .border_color(theme.border_subtle)
-                                .flex()
-                                .flex_row()
-                                .justify_end()
-                                .items_center()
-                                .gap(px(10.0))
-                                .child(
-                                    Button::new("quick-entry-cancel-btn")
-                                        .outline()
-                                        .label(umuryango_i18n::t(locale, "common.cancel"))
-                                        .theme(theme)
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            this.close_quick_entry(cx);
-                                        })),
-                                )
-                                .child(
-                                    Button::new("quick-entry-confirm-btn")
-                                        .loading(is_busy)
-                                        .label(save_label)
-                                        .theme(theme)
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            this.submit_quick_entry(cx);
-                                        })),
-                                ),
-                        ),
-                ),
-        );
+                        .child(modal_footer),
+                )
+                .into_any_element()
+        };
 
         div()
+            .absolute()
+            .size_0()
             .child(portal)
             .children(show_inline_cat_dialog.then(|| {
                 MoneyCategoryForm::render_dialog_only(
@@ -487,6 +543,14 @@ impl QuickEntryDialog {
         let amount_label = umuryango_i18n::t(locale, "transactions.amount");
         let title_label = Self::floating_title_label(locale);
         let can_create_wallet = state.can_create_wallet();
+        let dest_wallets: Vec<Wallet> = wallets
+            .iter()
+            .filter(|w| Some(w.id) != form.source_wallet_id)
+            .cloned()
+            .collect();
+        let dest_selected = form
+            .destination_wallet_id
+            .filter(|id| Some(*id) != form.source_wallet_id);
 
         div()
             .w_full()
@@ -516,8 +580,8 @@ impl QuickEntryDialog {
                     .child(Self::render_wallet_select_col(
                         "quick-entry-handover-dst",
                         dst_label,
-                        form.destination_wallet_id,
-                        wallets,
+                        dest_selected,
+                        &dest_wallets,
                         true,
                         can_create_wallet,
                         locale,
@@ -674,6 +738,14 @@ impl QuickEntryDialog {
                                 this.quick_entry_form.destination_wallet_id = Some(wid);
                             } else {
                                 this.quick_entry_form.source_wallet_id = Some(wid);
+                                if this.quick_entry_form.destination_wallet_id == Some(wid) {
+                                    this.quick_entry_form.destination_wallet_id = this
+                                        .state
+                                        .active_wallets()
+                                        .iter()
+                                        .find(|w| w.id != wid)
+                                        .map(|w| w.id);
+                                }
                             }
                             cx.notify();
                         });

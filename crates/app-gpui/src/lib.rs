@@ -736,152 +736,188 @@ impl Render for RootView {
             matches!(self.state.current_screen, Screen::Auth | Screen::Onboarding)
                 || (self.state.current_screen == Screen::Terms
                     && self.state.terms_return_screen == Some(Screen::Auth));
-        let body_element =
-            if show_public_shell {
-                div()
-                    .id("public-app-shell")
-                    .flex()
-                    .flex_col()
-                    .w_full()
-                    .h_full()
-                    .bg(theme.bg_canvas)
-                    .font_family(theme.font_family)
-                    .relative()
-                    .children(updater::ui::UpdateBanner::render(
-                        "public-update-banner",
-                        &self.state.updater.status,
-                        self.state.locale,
-                        &theme,
-                        updater::ui::UpdateBannerPlacement::new(
-                            self.state.safe_area,
-                            true,
-                            banner_max_w,
-                        ),
-                        window,
-                        cx,
-                    ))
-                    .child(animated_screen)
-                    .children(self.render_toast(&theme, cx))
-                    .into_any_element()
-            } else {
-                let hide_navbar = (show_titlebar && !is_mobile)
-                    || (is_mobile && self.state.current_screen == Screen::Settings);
-                div()
-                    .id("protected-app-shell")
-                    .flex()
-                    .flex_row()
-                    .w_full()
-                    .h_full()
-                    .bg(theme.bg_canvas)
-                    .font_family(theme.font_family)
-                    .relative()
-                    .children((!is_mobile && self.state.sidebar_open).then(|| {
+        let body_element = if show_public_shell {
+            div()
+                .id("public-app-shell")
+                .flex()
+                .flex_col()
+                .w_full()
+                .h_full()
+                .bg(theme.bg_canvas)
+                .font_family(theme.font_family)
+                .relative()
+                .children(updater::ui::UpdateBanner::render(
+                    "public-update-banner",
+                    &self.state.updater.status,
+                    self.state.locale,
+                    &theme,
+                    updater::ui::UpdateBannerPlacement::new(
+                        self.state.safe_area,
+                        true,
+                        banner_max_w,
+                    ),
+                    window,
+                    cx,
+                ))
+                .child(animated_screen)
+                .children(self.render_toast(&theme, cx))
+                .into_any_element()
+        } else {
+            let hide_navbar = (show_titlebar && !is_mobile)
+                || (is_mobile && self.state.current_screen == Screen::Settings);
+            div()
+                .id("protected-app-shell")
+                .flex()
+                .flex_row()
+                .w_full()
+                .h_full()
+                .bg(theme.bg_canvas)
+                .font_family(theme.font_family)
+                .relative()
+                .children(
+                    (!is_mobile && self.state.sidebar_open).then(|| {
                         components::Sidebar::render("app-sidebar", &self.state, &theme, cx)
-                    }))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .h_full()
-                            .flex()
-                            .flex_col()
-                            .relative()
-                            .children((!hide_navbar).then(|| {
-                                components::Navbar::render(
-                                    "app-navbar",
+                    }),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .flex()
+                        .flex_col()
+                        .relative()
+                        .children((!hide_navbar).then(|| {
+                            components::Navbar::render(
+                                "app-navbar",
+                                &self.state,
+                                is_mobile,
+                                &theme,
+                                cx,
+                            )
+                        }))
+                        .children(
+                            (!hide_navbar)
+                                .then(|| {
+                                    updater::ui::UpdateBanner::render(
+                                        "app-update-banner",
+                                        &self.state.updater.status,
+                                        self.state.locale,
+                                        &theme,
+                                        updater::ui::UpdateBannerPlacement::new(
+                                            self.state.safe_area,
+                                            false,
+                                            banner_max_w,
+                                        ),
+                                        window,
+                                        cx,
+                                    )
+                                })
+                                .flatten(),
+                        )
+                        .child(animated_screen)
+                        .children((is_mobile && self.state.safe_area.ime_height <= 20.0).then(
+                            || {
+                                components::AppFooter::render(
+                                    "app-mobile-footer",
                                     &self.state,
-                                    is_mobile,
                                     &theme,
                                     cx,
                                 )
-                            }))
-                            .children(
-                                (!hide_navbar)
-                                    .then(|| {
-                                        updater::ui::UpdateBanner::render(
-                                            "app-update-banner",
-                                            &self.state.updater.status,
-                                            self.state.locale,
-                                            &theme,
-                                            updater::ui::UpdateBannerPlacement::new(
-                                                self.state.safe_area,
-                                                false,
-                                                banner_max_w,
-                                            ),
-                                            window,
-                                            cx,
-                                        )
-                                    })
-                                    .flatten(),
-                            )
-                            .child(animated_screen)
-                            .children((is_mobile && self.state.safe_area.ime_height <= 20.0).then(
-                                || {
-                                    components::AppFooter::render(
-                                        "app-mobile-footer",
-                                        &self.state,
-                                        &theme,
-                                        cx,
-                                    )
-                                },
-                            )),
-                    )
-                    .children(
-                        (is_mobile && self.state.sidebar_open)
-                            .then(|| self.render_mobile_sidebar_drawer(&theme, cx)),
-                    )
-                    .child(components::Navbar::render_command_dialog(
-                        "app-command-dialog",
+                            },
+                        )),
+                )
+                .children(
+                    (is_mobile && self.state.sidebar_open)
+                        .then(|| self.render_mobile_sidebar_drawer(&theme, cx)),
+                )
+                .child(components::Navbar::render_command_dialog(
+                    "app-command-dialog",
+                    &self.state,
+                    &self.navbar_inputs,
+                    &theme,
+                    cx,
+                ))
+                .children(if self.sms_capture.show_inbox_sheet {
+                    Some(components::money::SmsInboxSheet::render(
+                        "app-sms-inbox-sheet",
+                        &self.sms_capture.pending,
+                        !self.state.families.is_empty(),
+                        self.state.locale,
+                        &theme,
+                        window,
+                        cx,
+                    ))
+                } else {
+                    None
+                })
+                .children(if self.state.show_quick_entry {
+                    let wallets = self.state.active_wallets();
+                    let is_family = self.state.active_scope.is_family();
+                    Some(QuickEntryDialog::render(
+                        "app-quick-entry-dialog",
                         &self.state,
-                        &self.navbar_inputs,
+                        &self.quick_entry_form,
+                        &self.quick_entry_inputs,
+                        &self.money_category_inputs,
+                        wallets,
+                        is_family,
+                        self.state.is_busy,
+                        self.is_mobile_viewport,
+                        self.state.locale,
                         &theme,
                         cx,
                     ))
-                    .children(if self.sms_capture.show_inbox_sheet {
-                        Some(components::money::SmsInboxSheet::render(
-                            "app-sms-inbox-sheet",
-                            &self.sms_capture.pending,
-                            !self.state.families.is_empty(),
-                            self.state.locale,
-                            &theme,
-                            window,
-                            cx,
-                        ))
-                    } else {
-                        None
-                    })
-                    .children(if self.state.show_quick_entry {
-                        let wallets = self.state.active_wallets();
-                        let is_family = self.state.active_scope.is_family();
-                        Some(QuickEntryDialog::render(
-                            "app-quick-entry-dialog",
-                            &self.state,
-                            &self.quick_entry_form,
-                            &self.quick_entry_inputs,
-                            &self.money_category_inputs,
-                            wallets,
-                            is_family,
-                            self.state.is_busy,
-                            self.state.locale,
-                            &theme,
-                            cx,
-                        ))
-                    } else {
-                        None
-                    })
-                    .children(self.state.active_modal.as_ref().map(|modal| {
-                        EntityModalDialog::render(
-                            "app-entity-modal-dialog",
-                            modal,
-                            &self.state,
-                            &self.entity_modal_inputs,
-                            &theme,
-                            cx,
-                        )
-                    }))
-                    .children(self.render_toast(&theme, cx))
-                    .into_any_element()
-            };
+                } else {
+                    None
+                })
+                .children(
+                    (self.state.money_filter_menu_open
+                        && self.state.current_screen == Screen::Transactions
+                        && self.state.money_tab == crate::state_types::MoneyTab::CashFlow
+                        && self.state.cashflow_sub_tab
+                            == crate::state_types::CashFlowSubTab::CashFlow)
+                        .then(|| {
+                            crate::components::money::CashflowFilterModal::render(
+                                "app-cashflow-filter-modal",
+                                &self.state,
+                                &self.money_inputs,
+                                self.is_mobile_viewport,
+                                &theme,
+                                cx,
+                            )
+                        }),
+                )
+                .children(
+                    (self.state.money_filter_menu_open
+                        && self.state.current_screen == Screen::Transactions
+                        && self.state.money_tab == crate::state_types::MoneyTab::Commit
+                        && self.state.commit_sub_tab == crate::state_types::CommitSubTab::Loans)
+                        .then(|| {
+                            crate::components::money::LoanFilterModal::render(
+                                "app-loan-filter-modal",
+                                &self.state,
+                                &self.money_inputs,
+                                self.is_mobile_viewport,
+                                &theme,
+                                cx,
+                            )
+                        }),
+                )
+                .children(self.state.active_modal.as_ref().map(|modal| {
+                    EntityModalDialog::render(
+                        "app-entity-modal-dialog",
+                        modal,
+                        &self.state,
+                        &self.entity_modal_inputs,
+                        self.is_mobile_viewport,
+                        &theme,
+                        cx,
+                    )
+                }))
+                .children(self.render_toast(&theme, cx))
+                .into_any_element()
+        };
 
         div()
             .id("app-root-shell")

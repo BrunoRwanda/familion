@@ -173,7 +173,8 @@ pub fn configure_app(cfg: &mut web::ServiceConfig) {
             .service(
                 web::scope("/wallets")
                     .route("", web::get().to(handlers::wallets::list_wallets))
-                    .route("", web::post().to(handlers::wallets::create_wallet)),
+                    .route("", web::post().to(handlers::wallets::create_wallet))
+                    .route("/{id}", web::patch().to(handlers::wallets::update_wallet)),
             )
             .service(
                 web::scope("/categories")

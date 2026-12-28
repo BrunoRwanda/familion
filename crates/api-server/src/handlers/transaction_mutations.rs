@@ -22,6 +22,9 @@ use crate::state::AppState;
 pub struct UpdateTransactionPayload {
     #[schema(value_type = String, format = "uuid")]
     pub source_wallet_id: Uuid,
+    #[serde(default)]
+    #[schema(value_type = Option<String>, format = "uuid")]
+    pub destination_wallet_id: Option<Uuid>,
     pub tx_type: TransactionType,
     #[schema(value_type = String, example = "45000.00")]
     pub amount: Decimal,
@@ -48,6 +51,7 @@ struct LockedTxRow {
     user_id: Uuid,
     family_id: Option<Uuid>,
     source_wallet_id: Uuid,
+    destination_wallet_id: Option<Uuid>,
     tx_type: String,
     amount: Decimal,
     currency: String,
@@ -110,6 +114,7 @@ fn parse_money_tx_type(raw: &str) -> Option<TransactionType> {
     match raw.trim().to_lowercase().as_str() {
         "income" => Some(TransactionType::Income),
         "expense" => Some(TransactionType::Expense),
+        "custody_handover" => Some(TransactionType::Handover),
         _ => None,
     }
 }
@@ -144,7 +149,7 @@ pub async fn update_transaction(
 
     if !matches!(
         payload.tx_type,
-        TransactionType::Income | TransactionType::Expense
+        TransactionType::Income | TransactionType::Expense | TransactionType::Handover
     ) {
         return Err(ApiError::domain(DomainError::UnauthorizedRole, loc));
     }
@@ -161,7 +166,7 @@ pub async fn update_transaction(
 
     let existing = sqlx::query_as::<_, LockedTxRow>(
         r#"
-        SELECT id, scope::TEXT as scope, user_id, family_id, source_wallet_id,
+        SELECT id, scope::TEXT as scope, user_id, family_id, source_wallet_id, destination_wallet_id,
                tx_type::TEXT as tx_type, amount, currency, category, tx_date, created_at
         FROM transactions
         WHERE id = $1
@@ -174,11 +179,6 @@ pub async fn update_transaction(
     .map_err(|e| ApiError::database(e, loc))?
     .ok_or_else(|| ApiError::not_found(loc))?;
 
-    if existing.user_id != user.user_id {
-        let msg = t(loc, "money_page.only_own_entry_error");
-        return Err(ApiError::forbidden(msg, loc));
-    }
-
     let Some(old_tx_type) = parse_money_tx_type(&existing.tx_type) else {
         return Err(ApiError::domain(DomainError::UnauthorizedRole, loc));
     };
@@ -188,8 +188,16 @@ pub async fn update_transaction(
             return Err(ApiError::not_found(loc));
         };
         let member = require_family_membership(&data.db, user.user_id, fid, loc).await?;
+        if existing.user_id != user.user_id && member.role != FamilyRole::Head {
+            let msg = t(loc, "money_page.only_own_entry_error");
+            return Err(ApiError::forbidden(msg, loc));
+        }
         (LedgerScope::Family { family_id: fid }, member.role)
     } else {
+        if existing.user_id != user.user_id {
+            let msg = t(loc, "money_page.only_own_entry_error");
+            return Err(ApiError::forbidden(msg, loc));
+        }
         (
             LedgerScope::Personal {
                 user_id: user.user_id,
@@ -198,9 +206,26 @@ pub async fn update_transaction(
         )
     };
 
+    let new_dest_wallet_id = if payload.tx_type == TransactionType::Handover {
+        payload
+            .destination_wallet_id
+            .or(existing.destination_wallet_id)
+    } else {
+        None
+    };
+
     let mut wallet_ids = vec![existing.source_wallet_id];
-    if payload.source_wallet_id != existing.source_wallet_id {
-        wallet_ids.push(payload.source_wallet_id);
+    for wid in [
+        Some(payload.source_wallet_id),
+        existing.destination_wallet_id,
+        new_dest_wallet_id,
+    ]
+    .into_iter()
+    .flatten()
+    {
+        if !wallet_ids.contains(&wid) {
+            wallet_ids.push(wid);
+        }
     }
 
     let rows = sqlx::query_as::<_, MutationWalletRow>(
@@ -234,8 +259,9 @@ pub async fn update_transaction(
         let prior_balance = old_wallet.balance;
         match old_tx_type {
             TransactionType::Income => old_wallet.balance -= existing.amount,
-            TransactionType::Expense => old_wallet.balance += existing.amount,
-            TransactionType::Handover => {}
+            TransactionType::Expense | TransactionType::Handover => {
+                old_wallet.balance += existing.amount
+            }
         }
         if payload.source_wallet_id != existing.source_wallet_id
             && old_wallet.balance < Decimal::ZERO
@@ -250,12 +276,31 @@ pub async fn update_transaction(
             ));
         }
     }
+    if old_tx_type == TransactionType::Handover
+        && let Some(old_dest_id) = existing.destination_wallet_id
+        && let Some(old_dest_wallet) = domain_wallets.iter_mut().find(|w| w.id == old_dest_id)
+    {
+        let prior_balance = old_dest_wallet.balance;
+        old_dest_wallet.balance -= existing.amount;
+        if new_dest_wallet_id != existing.destination_wallet_id
+            && old_dest_wallet.balance < Decimal::ZERO
+        {
+            return Err(ApiError::domain(
+                DomainError::InsufficientCustodyBalance {
+                    wallet: old_dest_wallet.name.clone(),
+                    available: prior_balance,
+                    requested: existing.amount,
+                },
+                loc,
+            ));
+        }
+    }
 
     let updated_tx = Transaction {
         id: existing.id,
         scope,
         source_wallet_id: payload.source_wallet_id,
-        destination_wallet_id: None,
+        destination_wallet_id: new_dest_wallet_id,
         tx_type: payload.tx_type,
         amount: payload.amount,
         currency: existing.currency,
@@ -309,14 +354,16 @@ pub async fn update_transaction(
         r#"
         UPDATE transactions
         SET source_wallet_id = $1,
-            tx_type = $2::transaction_type,
-            amount = $3,
-            category = $4,
-            description = $5
-        WHERE id = $6
+            destination_wallet_id = $2,
+            tx_type = $3::transaction_type,
+            amount = $4,
+            category = $5,
+            description = $6
+        WHERE id = $7
         "#,
     )
     .bind(updated_tx.source_wallet_id)
+    .bind(updated_tx.destination_wallet_id)
     .bind(new_type_str)
     .bind(updated_tx.amount)
     .bind(&updated_tx.category)
@@ -349,10 +396,17 @@ pub async fn update_transaction(
         .map(|w| w.balance)
         .unwrap_or(Decimal::ZERO);
 
+    let dest_balance = updated_tx.destination_wallet_id.and_then(|dest_id| {
+        domain_wallets
+            .iter()
+            .find(|w| w.id == dest_id)
+            .map(|w| w.balance)
+    });
+
     Ok(HttpResponse::Ok().json(TransactionExecutionResult {
         transaction: updated_tx,
         source_wallet_balance: src_balance,
-        destination_wallet_balance: None,
+        destination_wallet_balance: dest_balance,
     }))
 }
 
@@ -394,7 +448,7 @@ pub async fn delete_transaction(
 
     let existing = sqlx::query_as::<_, LockedTxRow>(
         r#"
-        SELECT id, scope::TEXT as scope, user_id, family_id, source_wallet_id,
+        SELECT id, scope::TEXT as scope, user_id, family_id, source_wallet_id, destination_wallet_id,
                tx_type::TEXT as tx_type, amount, currency, category, tx_date, created_at
         FROM transactions
         WHERE id = $1
@@ -407,65 +461,104 @@ pub async fn delete_transaction(
     .map_err(|e| ApiError::database(e, loc))?
     .ok_or_else(|| ApiError::not_found(loc))?;
 
-    if existing.user_id != user.user_id {
-        let msg = t(loc, "money_page.only_own_entry_error");
-        return Err(ApiError::forbidden(msg, loc));
-    }
-
     let Some(old_tx_type) = parse_money_tx_type(&existing.tx_type) else {
         return Err(ApiError::domain(DomainError::UnauthorizedRole, loc));
     };
 
-    if existing.scope.eq_ignore_ascii_case("family")
-        && let Some(fid) = existing.family_id
-    {
-        require_family_membership(&data.db, user.user_id, fid, loc).await?;
+    if existing.scope.eq_ignore_ascii_case("family") {
+        let Some(fid) = existing.family_id else {
+            return Err(ApiError::not_found(loc));
+        };
+        let member = require_family_membership(&data.db, user.user_id, fid, loc).await?;
+        if existing.user_id != user.user_id && member.role != FamilyRole::Head {
+            let msg = t(loc, "money_page.only_own_entry_error");
+            return Err(ApiError::forbidden(msg, loc));
+        }
+    } else if existing.user_id != user.user_id {
+        let msg = t(loc, "money_page.only_own_entry_error");
+        return Err(ApiError::forbidden(msg, loc));
     }
 
-    let wallet_row = sqlx::query_as::<_, MutationWalletRow>(
+    let mut wallet_ids = vec![existing.source_wallet_id];
+    if let Some(dest_id) = existing.destination_wallet_id
+        && !wallet_ids.contains(&dest_id)
+    {
+        wallet_ids.push(dest_id);
+    }
+
+    let wallet_rows = sqlx::query_as::<_, MutationWalletRow>(
         r#"
         SELECT id, scope::TEXT as scope, user_id, family_id, wallet_type::TEXT as wallet_type,
                name, account_number, currency, balance, custodian_id, is_active, created_at, updated_at
         FROM wallets
-        WHERE id = $1
+        WHERE id = ANY($1)
         FOR UPDATE
         "#,
     )
-    .bind(existing.source_wallet_id)
-    .fetch_optional(&mut *db_tx)
+    .bind(&wallet_ids)
+    .fetch_all(&mut *db_tx)
     .await
-    .map_err(|e| ApiError::database(e, loc))?
-    .ok_or_else(|| ApiError::domain(DomainError::NotFound, loc))?;
+    .map_err(|e| ApiError::database(e, loc))?;
 
-    let mut wallet = wallet_row.into_domain();
+    let mut domain_wallets: Vec<Wallet> =
+        wallet_rows.into_iter().map(|r| r.into_domain()).collect();
+    let Some(src_idx) = domain_wallets
+        .iter()
+        .position(|w| w.id == existing.source_wallet_id)
+    else {
+        return Err(ApiError::domain(DomainError::NotFound, loc));
+    };
+
     match old_tx_type {
         TransactionType::Income => {
-            if wallet.balance < existing.amount {
+            if domain_wallets[src_idx].balance < existing.amount {
                 return Err(ApiError::domain(
                     DomainError::InsufficientCustodyBalance {
-                        wallet: wallet.name.clone(),
-                        available: wallet.balance,
+                        wallet: domain_wallets[src_idx].name.clone(),
+                        available: domain_wallets[src_idx].balance,
                         requested: existing.amount,
                     },
                     loc,
                 ));
             }
-            wallet.balance -= existing.amount;
+            domain_wallets[src_idx].balance -= existing.amount;
         }
         TransactionType::Expense => {
-            wallet.balance += existing.amount;
+            domain_wallets[src_idx].balance += existing.amount;
         }
-        TransactionType::Handover => {}
+        TransactionType::Handover => {
+            domain_wallets[src_idx].balance += existing.amount;
+            if let Some(dest_id) = existing.destination_wallet_id
+                && let Some(dest_wallet) = domain_wallets.iter_mut().find(|w| w.id == dest_id)
+            {
+                if dest_wallet.balance < existing.amount {
+                    return Err(ApiError::domain(
+                        DomainError::InsufficientCustodyBalance {
+                            wallet: dest_wallet.name.clone(),
+                            available: dest_wallet.balance,
+                            requested: existing.amount,
+                        },
+                        loc,
+                    ));
+                }
+                dest_wallet.balance -= existing.amount;
+            }
+        }
     }
 
     let now = Utc::now();
-    sqlx::query("UPDATE wallets SET balance = $1, updated_at = $2 WHERE id = $3")
-        .bind(wallet.balance)
-        .bind(now)
-        .bind(wallet.id)
-        .execute(&mut *db_tx)
-        .await
-        .map_err(|e| ApiError::database(e, loc))?;
+    for w in &domain_wallets {
+        sqlx::query("UPDATE wallets SET balance = $1, updated_at = $2 WHERE id = $3")
+            .bind(w.balance)
+            .bind(now)
+            .bind(w.id)
+            .execute(&mut *db_tx)
+            .await
+            .map_err(|e| ApiError::database(e, loc))?;
+    }
+
+    let src_wallet_id = domain_wallets[src_idx].id;
+    let src_wallet_balance = domain_wallets[src_idx].balance;
 
     sqlx::query("DELETE FROM transactions WHERE id = $1")
         .bind(tx_id)
@@ -494,7 +587,7 @@ pub async fn delete_transaction(
 
     Ok(HttpResponse::Ok().json(DeleteTransactionResponse {
         deleted_id: tx_id,
-        wallet_id: wallet.id,
-        wallet_balance: wallet.balance,
+        wallet_id: src_wallet_id,
+        wallet_balance: src_wallet_balance,
     }))
 }

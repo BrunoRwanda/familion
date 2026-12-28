@@ -96,6 +96,8 @@ pub struct RecurringRule {
     pub recipient_wallet_id: Option<Uuid>,
     #[serde(default)]
     pub recipient_wallet_name: Option<String>,
+    #[serde(default)]
+    pub linked_loan_id: Option<Uuid>,
     pub is_active: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,

@@ -1,7 +1,7 @@
 //! Pure financial aggregations and view-model builders for the Money page
 //! (`Screen::Transactions`), supporting both Family and Personal scopes.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Datelike, Duration, Utc};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use umuryango_core_domain::models::{
@@ -27,7 +27,10 @@ use crate::screens::dashboard::formatters::{
     DashboardPeriod, format_month_year_short, format_short_month_day, format_signed_amount_only,
 };
 use crate::screens::dashboard::metrics::DashboardSnapshot;
-use crate::state::{AppState, MoneyCashflowFilter, MoneyLoanFilter, MoneyRecurringFilter};
+use crate::state::{
+    AppState, CashflowAmountFilter, CashflowTimeFilter, MoneyCashflowFilter, MoneyLoanFilter,
+    MoneyRecurringFilter,
+};
 use crate::theme::SemanticTheme;
 
 #[derive(Debug, Clone)]
@@ -210,7 +213,7 @@ impl MoneyPageSnapshot {
         let all_goals = build_money_goals(state, dash.total_custody, is_family, locale);
         let overview_goals = all_goals.iter().take(3).cloned().collect();
 
-        let cashflow_rows = build_cashflow_rows(&period_txs, state);
+        let cashflow_rows = build_cashflow_rows(&period_txs, state, now);
         let commit_loans = build_commit_loans(state, is_family, locale);
         let commit_handovers = build_commit_handovers(&period_txs, state);
         let recurring_items = build_recurring_items(state, now, locale);
@@ -412,11 +415,64 @@ fn build_money_goals(
     items
 }
 
-fn build_cashflow_rows(period_txs: &[&Transaction], state: &AppState) -> Vec<CashFlowRowItem> {
+fn build_cashflow_rows(
+    period_txs: &[&Transaction],
+    state: &AppState,
+    now: DateTime<Utc>,
+) -> Vec<CashFlowRowItem> {
     let query = state.money_cashflow_search.trim().to_lowercase();
-    let mut sorted = period_txs.to_vec();
+    let has_custom_dates = state.cashflow_date_from.is_some() || state.cashflow_date_to.is_some();
+    let mut sorted: Vec<&Transaction> = if has_custom_dates {
+        state
+            .transactions
+            .iter()
+            .filter(|tx| {
+                let d = tx.tx_date.date_naive();
+                state.cashflow_date_from.is_none_or(|from| d >= from)
+                    && state.cashflow_date_to.is_none_or(|to| d <= to)
+            })
+            .collect()
+    } else {
+        match state.cashflow_time_filter {
+            CashflowTimeFilter::PeriodDefault => period_txs.to_vec(),
+            CashflowTimeFilter::Today => {
+                let today = now.date_naive();
+                state
+                    .transactions
+                    .iter()
+                    .filter(|tx| tx.tx_date.date_naive() == today)
+                    .collect()
+            }
+            CashflowTimeFilter::ThisWeek => {
+                let cutoff = (now - Duration::days(6)).date_naive();
+                state
+                    .transactions
+                    .iter()
+                    .filter(|tx| tx.tx_date.date_naive() >= cutoff)
+                    .collect()
+            }
+            CashflowTimeFilter::LastWeek => {
+                let today = now.date_naive();
+                let days_since_mon = i64::from(today.weekday().num_days_from_monday());
+                let this_mon = today - Duration::days(days_since_mon);
+                let last_mon = this_mon - Duration::days(7);
+                let last_sun = this_mon - Duration::days(1);
+                state
+                    .transactions
+                    .iter()
+                    .filter(|tx| {
+                        let d = tx.tx_date.date_naive();
+                        d >= last_mon && d <= last_sun
+                    })
+                    .collect()
+            }
+            CashflowTimeFilter::AllTime => state.transactions.iter().collect(),
+        }
+    };
     sorted.sort_by_key(|a| std::cmp::Reverse(a.tx_date));
 
+    let has_custom_amounts =
+        state.cashflow_min_amount.is_some() || state.cashflow_max_amount.is_some();
     sorted
         .into_iter()
         .filter(|tx| match state.money_cashflow_filter {
@@ -424,6 +480,34 @@ fn build_cashflow_rows(period_txs: &[&Transaction], state: &AppState) -> Vec<Cas
             MoneyCashflowFilter::Income => tx.tx_type == TransactionType::Income,
             MoneyCashflowFilter::Expense => tx.tx_type == TransactionType::Expense,
             MoneyCashflowFilter::Handover => tx.tx_type == TransactionType::Handover,
+        })
+        .filter(|tx| {
+            state.cashflow_wallet_filter.is_none_or(|wid| {
+                tx.source_wallet_id == wid || tx.destination_wallet_id == Some(wid)
+            })
+        })
+        .filter(|tx| {
+            state
+                .cashflow_person_filter
+                .is_none_or(|uid| tx.authorized_by == uid)
+        })
+        .filter(|tx| {
+            if has_custom_amounts {
+                state.cashflow_min_amount.is_none_or(|min| tx.amount >= min)
+                    && state.cashflow_max_amount.is_none_or(|max| tx.amount <= max)
+            } else {
+                match state.cashflow_amount_filter {
+                    CashflowAmountFilter::All => true,
+                    CashflowAmountFilter::Under10k => tx.amount < Decimal::from(10_000),
+                    CashflowAmountFilter::From10kTo50k => {
+                        tx.amount >= Decimal::from(10_000) && tx.amount <= Decimal::from(50_000)
+                    }
+                    CashflowAmountFilter::From50kTo200k => {
+                        tx.amount > Decimal::from(50_000) && tx.amount <= Decimal::from(200_000)
+                    }
+                    CashflowAmountFilter::Over200k => tx.amount > Decimal::from(200_000),
+                }
+            }
         })
         .filter_map(|tx| {
             let item = build_tx_display(state, tx);
@@ -546,6 +630,21 @@ fn build_commit_loans(state: &AppState, is_family: bool, locale: Locale) -> Vec<
             MoneyLoanFilter::Borrowed => loan.direction == LoanDirection::Borrowed,
             MoneyLoanFilter::Active => loan.status == LoanStatus::Active,
             MoneyLoanFilter::Repaid => loan.status == LoanStatus::Repaid,
+        })
+        .filter(|loan| {
+            let d = loan
+                .due_date
+                .unwrap_or_else(|| loan.created_at.date_naive());
+            state.loan_date_from.is_none_or(|from| d >= from)
+                && state.loan_date_to.is_none_or(|to| d <= to)
+        })
+        .filter(|loan| {
+            state
+                .loan_min_amount
+                .is_none_or(|min| loan.principal_amount >= min)
+                && state
+                    .loan_max_amount
+                    .is_none_or(|max| loan.principal_amount <= max)
         })
         .collect();
 

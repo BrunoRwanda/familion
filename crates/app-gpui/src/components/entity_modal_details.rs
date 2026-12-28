@@ -1,10 +1,11 @@
 //! Read-only detail bodies for transaction, loan payment, and project modals.
 
-use gpui_kit::{IntoElement, ParentElement, Styled, div, px};
-use umuryango_core_domain::models::{LoanDirection, TransactionType};
+use gpui_kit::{FontWeight, IntoElement, ParentElement, Styled, div, px};
+use rust_decimal::Decimal;
+use umuryango_core_domain::models::{LoanDirection, TransactionType, WalletChannel};
 use umuryango_i18n::Locale;
 
-use crate::common::currencies::format_display_signed_money;
+use crate::common::currencies::{format_display_money, format_display_signed_money};
 use crate::common::{Badge, BadgeVariant};
 use crate::components::dashboard::surface::{DashboardSurface, render_rwf_inline};
 use crate::components::icon::AppIcon;
@@ -499,5 +500,304 @@ pub(super) fn render_project_detail(
                         }),
                 ),
         )
+        .into_any_element()
+}
+
+pub(super) fn render_wallet_detail(
+    wallet_id: uuid::Uuid,
+    state: &AppState,
+    locale: Locale,
+    theme: &SemanticTheme,
+) -> gpui_kit::AnyElement {
+    let surface = DashboardSurface::from_theme(theme);
+    let Some(wallet) = state.wallets.iter().find(|w| w.id == wallet_id) else {
+        return div()
+            .py(px(12.0))
+            .text_xs()
+            .text_color(theme.text_muted)
+            .child(umuryango_i18n::t(locale, "common.no_results"))
+            .into_any_element();
+    };
+
+    let channel_label = match wallet.channel {
+        WalletChannel::Bank => umuryango_i18n::t(locale, "wallets.channel_bank"),
+        WalletChannel::MobileMoney => umuryango_i18n::t(locale, "wallets.channel_momo"),
+        WalletChannel::CashInHand => umuryango_i18n::t(locale, "wallets.channel_cash"),
+    };
+    let custodian = state
+        .custodian_name_for_wallet(wallet)
+        .unwrap_or_else(|| umuryango_i18n::t(locale, "wallets.unassigned_custodian"));
+    let balance_str = format_display_money(
+        wallet.balance,
+        &state.display_currency,
+        state.currency_rate_from_rwf,
+    );
+
+    let mut wallet_txs: Vec<_> = state
+        .transactions
+        .iter()
+        .filter(|t| t.source_wallet_id == wallet_id || t.destination_wallet_id == Some(wallet_id))
+        .collect();
+    wallet_txs.sort_by(|a, b| b.tx_date.cmp(&a.tx_date));
+
+    let mut total_in = Decimal::ZERO;
+    let mut total_out = Decimal::ZERO;
+    let mut handover_count = 0usize;
+
+    for tx in &wallet_txs {
+        match tx.tx_type {
+            TransactionType::Income if tx.source_wallet_id == wallet_id => {
+                total_in += tx.amount;
+            }
+            TransactionType::Expense if tx.source_wallet_id == wallet_id => {
+                total_out += tx.amount;
+            }
+            TransactionType::Handover => {
+                handover_count += 1;
+                if tx.destination_wallet_id == Some(wallet_id) {
+                    total_in += tx.amount;
+                } else if tx.source_wallet_id == wallet_id {
+                    total_out += tx.amount;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let in_str = format_display_money(
+        total_in,
+        &state.display_currency,
+        state.currency_rate_from_rwf,
+    );
+    let out_str = format_display_money(
+        total_out,
+        &state.display_currency,
+        state.currency_rate_from_rwf,
+    );
+
+    let mut list_col = div()
+        .w_full()
+        .rounded(theme.radius_md())
+        .border_1()
+        .border_color(surface.card_border)
+        .overflow_hidden()
+        .flex()
+        .flex_col();
+
+    if wallet_txs.is_empty() {
+        list_col = list_col.child(
+            div()
+                .w_full()
+                .py(px(18.0))
+                .px(px(12.0))
+                .text_xs()
+                .text_color(theme.text_muted)
+                .child(umuryango_i18n::t(locale, "transactions.empty")),
+        );
+    } else {
+        let total = wallet_txs.len();
+        for (idx, tx) in wallet_txs.into_iter().enumerate() {
+            let is_inflow = tx.tx_type == TransactionType::Income
+                || (tx.tx_type == TransactionType::Handover
+                    && tx.destination_wallet_id == Some(wallet_id));
+            let sign_type = if is_inflow {
+                TransactionType::Income
+            } else {
+                TransactionType::Expense
+            };
+            let amt_str = format_display_signed_money(
+                sign_type,
+                tx.amount,
+                &state.display_currency,
+                state.currency_rate_from_rwf,
+            );
+            let amt_color = if tx.tx_type == TransactionType::Handover {
+                if surface.is_dark {
+                    theme.accent_secondary
+                } else {
+                    theme.accent_primary
+                }
+            } else if is_inflow {
+                surface.emerald
+            } else {
+                surface.coral
+            };
+
+            let title = tx
+                .description
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| {
+                    if tx.category.trim().is_empty() {
+                        umuryango_i18n::t(locale, "transactions.general")
+                    } else {
+                        tx.category.clone()
+                    }
+                });
+            let actor = state
+                .actor_name(tx.authorized_by)
+                .unwrap_or_else(|| umuryango_i18n::t(locale, "wallets.unassigned_custodian"));
+            let date_str = tx.tx_date.format("%b %d, %Y").to_string();
+            let cat_str = if tx.tx_type == TransactionType::Handover {
+                umuryango_i18n::t(locale, "transactions.handover")
+            } else if tx.category.trim().is_empty() {
+                umuryango_i18n::t(locale, "transactions.general")
+            } else {
+                tx.category.clone()
+            };
+
+            let mut row = div()
+                .w_full()
+                .px(px(12.0))
+                .py(px(10.0))
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(10.0));
+            if idx + 1 < total {
+                row = row.border_b_1().border_color(surface.divider);
+            }
+
+            list_col = list_col.child(
+                row.child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.0))
+                        .child(
+                            div()
+                                .truncate()
+                                .text_xs()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(theme.text_primary)
+                                .child(title),
+                        )
+                        .child(
+                            div()
+                                .truncate()
+                                .text_size(px(11.0))
+                                .text_color(theme.text_muted)
+                                .child(format!("{cat_str} · {date_str} · {actor}")),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex_shrink_0()
+                        .text_xs()
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(amt_color)
+                        .child(amt_str),
+                ),
+            );
+        }
+    }
+
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap(px(14.0))
+        // Wallet Balance & Custodian Banner
+        .child(
+            div()
+                .w_full()
+                .p(px(14.0))
+                .rounded(theme.radius_md())
+                .bg(theme.bg_canvas)
+                .border_1()
+                .border_color(surface.card_border)
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap(px(12.0))
+                .child(
+                    div()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.0))
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(theme.text_muted)
+                                .child(format!("{channel_label} · {custodian}")),
+                        )
+                        .child(render_rwf_inline(
+                            &balance_str,
+                            22.0,
+                            FontWeight::BOLD,
+                            theme.text_primary,
+                            theme.text_muted,
+                        )),
+                )
+                .child(
+                    Badge::new(format!(
+                        "{handover_count} {}",
+                        umuryango_i18n::t(locale, "transactions.handover")
+                    ))
+                    .variant(BadgeVariant::Outline)
+                    .theme(theme),
+                ),
+        )
+        // Income / Expenses summary strip
+        .child(
+            div()
+                .w_full()
+                .grid()
+                .grid_cols(2)
+                .gap(px(8.0))
+                .child(
+                    div()
+                        .p(px(10.0))
+                        .rounded(theme.radius_md())
+                        .bg(surface.emerald_tint)
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.0))
+                        .child(
+                            div()
+                                .text_size(px(11.0))
+                                .text_color(surface.emerald)
+                                .child(umuryango_i18n::t(locale, "transactions.income")),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(surface.emerald)
+                                .child(in_str),
+                        ),
+                )
+                .child(
+                    div()
+                        .p(px(10.0))
+                        .rounded(theme.radius_md())
+                        .bg(surface.coral_tint)
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.0))
+                        .child(
+                            div()
+                                .text_size(px(11.0))
+                                .text_color(surface.coral)
+                                .child(umuryango_i18n::t(locale, "transactions.expense")),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(surface.coral)
+                                .child(out_str),
+                        ),
+                ),
+        )
+        // Activity list
+        .child(list_col)
         .into_any_element()
 }
