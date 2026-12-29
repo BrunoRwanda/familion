@@ -29,6 +29,8 @@ use crate::theme::{SemanticTheme, ThemeMode};
 use crate::updater::ui::UpdateBanner;
 
 struct OnboardingLayout {
+    is_split_card: bool,
+    split_left_pad: f32,
     center_vertically: bool,
     rail_width: f32,
     outer_px: f32,
@@ -48,9 +50,13 @@ impl OnboardingLayout {
         let usable_w = (vw - safe_area.left - safe_area.right).max(260.0);
         let usable_h = (vh - safe_area.top - safe_area.total_bottom()).max(300.0);
         let is_mobile = vw < MOBILE_BREAKPOINT;
+        let is_split_card = !is_mobile && vw >= 760.0;
+        let split_left_pad = if vw >= 1080.0 { 64.0 } else { 36.0 };
         let rail_width = (usable_w - 72.0).clamp(240.0, 360.0);
         let center_vertically = usable_h >= 500.0;
-        let header_gap = if usable_h >= 720.0 {
+        let header_gap = if is_split_card {
+            32.0
+        } else if usable_h >= 720.0 {
             76.0
         } else if center_vertically {
             44.0
@@ -64,6 +70,8 @@ impl OnboardingLayout {
         };
 
         Self {
+            is_split_card,
+            split_left_pad,
             center_vertically,
             rail_width,
             outer_px: if is_mobile { 36.0 } else { 32.0 },
@@ -136,6 +144,76 @@ impl OnboardingScreen {
                     el.ml(px(shift)).mr(px(-shift)).opacity(delta)
                 },
             );
+
+        if layout.is_split_card {
+            let is_dark = theme.mode == ThemeMode::Dark;
+            let card_bg = if is_dark {
+                theme.bg_surface.opacity(0.88)
+            } else {
+                theme.bg_surface.opacity(0.92)
+            };
+            let card_border = if is_dark {
+                theme.primary_hover.opacity(0.28)
+            } else {
+                theme.primary.opacity(0.18)
+            };
+
+            return div()
+                .id(id)
+                .relative()
+                .flex_1()
+                .w_full()
+                .h_full()
+                .min_w_0()
+                .min_h_0()
+                .flex()
+                .flex_col()
+                .bg(theme.bg_canvas)
+                .font_family(theme.font_family)
+                .child(OnboardingBackdrop::render(
+                    window,
+                    effective_safe_area,
+                    theme,
+                ))
+                .child(
+                    div()
+                        .flex_1()
+                        .w_full()
+                        .min_w_0()
+                        .min_h_0()
+                        .flex()
+                        .flex_col()
+                        .justify_center()
+                        .items_start()
+                        .py(px(28.0))
+                        .pl(px(layout.split_left_pad) + effective_safe_area.left_px())
+                        .pr(px(32.0) + effective_safe_area.right_px())
+                        .child(
+                            div()
+                                .w_full()
+                                .max_w(px(420.0))
+                                .max_h_full()
+                                .rounded(px(24.0))
+                                .border_1()
+                                .border_color(card_border)
+                                .bg(card_bg)
+                                .shadow_lg()
+                                .p(px(24.0))
+                                .flex()
+                                .flex_col()
+                                .items_center()
+                                .gap(px(20.0))
+                                .child(animated_view)
+                                .child(render_prefs_popover(
+                                    "onboarding-footer-prefs",
+                                    state,
+                                    theme,
+                                    cx,
+                                )),
+                        ),
+                )
+                .into_any_element();
+        }
 
         div()
             .id(id)
@@ -227,6 +305,7 @@ impl OnboardingScreen {
                         cx,
                     ))
             }))
+            .into_any_element()
     }
 
     fn render_title_header(title: String, theme: &SemanticTheme) -> impl IntoElement {
