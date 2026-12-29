@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use gpui_kit::Image;
+use gpui_kit::{Image, ImageFormat};
 
 #[cfg(not(target_arch = "wasm32"))]
 use image::{
