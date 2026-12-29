@@ -5,6 +5,7 @@
 //! [`UI_SESSION_KEY`], autosaved every [`AUTOSAVE_INTERVAL_MS`] when it changes
 //! and flushed on app quit. Passwords are never persisted.
 
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 
 use gpui_kit::{Context, Window};

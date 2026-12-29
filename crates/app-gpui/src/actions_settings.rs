@@ -586,6 +586,8 @@ impl RootView {
             return;
         }
         let locale = self.state.locale;
+        #[cfg(target_arch = "wasm32")]
+        let _ = (cx, locale);
         #[cfg(not(target_arch = "wasm32"))]
         {
             let Some(ref draft) = self.avatar_crop else {

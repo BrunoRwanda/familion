@@ -1153,7 +1153,14 @@ impl RootView {
                 self.state.selected_wallet_id = None;
             }
         } else {
+            #[cfg(not(target_arch = "wasm32"))]
             self.insert_and_persist_wallet(updated);
+            #[cfg(target_arch = "wasm32")]
+            if let Some(slot) = self.state.wallets.iter_mut().find(|w| w.id == updated.id) {
+                *slot = updated.clone();
+            } else {
+                self.state.wallets.push(updated.clone());
+            }
         }
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(db_lock) = self.db.as_ref().and_then(|d| d.lock().ok()) {

@@ -56,7 +56,6 @@ impl ProjectDetailView {
             let remaining = project.remaining_amount();
             let is_completed = project.is_completed || project.status == ProjectStatus::Completed;
             let title_for_modal = project.name.clone();
-            let title_for_mobile_delete = project.name.clone();
             let title_for_delete = project.name.clone();
             let wallet_name = project
                 .linked_wallet_id

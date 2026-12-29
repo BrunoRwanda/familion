@@ -1,7 +1,6 @@
 //! Shared modal overlay for creating/updating wallets, projects, loans,
 //! future plans, recurring schedules, recurring payments, and family invitations.
 
-use gpui_kit::prelude::*;
 use gpui_kit::{
     Context, ElementId, Entity, IntoElement, ParentElement, SharedString, Styled, div, px,
 };

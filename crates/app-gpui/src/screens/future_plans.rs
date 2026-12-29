@@ -1,4 +1,3 @@
-use gpui_kit::prelude::*;
 use gpui_kit::{Context, ElementId, FontWeight, IntoElement, ParentElement, Styled, div, px};
 use umuryango_core_domain::models::FuturePlan;
 use umuryango_i18n::{Locale, Translator, terms};

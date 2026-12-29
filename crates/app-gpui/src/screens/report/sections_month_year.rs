@@ -4,12 +4,12 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
 use rust_decimal::Decimal;
 use umuryango_core_domain::models::{CategoryKind, LoanDirection, LoanStatus};
-use umuryango_i18n::{t, t_args};
+use umuryango_i18n::t;
 
 use crate::RootView;
 use crate::common::{
-    Badge, BadgeVariant, Card, CardAction, CardContent, CardDescription, CardHeader, CardSize,
-    CardTitle, Progress, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    Badge, BadgeVariant, Card, CardContent, CardHeader, CardSize, CardTitle, Progress, Table,
+    TableBody, TableCell, TableHead, TableHeader, TableRow,
 };
 use crate::screens::dashboard::formatters::format_rwf;
 use crate::theme::SemanticTheme;

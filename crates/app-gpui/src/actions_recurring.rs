@@ -705,6 +705,7 @@ impl RootView {
             let repo = RecurringRepository::new(&db_lock);
             let _ = repo.save_recurring_payment(&record);
         }
+        #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
         let paid_wallet_id = record.wallet_id;
         let paid_amount = record.amount;
         let paid_at = record.created_at;
@@ -740,6 +741,7 @@ impl RootView {
             if loan.balance_remaining <= Decimal::ZERO {
                 loan.status = umuryango_core_domain::models::LoanStatus::Repaid;
             }
+            #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
             let updated_loan = loan.clone();
             self.state
                 .loan_payments

@@ -11,13 +11,11 @@ use gpui_kit::{
 };
 use rust_decimal::Decimal;
 use umuryango_core_domain::models::LoanDirection;
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::t;
 
 use crate::RootView;
 use crate::common::currencies::format_display_money;
-use crate::common::{
-    Button, ButtonSize, ButtonVariant, PresetRadius, ProgressIndicator, ProgressTrack,
-};
+use crate::common::{Button, ButtonSize, ButtonVariant, PresetRadius};
 use crate::components::dashboard::surface::{DashboardSurface, render_rwf_inline};
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::components::money::{SearchFilterBar, SearchFilterMenuItem, SummaryHighlightBanner};

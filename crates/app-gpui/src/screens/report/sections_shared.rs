@@ -1,7 +1,6 @@
 //! Shared report section blocks: isolation banner, core KPIs, money velocity, wallets/custody,
 //! handover audit box, commitments, events/tasks, and Mother's Report share dialog.
 
-use gpui_kit::prelude::*;
 use gpui_kit::{
     ColorSpace, Context, FontWeight, Hsla, IntoElement, ParentElement, Styled, div,
     linear_color_stop, linear_gradient, px,

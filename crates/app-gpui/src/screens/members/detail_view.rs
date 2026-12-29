@@ -1,4 +1,3 @@
-use gpui_kit::prelude::*;
 use gpui_kit::{
     ColorSpace, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px,

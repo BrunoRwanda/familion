@@ -6,14 +6,15 @@
 #[cfg(feature = "native")]
 use std::sync::{Arc, Mutex, OnceLock};
 
+#[cfg(any(not(target_arch = "wasm32"), test))]
 use chrono::{DateTime, Utc};
 use gpui_kit::{Context, Window};
 use rust_decimal::Decimal;
 use serde::Deserialize;
 use umuryango_core_domain::models::{CategoryKind, Wallet, WalletChannel};
-use umuryango_core_domain::sms::{
-    CategoryHint, PendingSms, ProcessAction, SmsCaptureConfig, SmsKind, SmsProvider, process_sms,
-};
+#[cfg(any(not(target_arch = "wasm32"), test))]
+use umuryango_core_domain::sms::{ProcessAction, process_sms};
+use umuryango_core_domain::sms::{CategoryHint, PendingSms, SmsCaptureConfig, SmsKind, SmsProvider};
 use uuid::Uuid;
 
 use crate::RootView;

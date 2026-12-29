@@ -4,7 +4,9 @@ use umuryango_core_domain::SyncStatus;
 use umuryango_core_domain::ledger::LedgerValidator;
 #[cfg(not(target_arch = "wasm32"))]
 use umuryango_core_domain::models::{FamilyRelationship, TransactionType};
-use umuryango_core_domain::models::{FamilyRole, MemberPermissions, MoneyCategory, Transaction};
+#[cfg(not(target_arch = "wasm32"))]
+use umuryango_core_domain::models::MemberPermissions;
+use umuryango_core_domain::models::{FamilyRole, MoneyCategory, Transaction};
 use umuryango_core_domain::scope::LedgerScope;
 #[cfg(not(target_arch = "wasm32"))]
 use umuryango_i18n::Locale;

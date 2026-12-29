@@ -50,6 +50,7 @@ pub mod window_state;
 pub use web::{mount_gpui_app, run};
 
 use std::sync::{Arc, Mutex};
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 
 use api_bridge::ApiBridge;
