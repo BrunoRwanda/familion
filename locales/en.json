@@ -1168,6 +1168,11 @@
   "notifications": {
     "title": "Notifications",
     "mark_all_read": "Mark All Read",
+    "web_prompt_title": "Enable Notifications",
+    "web_prompt_desc": "Allow notifications to get instant alerts for family activity, recurring bills, and reminders.",
+    "web_prompt_denied_desc": "Notifications are blocked in your browser. Allow notifications in site settings to receive alerts.",
+    "web_prompt_allow": "Allow Notifications",
+    "web_prompt_later": "Not Now",
     "empty": "No notifications at this time.",
     "income_added": "{actor} added {amount} RWF to {wallet} ({source}).",
     "expense_logged": "{actor} spent {amount} RWF from {wallet} on {category}.",

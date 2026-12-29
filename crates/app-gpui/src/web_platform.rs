@@ -332,6 +332,16 @@ fn build_web_notification(title: &str, body: &str, icon_url: Option<&str>, sound
     let _ = web_sys::Notification::new_with_options(title, &opts);
 }
 
+/// Returns `true` when browser notification permission is currently `Granted`.
+pub fn is_web_notification_granted() -> bool {
+    web_sys::Notification::permission() == web_sys::NotificationPermission::Granted
+}
+
+/// Returns `true` when browser notification permission was explicitly `Denied`.
+pub fn is_web_notification_denied() -> bool {
+    web_sys::Notification::permission() == web_sys::NotificationPermission::Denied
+}
+
 /// Requests browser notification permission if not yet decided (`Default`).
 pub fn request_web_notification_permission() {
     if web_sys::Notification::permission() != web_sys::NotificationPermission::Default {

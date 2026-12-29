@@ -1168,6 +1168,11 @@
   "notifications": {
     "title": "Integuza",
     "mark_all_read": "Byose Byasomwe",
+    "web_prompt_title": "Emeza Integuza",
+    "web_prompt_desc": "Emeza integuza kugira ngo ubone amakuru ako kanya ku bikorwa by'umuryango n'ibikwiye kwishyurwa.",
+    "web_prompt_denied_desc": "Integuza zirahagaritswe muri mushakisha yawe. Zemeze mu igenamiterere ry'urubuga.",
+    "web_prompt_allow": "Emeza Integuza",
+    "web_prompt_later": "Nyuma",
     "empty": "Nta nteguza zihari muri iki gihe.",
     "income_added": "{actor} yongeye {amount} RWF kuri konti '{wallet}' ({source}).",
     "expense_logged": "{actor} yakoresheje {amount} RWF kuri konti '{wallet}' ({category}).",

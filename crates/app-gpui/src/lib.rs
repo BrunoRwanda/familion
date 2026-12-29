@@ -55,18 +55,20 @@ use std::time::Duration;
 
 use api_bridge::ApiBridge;
 use common::{
-    DialogPortal, TOAST_DURATION, Toast, ToastClose, ToastContent, ToastIcon, ToastPortal,
-    ToastTitle, ToastType, ToastViewport,
+    Button, ButtonSize, ButtonVariant, DialogPortal, TOAST_DURATION, Toast, ToastClose,
+    ToastContent, ToastIcon, ToastPortal, ToastTitle, ToastType, ToastViewport,
 };
 use components::entity_modal_inputs::EntityModalInputs;
 use components::entity_modals::EntityModalDialog;
+use components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use components::money::MoneyCategoryInputs;
 use components::navbar::NavbarInputs;
 use components::quick_entry::{QuickEntryDialog, QuickEntryForm};
 use components::quick_entry_inputs::QuickEntryInputs;
 use gpui_kit::{
-    Context, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton,
-    ParentElement, Render, StatefulInteractiveElement, Styled, Subscription, Task, Window, div, px,
+    AnyElement, Context, FocusHandle, FontWeight, InteractiveElement, IntoElement, KeyDownEvent,
+    MouseButton, ParentElement, Render, StatefulInteractiveElement, Styled, Subscription, Task,
+    Window, div, px,
 };
 pub use safe_area::SafeAreaInsets;
 use screens::auth_inputs::AuthInputs;
@@ -91,6 +93,7 @@ pub struct RootView {
     pub quick_entry_form: QuickEntryForm,
     pub sms_capture: sms_capture::SmsCaptureState,
     pub avatar_crop: Option<avatar_crop::AvatarCropDraft>,
+    pub web_notif_prompt_open: bool,
     pub auth_inputs: AuthInputs,
     pub onboarding_inputs: OnboardingInputs,
     pub navbar_inputs: NavbarInputs,
@@ -170,6 +173,13 @@ impl RootView {
         #[cfg(target_arch = "wasm32")]
         let restored_web_token =
             crate::actions_auth_web::restore_web_session_into_state(&mut state);
+        #[cfg(target_arch = "wasm32")]
+        let web_notif_prompt_open = {
+            crate::web_platform::request_web_notification_permission();
+            !crate::web_platform::is_web_notification_granted()
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        let web_notif_prompt_open = false;
         let api = ApiBridge::new(state.locale);
         state.api_base_url = api.base_url();
         state.theme.apply_to_kit(cx);
@@ -277,6 +287,7 @@ impl RootView {
             quick_entry_form: form,
             sms_capture: sms_capture::SmsCaptureState::default(),
             avatar_crop: None,
+            web_notif_prompt_open,
             auth_inputs,
             onboarding_inputs,
             navbar_inputs,
@@ -651,6 +662,107 @@ impl RootView {
         )
     }
 
+    fn render_web_notification_prompt(
+        &self,
+        theme: &theme::SemanticTheme,
+        cx: &Context<Self>,
+    ) -> Option<AnyElement> {
+        if !self.web_notif_prompt_open {
+            return None;
+        }
+        #[cfg(target_arch = "wasm32")]
+        if crate::web_platform::is_web_notification_granted() {
+            return None;
+        }
+        let loc = self.state.locale;
+        #[cfg(target_arch = "wasm32")]
+        let is_denied = crate::web_platform::is_web_notification_denied();
+        #[cfg(not(target_arch = "wasm32"))]
+        let is_denied = false;
+
+        let desc = if is_denied {
+            umuryango_i18n::t(loc, "notifications.web_prompt_denied_desc")
+        } else {
+            umuryango_i18n::t(loc, "notifications.web_prompt_desc")
+        };
+
+        Some(
+            div()
+                .id("web-notif-permission-prompt")
+                .absolute()
+                .bottom(px(20.0))
+                .right(px(20.0))
+                .left(px(20.0))
+                .max_w(px(400.0))
+                .mx_auto()
+                .p(px(14.0))
+                .rounded(theme.radius_xl())
+                .bg(theme.bg_surface)
+                .border_1()
+                .border_color(theme.primary.opacity(0.45))
+                .shadow_lg()
+                .flex()
+                .flex_col()
+                .gap(px(10.0))
+                .on_mouse_down(MouseButton::Left, |_, _, cx| {
+                    cx.stop_propagation();
+                })
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap(px(8.0))
+                        .child(app_icon(
+                            AppIcon::Bell,
+                            IconSize::Sm,
+                            IconTone::Default,
+                            theme,
+                        ))
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(theme.text_primary)
+                                .child(umuryango_i18n::t(loc, "notifications.web_prompt_title")),
+                        ),
+                )
+                .child(div().text_xs().text_color(theme.text_muted).child(desc))
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .justify_end()
+                        .gap(px(8.0))
+                        .child(
+                            Button::new("web-notif-later-btn")
+                                .variant(ButtonVariant::Ghost)
+                                .size(ButtonSize::Xs)
+                                .label(umuryango_i18n::t(loc, "notifications.web_prompt_later"))
+                                .theme(theme)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.web_notif_prompt_open = false;
+                                    cx.notify();
+                                })),
+                        )
+                        .children((!is_denied).then(|| {
+                            Button::new("web-notif-allow-btn")
+                                .variant(ButtonVariant::Default)
+                                .size(ButtonSize::Xs)
+                                .label(umuryango_i18n::t(loc, "notifications.web_prompt_allow"))
+                                .theme(theme)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    #[cfg(target_arch = "wasm32")]
+                                    crate::web_platform::request_web_notification_permission();
+                                    this.web_notif_prompt_open = false;
+                                    cx.notify();
+                                }))
+                        })),
+                )
+                .into_any_element(),
+        )
+    }
+
     fn render_toast(
         &self,
         theme: &theme::SemanticTheme,
@@ -764,6 +876,7 @@ impl Render for RootView {
                     cx,
                 ))
                 .child(animated_screen)
+                .children(self.render_web_notification_prompt(&theme, cx))
                 .children(self.render_toast(&theme, cx))
                 .into_any_element()
         } else {
@@ -928,6 +1041,7 @@ impl Render for RootView {
                         cx,
                     )
                 }))
+                .children(self.render_web_notification_prompt(&theme, cx))
                 .children(self.render_toast(&theme, cx))
                 .into_any_element()
         };
