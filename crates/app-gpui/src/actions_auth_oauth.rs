@@ -944,7 +944,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn browser_oauth_fallback_rejects_loopback_redirect_for_remote_api() {
-        let remote_api = "https://familion-api.onrender.com";
+        let remote_api = "https://familion-khsh.onrender.com";
         let local_redirect_auth = "https://accounts.google.com/o/oauth2/v2/auth?client_id=abc&redirect_uri=http%3A%2F%2Flocalhost%3A4433%2Fapi%2Fv1%2Fauth%2Fgoogle%2Fcallback&state=xyz";
         let remote_redirect_auth = "https://accounts.google.com/o/oauth2/v2/auth?client_id=abc&redirect_uri=https%3A%2F%2Ffamilion-api.onrender.com%2Fapi%2Fv1%2Fauth%2Fgoogle%2Fcallback&state=xyz";
 

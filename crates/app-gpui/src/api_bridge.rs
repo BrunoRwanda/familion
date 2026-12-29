@@ -346,9 +346,9 @@ mod tests {
     #[test]
     fn build_api_urls_handles_https_production_origin() {
         assert_eq!(
-            build_api_urls(Some(" https://familion-api.onrender.com/api/v1/ ")),
+            build_api_urls(Some(" https://familion-khsh.onrender.com/api/v1/ ")),
             (
-                "https://familion-api.onrender.com".to_string(),
+                "https://familion-khsh.onrender.com".to_string(),
                 "wss://familion-api.onrender.com/api/v1/ws".to_string()
             )
         );

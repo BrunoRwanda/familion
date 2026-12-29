@@ -105,7 +105,7 @@ function resolveApiBaseUrl(): string {
       return "http://127.0.0.1:4455";
     }
   }
-  return "https://familion-api.onrender.com";
+  return "https://familion-khsh.onrender.com";
 }
 
 export function PublicReportView() {
