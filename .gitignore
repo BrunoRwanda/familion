@@ -11,7 +11,6 @@ Cargo.lock
 /web/.next/
 /web/out/
 /web/build/
-/web/public/runtime/
 *.tsbuildinfo
 next-env.d.ts
 
