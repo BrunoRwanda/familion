@@ -7,9 +7,9 @@ use gpui_kit::{Context, Window};
 use rust_decimal::Decimal;
 #[cfg(not(target_arch = "wasm32"))]
 use umuryango_core_domain::SyncStatus;
-use umuryango_core_domain::models::{CategoryKind, FamilyRole, ProjectItemKind};
+use umuryango_core_domain::models::{CategoryKind, FamilyRole, ProjectItemKind, Wallet};
 #[cfg(not(target_arch = "wasm32"))]
-use umuryango_core_domain::models::{FuturePlan, Loan, LoanStatus, Wallet};
+use umuryango_core_domain::models::{FuturePlan, Loan, LoanStatus};
 use uuid::Uuid;
 
 use crate::RootView;

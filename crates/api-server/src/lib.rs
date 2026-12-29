@@ -43,9 +43,12 @@ pub fn configure_app(cfg: &mut web::ServiceConfig) {
     cfg.service(
         SwaggerUi::new("/api/docs/{_:.*}").url("/api-docs/openapi.json", ApiDoc::openapi()),
     )
+    .route("/", web::get().to(health_check))
+    .route("/", web::head().to(health_check))
     .route("/api/docs", web::get().to(redirect_to_api_docs))
     .route("/swagger-ui", web::get().to(redirect_to_api_docs))
     .route("/health", web::get().to(health_check))
+    .route("/health", web::head().to(health_check))
     .route(
         "/releases/artifacts/{filename}",
         web::get().to(handlers::releases::download_artifact),

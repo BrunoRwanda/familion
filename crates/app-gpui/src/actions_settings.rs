@@ -1099,7 +1099,7 @@ impl RootView {
     pub fn open_external_link(&mut self, url: &str, cx: &mut Context<Self>) {
         #[cfg(target_arch = "wasm32")]
         {
-            use crate::api_bridge::PlatformOpenUrl;
+            use umuryango_core_domain::platform::PlatformUrlOpener;
             let _ = crate::web_platform::WebOpenUrl.open_url(url);
             let _ = cx;
         }

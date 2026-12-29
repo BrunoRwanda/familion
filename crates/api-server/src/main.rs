@@ -15,7 +15,14 @@ async fn main() -> std::io::Result<()> {
     dotenvy::from_filename_override(".local.env").ok();
     tracing_subscriber::fmt::init();
 
-    let host = env::var("HOST").unwrap_or_else(|_| "0.0.0.0".to_string());
+    let mut host = env::var("HOST").unwrap_or_else(|_| "0.0.0.0".to_string());
+    if env::var_os("RENDER").is_some() && (host == "127.0.0.1" || host == "localhost") {
+        tracing::warn!(
+            configured_host = %host,
+            "Overriding loopback HOST to 0.0.0.0 on Render"
+        );
+        host = "0.0.0.0".to_string();
+    }
     let port = env::var("PORT")
         .unwrap_or_else(|_| "4433".to_string())
         .parse::<u16>()

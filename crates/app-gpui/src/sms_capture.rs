@@ -334,6 +334,7 @@ impl RootView {
         sync_sms_config_to_android(&self.sms_capture.config);
     }
 
+    #[cfg_attr(target_arch = "wasm32", allow(unused_variables, unused_mut))]
     pub fn import_pending_sms(&mut self, cx: &mut Context<Self>) {
         let Some(raw_json) = take_pending_sms_json() else {
             return;
@@ -505,6 +506,7 @@ impl RootView {
         cx.notify();
     }
 
+    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
     pub fn complete_sms_capture_after_save(&mut self, tx_id: Uuid, cx: &mut Context<Self>) {
         let Some(fp) = self.quick_entry_form.sms_fingerprint.take() else {
             return;
