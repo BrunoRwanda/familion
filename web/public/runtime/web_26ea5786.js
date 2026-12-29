@@ -3901,7 +3901,7 @@ async function __wbg_init_once(module_or_path) {
     }
 
     if (module_or_path === undefined) {
-        module_or_path = new URL('web_2ef33664_bg.wasm', import.meta.url);
+        module_or_path = new URL('web_26ea5786_bg.wasm', import.meta.url);
     }
     const imports = __wbg_get_imports();
 
