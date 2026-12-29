@@ -28,7 +28,7 @@ pub async fn run_migrations(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateE
 pub async fn health_check() -> impl Responder {
     HttpResponse::Ok().json(serde_json::json!({
         "status": "ok",
-        "service": "umuryango-api-server",
+        "service": "familion-api-server",
         "version": env!("CARGO_PKG_VERSION")
     }))
 }

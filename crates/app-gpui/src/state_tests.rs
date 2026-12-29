@@ -215,7 +215,7 @@ fn load_from_db_restores_family_avatars_custodians_notifications_and_offline_sta
             user_id,
             &[FamilyWithRole {
                 id: family_id,
-                name: "Umuryango".to_string(),
+                name: "Familion".to_string(),
                 description: None,
                 currency: "RWF".to_string(),
                 invite_code: Some("FAM777".to_string()),
@@ -251,7 +251,7 @@ fn load_from_db_restores_family_avatars_custodians_notifications_and_offline_sta
             &[FamilyJoinRequestView {
                 id: Uuid::new_v4(),
                 family_id,
-                family_name: "Umuryango".to_string(),
+                family_name: "Familion".to_string(),
                 user_id: Uuid::new_v4(),
                 full_name: "Bob".to_string(),
                 avatar_url: Some(requester_avatar.to_string()),
@@ -299,7 +299,7 @@ fn load_from_db_restores_family_avatars_custodians_notifications_and_offline_sta
 
     assert_eq!(state.sync_status, SyncStatus::Offline);
     assert_eq!(state.families.len(), 1);
-    assert_eq!(state.active_family_name.as_deref(), Some("Umuryango"));
+    assert_eq!(state.active_family_name.as_deref(), Some("Familion"));
     assert_eq!(state.active_family_invite_code.as_deref(), Some("FAM777"));
     assert_eq!(state.active_role, FamilyRole::Head);
     assert_eq!(state.family_members.len(), 1);

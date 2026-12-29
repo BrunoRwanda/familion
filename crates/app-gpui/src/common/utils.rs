@@ -57,7 +57,7 @@ impl PresetSpacing {
     pub const CARD_SM: Pixels = px(20.0);
 }
 
-/// Resolved semantic shadcn/ui CSS variables mapped onto Umuryango Ledger's
+/// Resolved semantic shadcn/ui CSS variables mapped onto Familion's
 /// Red-Primary brand palette and `b4Fywy` neutral tokens.
 #[derive(Debug, Clone, Copy)]
 pub struct PresetTokens {

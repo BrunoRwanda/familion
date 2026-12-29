@@ -214,9 +214,9 @@ build_and_publish_windows() {
 
 ensure_android_keystore() {
   local ks_dir="${ROOT_DIR}/android/keystore"
-  local ks_path="${ANDROID_KEYSTORE_PATH:-${ks_dir}/umuryango-release.jks}"
-  local ks_pass="${ANDROID_KEYSTORE_PASSWORD:-umuryango-dev-store}"
-  local key_alias="${ANDROID_KEY_ALIAS:-umuryango}"
+  local ks_path="${ANDROID_KEYSTORE_PATH:-${ks_dir}/familion-release.jks}"
+  local ks_pass="${ANDROID_KEYSTORE_PASSWORD:-familion-dev-store}"
+  local key_alias="${ANDROID_KEY_ALIAS:-familion}"
   local key_pass="${ANDROID_KEY_PASSWORD:-${ks_pass}}"
 
   mkdir -p "${ks_dir}"
@@ -236,7 +236,7 @@ ensure_android_keystore() {
       -keyalg RSA \
       -keysize 2048 \
       -validity 10000 \
-      -dname "CN=Umuryango Ledger, OU=Mobile, O=Umuryango, L=Kigali, C=RW"
+      -dname "CN=Familion, OU=Mobile, O=Familion, L=Kigali, C=RW"
   fi
   echo "${ks_path}"
 }
@@ -267,8 +267,8 @@ build_and_publish_android() {
   local ks_path
   ks_path="$(ensure_android_keystore)"
   export ANDROID_KEYSTORE_PATH="${ks_path}"
-  export ANDROID_KEYSTORE_PASSWORD="${ANDROID_KEYSTORE_PASSWORD:-umuryango-dev-store}"
-  export ANDROID_KEY_ALIAS="${ANDROID_KEY_ALIAS:-umuryango}"
+  export ANDROID_KEYSTORE_PASSWORD="${ANDROID_KEYSTORE_PASSWORD:-familion-dev-store}"
+  export ANDROID_KEY_ALIAS="${ANDROID_KEY_ALIAS:-familion}"
   export ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-${ANDROID_KEYSTORE_PASSWORD}}"
 
   echo "--> Building Android APK (build #${BUILD_NUMBER}) via cargo-ndk + Gradle..."
