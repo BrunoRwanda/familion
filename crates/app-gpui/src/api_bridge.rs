@@ -349,7 +349,7 @@ mod tests {
             build_api_urls(Some(" https://familion-khsh.onrender.com/api/v1/ ")),
             (
                 "https://familion-khsh.onrender.com".to_string(),
-                "wss://familion-api.onrender.com/api/v1/ws".to_string()
+                "wss://familion-khsh.onrender.com/api/v1/ws".to_string()
             )
         );
     }
