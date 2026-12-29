@@ -144,6 +144,25 @@ export default function GpuiAppPage() {
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
 
+    const syncVisualViewport = () => {
+      const vv = window.visualViewport;
+      const h = vv ? Math.round(vv.height) : window.innerHeight;
+      if (h > 0) {
+        document.documentElement.style.setProperty(
+          "--app-viewport-height",
+          `${h}px`
+        );
+      }
+      if (vv && vv.offsetTop > 0) {
+        window.scrollTo(0, 0);
+      }
+      window.dispatchEvent(new Event("resize"));
+    };
+
+    syncVisualViewport();
+    window.visualViewport?.addEventListener("resize", syncVisualViewport);
+    window.visualViewport?.addEventListener("scroll", syncVisualViewport);
+
     let active = true;
 
     async function boot() {
@@ -258,6 +277,9 @@ export default function GpuiAppPage() {
       console.error = origConsoleError;
       window.removeEventListener("error", onWindowError);
       window.removeEventListener("unhandledrejection", onUnhandledRejection);
+      window.visualViewport?.removeEventListener("resize", syncVisualViewport);
+      window.visualViewport?.removeEventListener("scroll", syncVisualViewport);
+      document.documentElement.style.removeProperty("--app-viewport-height");
       document.documentElement.style.overflow = prevHtmlOverflow;
       document.body.style.overflow = prevBodyOverflow;
     };

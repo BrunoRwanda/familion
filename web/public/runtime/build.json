@@ -1,7 +1,7 @@
 ﻿{
     "version":  "0.1.4",
-    "js":  "web_80fe8c63.js",
-    "wasm":  "web_80fe8c63_bg.wasm",
-    "wasmBytes":  17545398,
-    "builtAt":  "2026-12-29T03:22:37.8339319Z"
+    "js":  "web_953e99af.js",
+    "wasm":  "web_953e99af_bg.wasm",
+    "wasmBytes":  17545492,
+    "builtAt":  "2026-12-29T12:53:57.5639342Z"
 }

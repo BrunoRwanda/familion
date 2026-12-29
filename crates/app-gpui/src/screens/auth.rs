@@ -80,12 +80,20 @@ impl AuthResponsiveLayout {
             32.0
         };
 
-        let top_bar_pt = if is_mobile { 26.0 } else { 24.0 };
+        let top_bar_pt = if !center_vertically {
+            8.0
+        } else if is_mobile {
+            26.0
+        } else {
+            24.0
+        };
         let body_pt = if center_vertically { 8.0 } else { 4.0 };
         let body_pb = if center_vertically { 8.0 } else { 16.0 };
 
         let section_gap = if is_split_card {
             22.0
+        } else if !center_vertically {
+            14.0
         } else if compact_vertical {
             28.0
         } else {
@@ -98,6 +106,8 @@ impl AuthResponsiveLayout {
         };
         let logo_size = if is_split_card {
             64.0
+        } else if !center_vertically {
+            48.0
         } else if compact_vertical {
             76.0
         } else {
@@ -105,6 +115,8 @@ impl AuthResponsiveLayout {
         };
         let wordmark_width = if is_split_card {
             172.0
+        } else if !center_vertically {
+            148.0
         } else if compact_vertical {
             190.0
         } else {
