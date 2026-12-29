@@ -17,6 +17,9 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
 
+      - name: Generate Cargo.lock
+        run: cargo generate-lockfile
+
       - name: Cache Cargo registry and target
         uses: actions/cache@v4
         with:
@@ -28,7 +31,11 @@ jobs:
 
       - name: Install wasm-bindgen-cli & binaryen
         run: |
-          WASM_BINDGEN_VER=$(grep -A1 'name = "wasm-bindgen"' Cargo.lock | grep version | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          WASM_BINDGEN_VER=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | grep '^version =' | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          if [ -z "$WASM_BINDGEN_VER" ]; then
+            echo "ERROR: Could not determine wasm-bindgen version from Cargo.lock" >&2
+            exit 1
+          fi
           cargo install wasm-bindgen-cli --version "$WASM_BINDGEN_VER" --locked
           sudo apt-get update && sudo apt-get install -y binaryen
 
