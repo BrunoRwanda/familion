@@ -317,6 +317,157 @@ pub async fn web_fetch_json<T: serde::de::DeserializeOwned>(
     serde_json::from_str::<T>(&text).map_err(|e| (status, format!("Invalid server response: {e}")))
 }
 
+/// Opens a browser `<input type="file" accept="image/...">` dialog and returns
+/// `Ok(Some((filename, bytes)))` when the user selects an image, or `Ok(None)` if cancelled.
+pub async fn web_pick_image_file() -> Result<Option<(String, Vec<u8>)>, String> {
+    let window = web_sys::window().ok_or_else(|| "No browser window".to_string())?;
+    let document = window
+        .document()
+        .ok_or_else(|| "No browser document".to_string())?;
+
+    let el = document
+        .create_element("input")
+        .map_err(|e| format!("{e:?}"))?;
+    let input: web_sys::HtmlInputElement = el
+        .dyn_into()
+        .map_err(|_| "Failed to create file input".to_string())?;
+    input.set_type("file");
+    input.set_accept("image/png,image/jpeg,image/webp,image/gif");
+    let _ = input.set_attribute("style", "display:none");
+
+    if let Some(body) = document.body() {
+        let _ = body.append_child(&input);
+    }
+
+    let picked_file: std::rc::Rc<std::cell::RefCell<Option<web_sys::File>>> =
+        std::rc::Rc::new(std::cell::RefCell::new(None));
+
+    let promise = js_sys::Promise::new(&mut |resolve, _reject| {
+        let input_change = input.clone();
+        let slot_change = picked_file.clone();
+        let resolve_change = resolve.clone();
+        let onchange = Closure::once_into_js(move || {
+            let file = input_change.files().and_then(|list| list.get(0));
+            *slot_change.borrow_mut() = file;
+            input_change.remove();
+            let _ = resolve_change.call0(&JsValue::NULL);
+        });
+        input.set_onchange(Some(onchange.unchecked_ref()));
+
+        let input_cancel = input.clone();
+        let resolve_cancel = resolve.clone();
+        let oncancel = Closure::once_into_js(move || {
+            input_cancel.remove();
+            let _ = resolve_cancel.call0(&JsValue::NULL);
+        });
+        let _ = input.add_event_listener_with_callback("cancel", oncancel.unchecked_ref());
+
+        input.click();
+    });
+
+    let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+    let file = picked_file.borrow_mut().take();
+    let Some(file) = file else {
+        return Ok(None);
+    };
+
+    let filename = {
+        let n = file.name();
+        if n.trim().is_empty() {
+            "avatar.jpg".to_string()
+        } else {
+            n
+        }
+    };
+    let buf_val = wasm_bindgen_futures::JsFuture::from(file.array_buffer())
+        .await
+        .map_err(|e| format!("{e:?}"))?;
+    let bytes = js_sys::Uint8Array::new(&buf_val).to_vec();
+    Ok(Some((filename, bytes)))
+}
+
+/// Uploads a binary file as `multipart/form-data` using browser `fetch()` + `FormData`.
+pub async fn web_upload_multipart_file<T: serde::de::DeserializeOwned>(
+    url: &str,
+    field_name: &str,
+    filename: &str,
+    content_type: &str,
+    bytes: &[u8],
+    auth_token: Option<&str>,
+    locale: umuryango_i18n::Locale,
+) -> Result<T, (u16, String)> {
+    let window = web_sys::window()
+        .ok_or_else(|| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+
+    let u8_arr = js_sys::Uint8Array::from(bytes);
+    let parts = js_sys::Array::of1(&u8_arr.buffer());
+    let blob_opts = web_sys::BlobPropertyBag::new();
+    blob_opts.set_type(content_type);
+    let blob = web_sys::Blob::new_with_buffer_source_sequence_and_options(&parts, &blob_opts)
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, "settings.avatar_invalid_file")))?;
+
+    let form = web_sys::FormData::new()
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+    form.append_with_blob_and_filename(field_name, &blob, filename)
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, "settings.avatar_invalid_file")))?;
+
+    let init = web_sys::RequestInit::new();
+    init.set_method("POST");
+    init.set_mode(web_sys::RequestMode::Cors);
+    init.set_body(&form.into());
+
+    let headers = web_sys::Headers::new()
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+    let _ = headers.set("Accept", "application/json");
+    let _ = headers.set(
+        "Accept-Language",
+        match locale {
+            umuryango_i18n::Locale::Rw => "rw",
+            umuryango_i18n::Locale::En => "en",
+        },
+    );
+    if let Some(tok) = auth_token {
+        let trimmed = tok.trim();
+        if !trimmed.is_empty() {
+            let _ = headers.set("Authorization", &format!("Bearer {trimmed}"));
+        }
+    }
+    init.set_headers(&headers);
+
+    let request = web_sys::Request::new_with_str_and_init(url, &init)
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+    let resp_value = wasm_bindgen_futures::JsFuture::from(window.fetch_with_request(&request))
+        .await
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+    let resp: web_sys::Response = resp_value
+        .dyn_into()
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+
+    let status = resp.status();
+    let text_promise = resp
+        .text()
+        .map_err(|_| (status, umuryango_i18n::t(locale, "errors.network_offline")))?;
+    let text_val = wasm_bindgen_futures::JsFuture::from(text_promise)
+        .await
+        .map_err(|_| (status, umuryango_i18n::t(locale, "errors.network_offline")))?;
+    let text = text_val.as_string().unwrap_or_default();
+
+    if !(200..300).contains(&status) {
+        let msg = serde_json::from_str::<serde_json::Value>(&text)
+            .ok()
+            .and_then(|v| {
+                v.get("message")
+                    .or_else(|| v.get("error"))
+                    .and_then(|m| m.as_str())
+                    .map(ToOwned::to_owned)
+            })
+            .unwrap_or_else(|| umuryango_i18n::t(locale, "errors.network_offline"));
+        return Err((status, msg));
+    }
+
+    serde_json::from_str::<T>(&text).map_err(|e| (status, format!("Invalid server response: {e}")))
+}
+
 fn build_web_notification(title: &str, body: &str, icon_url: Option<&str>, sound_enabled: bool) {
     let opts = web_sys::NotificationOptions::new();
     opts.set_body(body);

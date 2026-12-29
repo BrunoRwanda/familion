@@ -4,7 +4,6 @@ use std::sync::Arc;
 
 use gpui_kit::{Image, ImageFormat};
 
-#[cfg(not(target_arch = "wasm32"))]
 use image::{
     DynamicImage, ImageFormat as ImgFormat, codecs::jpeg::JpegEncoder, imageops::FilterType,
 };
@@ -17,12 +16,10 @@ pub struct AvatarCropDraft {
     pub offset_y: f32,
     pub rotation_quarters: u8,
     pub preview_image: Option<Arc<Image>>,
-    #[cfg(not(target_arch = "wasm32"))]
     working_image: Arc<DynamicImage>,
 }
 
 impl AvatarCropDraft {
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn from_bytes(filename: String, bytes: &[u8]) -> Result<Self, String> {
         let mut decoded = image::load_from_memory(bytes).map_err(|e| e.to_string())?;
         // Downscale ultra-large camera photos once so interactive crop & export stay instant.
@@ -42,7 +39,6 @@ impl AvatarCropDraft {
         Ok(draft)
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     fn cropped_square(&self, output_px: u32, filter: FilterType) -> DynamicImage {
         let rotated = match self.rotation_quarters % 4 {
             1 => self.working_image.rotate90(),
@@ -72,7 +68,6 @@ impl AvatarCropDraft {
             .resize_exact(output_px, output_px, filter)
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn refresh_preview(&mut self) {
         let preview = self.cropped_square(240, FilterType::Triangle);
         let mut buf = std::io::Cursor::new(Vec::new());
@@ -84,10 +79,6 @@ impl AvatarCropDraft {
         }
     }
 
-    #[cfg(target_arch = "wasm32")]
-    pub fn refresh_preview(&mut self) {}
-
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn export_jpeg(&self) -> Result<Vec<u8>, String> {
         let final_img = self.cropped_square(512, FilterType::Lanczos3).to_rgb8();
         let mut out = Vec::new();

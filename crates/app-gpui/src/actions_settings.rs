@@ -539,13 +539,51 @@ impl RootView {
             })
             .detach();
         }
-        #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+        #[cfg(target_os = "android")]
         {
             self.state.set_toast(
                 umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
                 true,
             );
             cx.notify();
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            cx.spawn(async move |this, cx| {
+                let picked = crate::web_platform::web_pick_image_file().await;
+                let Ok(Some((filename, bytes))) = picked else {
+                    return;
+                };
+                if bytes.is_empty() {
+                    let _ = this.update(cx, |this, cx| {
+                        this.state.set_toast(
+                            umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                            true,
+                        );
+                        cx.notify();
+                    });
+                    return;
+                }
+                let draft = match crate::avatar_crop::AvatarCropDraft::from_bytes(filename, &bytes)
+                {
+                    Ok(d) => d,
+                    Err(_) => {
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.set_toast(
+                                umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                                true,
+                            );
+                            cx.notify();
+                        });
+                        return;
+                    }
+                };
+                let _ = this.update(cx, |this, cx| {
+                    this.avatar_crop = Some(draft);
+                    cx.notify();
+                });
+            })
+            .detach();
         }
     }
 
@@ -587,7 +625,69 @@ impl RootView {
         }
         let locale = self.state.locale;
         #[cfg(target_arch = "wasm32")]
-        let _ = (cx, locale);
+        {
+            let Some(ref draft) = self.avatar_crop else {
+                return;
+            };
+            let bytes = match draft.export_jpeg() {
+                Ok(b) => b,
+                Err(_) => {
+                    self.state.set_toast(
+                        umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                        true,
+                    );
+                    cx.notify();
+                    return;
+                }
+            };
+            let Some(token) = self.state.auth_token.clone() else {
+                self.handle_session_expired(cx);
+                return;
+            };
+
+            self.state.is_busy = true;
+            cx.notify();
+
+            let (api_base, _) = crate::api_bridge::resolve_api_urls();
+            cx.spawn(async move |this, cx| {
+                let url = format!("{api_base}/api/v1/auth/profile/avatar");
+                let res = crate::web_platform::web_upload_multipart_file::<
+                    umuryango_core_domain::models::User,
+                >(
+                    &url,
+                    "file",
+                    "avatar.jpg",
+                    "image/jpeg",
+                    &bytes,
+                    Some(&token),
+                    locale,
+                )
+                .await;
+                let _ = this.update(cx, |this, cx| {
+                    this.state.is_busy = false;
+                    match res {
+                        Ok(user) => {
+                            this.avatar_crop = None;
+                            this.apply_updated_user_profile(user);
+                            this.save_web_session();
+                            this.state.set_toast(
+                                umuryango_i18n::t(locale, "settings.avatar_updated"),
+                                false,
+                            );
+                        }
+                        Err((401, _)) => {
+                            this.handle_session_expired(cx);
+                            return;
+                        }
+                        Err((_, msg)) => {
+                            this.state.set_toast(msg, true);
+                        }
+                    }
+                    cx.notify();
+                });
+            })
+            .detach();
+        }
         #[cfg(not(target_arch = "wasm32"))]
         {
             let Some(ref draft) = self.avatar_crop else {
@@ -642,7 +742,6 @@ impl RootView {
         }
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     fn apply_updated_user_profile(&mut self, user: umuryango_core_domain::models::User) {
         let user_id = user.id;
         let birth_date = user.birth_date;
@@ -677,6 +776,7 @@ impl RootView {
             member.birth_date = birth_date;
         }
         self.state.settings_inputs_dirty = true;
+        #[cfg(not(target_arch = "wasm32"))]
         if let Some(ref db_arc) = self.db
             && let Ok(locked) = db_arc.lock()
         {
@@ -693,6 +793,7 @@ impl RootView {
                 let _ = fam_repo.replace_family_members(fid, &self.state.settings_family_members);
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
         if let Some(ref db_arc) = self.db
             && let Some(ref avatar_url) = self.state.user_avatar_url
             && (avatar_url.starts_with("https://") || avatar_url.starts_with("http://"))
