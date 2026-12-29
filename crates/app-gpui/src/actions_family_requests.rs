@@ -70,10 +70,8 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = selected_rel;
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
+            let _ = locale;
+            self.handle_web_join_family_request(Some(code), None, selected_rel, cx);
         }
     }
 
@@ -112,10 +110,8 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = selected_rel;
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
+            let _ = locale;
+            self.handle_web_join_family_request(None, Some(invite_id), selected_rel, cx);
         }
     }
 
@@ -304,10 +300,8 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = (family_id, request_id);
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
+            let _ = locale;
+            self.handle_web_join_request_decision(family_id, request_id, true, cx);
         }
     }
 
@@ -377,10 +371,8 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = (family_id, request_id);
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
+            let _ = locale;
+            self.handle_web_join_request_decision(family_id, request_id, false, cx);
         }
     }
 }

@@ -836,10 +836,7 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = (phones, selected_rel);
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
+            self.handle_web_create_family_submit(name, phones, selected_rel, cx);
         }
     }
 

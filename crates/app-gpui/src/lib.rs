@@ -3,6 +3,7 @@ mod actions_auth_oauth;
 mod actions_auth_web;
 mod actions_currency;
 mod actions_family_requests;
+mod actions_family_web;
 mod actions_ledger;
 mod actions_modals;
 #[cfg(not(target_arch = "wasm32"))]
