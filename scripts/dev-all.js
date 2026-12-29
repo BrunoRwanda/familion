@@ -194,9 +194,11 @@ const SERVICE_DEFINITIONS = {
   frontend: {
     name: "frontend",
     color: colors.green,
-    cmd: [bunExe, "run", "--cwd", "web", "dev"],
-    desc: "Next.js Web Portal (http://localhost:3344)",
-    watch: [], // Next.js hot-reloads on its own, so the runner never restarts it
+    cmd: watchEnabled
+      ? [bunExe, "run", "scripts/dev-web.js"]
+      : [bunExe, "run", "scripts/dev-web.js", "--no-wasm"],
+    desc: "Next.js Web Portal + WASM Auto-Build (http://localhost:3344)",
+    watch: [], // scripts/dev-web.js watches Rust app crates for WASM and Next.js hot-reloads web/
   },
   native: rustService("native", colors.magenta, "GPUI Native Client"),
 };
