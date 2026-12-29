@@ -23,18 +23,23 @@ const WATCH_FILES = [
 const args = new Set(process.argv.slice(2));
 const buildOnly = args.has("--build-only");
 const noWasm = args.has("--no-wasm");
+const isProductionBuild = buildOnly && !args.has("--local");
 
 function wasmBuildCommand() {
   if (process.platform === "win32") {
-    return [
+    const cmd = [
       "powershell",
       "-ExecutionPolicy",
       "Bypass",
       "-File",
       path.join(ROOT_DIR, "scripts", "build-web.ps1"),
     ];
+    if (isProductionBuild) cmd.push("-Production");
+    return cmd;
   }
-  return ["bash", path.join(ROOT_DIR, "scripts", "build-web.sh")];
+  const cmd = ["bash", path.join(ROOT_DIR, "scripts", "build-web.sh")];
+  if (isProductionBuild) cmd.push("--production");
+  return cmd;
 }
 
 function newestMtimeMs(targetPath) {
@@ -75,9 +80,15 @@ function isWasmStale() {
 
 function runWasmBuild() {
   return new Promise((resolve) => {
+    const buildEnv = { ...process.env };
+    if (isProductionBuild) {
+      delete buildEnv.FAMILION_API_URL;
+      buildEnv.FAMILION_BUILD_MODE = "production";
+    }
     const child = spawnTree(wasmBuildCommand(), {
       cwd: ROOT_DIR,
       stdio: "inherit",
+      env: buildEnv,
     });
     activeBuildChild = child;
     child.on("exit", (code) => {

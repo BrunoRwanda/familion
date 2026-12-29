@@ -6,10 +6,25 @@ RUNTIME_DIR="$ROOT_DIR/web/public/runtime"
 TEMP_DIR="$ROOT_DIR/target/wasm-web-dist"
 MAX_TOTAL_BYTES=$((32 * 1024 * 1024)) # 32 MB budget
 
+IS_PRODUCTION=0
+for arg in "$@"; do
+  if [[ "$arg" == "--production" ]]; then
+    IS_PRODUCTION=1
+  fi
+done
+if [[ "${FAMILION_BUILD_MODE:-}" == "production" ]]; then
+  IS_PRODUCTION=1
+fi
+
 echo "==> Building umuryango-app for wasm32-unknown-unknown (profile: web)..."
 cd "$ROOT_DIR"
-if [[ -z "${FAMILION_API_URL:-}" ]]; then
-  for env_file in "$ROOT_DIR/.env" "$ROOT_DIR/.local.env" "$ROOT_DIR/web/.local.env"; do
+if (( IS_PRODUCTION == 1 )) || [[ -z "${FAMILION_API_URL:-}" ]]; then
+  if (( IS_PRODUCTION == 1 )); then
+    ENV_FILES=("$ROOT_DIR/.env" "$ROOT_DIR/.env.production")
+  else
+    ENV_FILES=("$ROOT_DIR/.env" "$ROOT_DIR/.local.env" "$ROOT_DIR/web/.local.env")
+  fi
+  for env_file in "${ENV_FILES[@]}"; do
     if [[ -f "$env_file" ]]; then
       line="$(grep -E '^[[:space:]]*FAMILION_API_URL=' "$env_file" | tail -n 1 || true)"
       if [[ -n "$line" ]]; then

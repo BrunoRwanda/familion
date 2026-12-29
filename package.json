@@ -5,6 +5,7 @@
   "scripts": {
     "build": "cargo build -p umuryango-app",
     "build:web": "bun run scripts/dev-web.js --build-only",
+    "build:web:local": "bun run scripts/dev-web.js --build-only --local",
     "build:windows": "bun run scripts/build-release.js windows",
     "build:android": "bun run scripts/build-release.js android",
     "build:all": "bun run scripts/build-release.js all",

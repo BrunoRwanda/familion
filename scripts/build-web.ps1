@@ -1,4 +1,8 @@
 #!/usr/bin/env pwsh
+param(
+    [switch]$Production
+)
+
 $ErrorActionPreference = "Stop"
 
 $RootDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -6,16 +10,27 @@ $RuntimeDir = Join-Path $RootDir "web\public\runtime"
 $TempDir = Join-Path $RootDir "target\wasm-web-dist"
 $MaxTotalBytes = 32 * 1024 * 1024 # 32 MB budget
 
+$IsProduction = $Production -or ($env:FAMILION_BUILD_MODE -eq "production")
+
 Write-Host "==> Building umuryango-app for wasm32-unknown-unknown (profile: web)..."
 Push-Location $RootDir
 try {
-    # Load FAMILION_API_URL from .env, overridden by .local.env and web/.local.env when present
-    if (-not $env:FAMILION_API_URL) {
-        foreach ($envFile in @(
-            (Join-Path $RootDir ".env"),
-            (Join-Path $RootDir ".local.env"),
-            (Join-Path $RootDir "web\.local.env")
-        )) {
+    # In production mode, always resolve FAMILION_API_URL from .env -> .env.production
+    # (ignoring any local shell/dev .local.env override).
+    if ($IsProduction -or -not $env:FAMILION_API_URL) {
+        $EnvFiles = if ($IsProduction) {
+            @(
+                (Join-Path $RootDir ".env"),
+                (Join-Path $RootDir ".env.production")
+            )
+        } else {
+            @(
+                (Join-Path $RootDir ".env"),
+                (Join-Path $RootDir ".local.env"),
+                (Join-Path $RootDir "web\.local.env")
+            )
+        }
+        foreach ($envFile in $EnvFiles) {
             if (Test-Path $envFile) {
                 Get-Content $envFile | ForEach-Object {
                     if ($_ -match '^\s*FAMILION_API_URL\s*=\s*(.+)$') {
