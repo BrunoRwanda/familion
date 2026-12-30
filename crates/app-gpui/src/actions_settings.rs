@@ -804,7 +804,7 @@ impl RootView {
         }
     }
 
-    fn apply_updated_user_profile(&mut self, user: umuryango_core_domain::models::User) {
+    pub(crate) fn apply_updated_user_profile(&mut self, user: umuryango_core_domain::models::User) {
         let user_id = user.id;
         let birth_date = user.birth_date;
         self.state.user_name = user.full_name;
@@ -838,6 +838,8 @@ impl RootView {
             member.birth_date = birth_date;
         }
         self.state.settings_inputs_dirty = true;
+        #[cfg(target_arch = "wasm32")]
+        self.save_web_session();
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(ref db_arc) = self.db
             && let Ok(locked) = db_arc.lock()
@@ -1014,16 +1016,7 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = locale;
-            let req = UpdateProfileRequest {
-                full_name: None,
-                birth_date: None,
-                phone: None,
-                gender: None,
-                avatar_url: None,
-                regenerate_avatar: true,
-            };
-            self.patch_profile_web(req, "settings.avatar_updated", cx);
+            self.start_google_email_link_web(locale, cx);
         }
     }
 

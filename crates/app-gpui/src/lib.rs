@@ -16,6 +16,7 @@ mod actions_report;
 mod actions_settings;
 mod actions_settings_extra;
 mod actions_settings_password;
+mod actions_settings_web;
 mod actions_updater;
 pub mod api_bridge;
 pub mod assets;

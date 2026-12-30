@@ -215,6 +215,8 @@ pub struct WebGooglePollResponse {
     #[serde(default)]
     pub google_profile: Option<WebGoogleProfilePrefill>,
     #[serde(default)]
+    pub linked_user: Option<umuryango_core_domain::models::User>,
+    #[serde(default)]
     pub error: Option<String>,
 }
 
