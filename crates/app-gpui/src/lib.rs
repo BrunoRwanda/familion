@@ -50,6 +50,7 @@ pub mod updater;
 pub mod web;
 #[cfg(target_arch = "wasm32")]
 pub mod web_platform;
+pub mod web_routing;
 pub mod window_state;
 pub use web::{mount_gpui_app, run};
 
@@ -335,6 +336,8 @@ impl RootView {
         let _ = view.sync_system_appearance(window, cx);
         #[cfg(target_arch = "wasm32")]
         {
+            crate::web_routing::browser::install_popstate_listener();
+            crate::web_routing::browser::apply_initial_url(&mut view.state);
             if let Some(token) = restored_web_token {
                 view.verify_web_restored_session(token, cx);
             }
@@ -728,7 +731,9 @@ impl RootView {
                                 .text_sm()
                                 .font_weight(FontWeight::BOLD)
                                 .text_color(theme.text_primary)
-                                .child(umuryango_i18n::t(loc, |m| m.notifications.web_prompt_title)),
+                                .child(umuryango_i18n::t(loc, |m| {
+                                    m.notifications.web_prompt_title
+                                })),
                         ),
                 )
                 .child(div().text_xs().text_color(theme.text_muted).child(desc))
@@ -810,6 +815,8 @@ impl RootView {
 
 impl Render for RootView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(target_arch = "wasm32")]
+        crate::web_routing::browser::sync_browser_url(&mut self.state);
         #[cfg(target_os = "android")]
         self.state
             .update_safe_area(crate::safe_area::platform::query_system_window_insets());
