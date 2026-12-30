@@ -6,9 +6,6 @@ use std::time::Duration;
 
 use chrono::{Datelike, Utc};
 use gpui_kit::{Context, Window, WindowAppearance};
-#[cfg(target_arch = "wasm32")]
-use umuryango_core_domain::models::FamilyRole;
-#[cfg(not(target_arch = "wasm32"))]
 use umuryango_core_domain::models::{FamilyRole, UpdateProfileRequest};
 use uuid::Uuid;
 
@@ -408,11 +405,69 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = (birth_date, gender, phone);
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
+            let req = UpdateProfileRequest {
+                full_name: Some(full_name),
+                birth_date,
+                phone: Some(phone),
+                gender: Some(gender),
+                avatar_url: None,
+                regenerate_avatar: false,
+            };
+            self.patch_profile_web(req, "settings.profile_saved", cx);
         }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn patch_profile_web(
+        &mut self,
+        req: UpdateProfileRequest,
+        success_key: &'static str,
+        cx: &mut Context<Self>,
+    ) {
+        let locale = self.state.locale;
+        let Some(token) = self.state.auth_token.clone() else {
+            self.handle_session_expired(cx);
+            return;
+        };
+        let Ok(body) = serde_json::to_string(&req) else {
+            return;
+        };
+
+        self.state.is_busy = true;
+        cx.notify();
+
+        let (api_base, _) = crate::api_bridge::resolve_api_urls();
+        cx.spawn(async move |this, cx| {
+            let url = format!("{api_base}/api/v1/auth/profile");
+            let res = crate::web_platform::web_fetch_json::<umuryango_core_domain::models::User>(
+                "PATCH",
+                &url,
+                Some(&body),
+                Some(&token),
+                locale,
+            )
+            .await;
+            let _ = this.update(cx, |this, cx| {
+                this.state.is_busy = false;
+                match res {
+                    Ok(user) => {
+                        this.apply_updated_user_profile(user);
+                        this.save_web_session();
+                        this.state
+                            .set_toast(umuryango_i18n::t(locale, success_key), false);
+                    }
+                    Err((401, _)) => {
+                        this.handle_session_expired(cx);
+                        return;
+                    }
+                    Err((_, msg)) => {
+                        this.state.set_toast(msg, true);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     pub fn regenerate_profile_avatar(&mut self, cx: &mut Context<Self>) {
@@ -463,9 +518,16 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
+            let _ = locale;
+            let req = UpdateProfileRequest {
+                full_name: None,
+                birth_date: None,
+                phone: None,
+                gender: None,
+                avatar_url: None,
+                regenerate_avatar: true,
+            };
+            self.patch_profile_web(req, "settings.avatar_updated", cx);
         }
     }
 
@@ -952,9 +1014,16 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
-            cx.notify();
+            let _ = locale;
+            let req = UpdateProfileRequest {
+                full_name: None,
+                birth_date: None,
+                phone: None,
+                gender: None,
+                avatar_url: None,
+                regenerate_avatar: true,
+            };
+            self.patch_profile_web(req, "settings.avatar_updated", cx);
         }
     }
 
