@@ -100,11 +100,14 @@ debug = false
 [profile.dev.build-override]
 opt-level = 3
 
-# Size-optimized WebAssembly profile for browser deployment.
-[profile.web]
-inherits = "release"
+# Size-optimized release profile for desktop, mobile (Android), and server builds.
+[profile.release]
 opt-level = "z"
 lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# Size-optimized WebAssembly profile for browser deployment.
+[profile.web]
+inherits = "release"

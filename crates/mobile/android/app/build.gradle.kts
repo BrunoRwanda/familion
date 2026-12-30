@@ -147,6 +147,20 @@ android {
         }
     }
 
+    packaging {
+        jniLibs {
+            // Compress libumuryango_mobile.so inside the APK to dramatically reduce download size.
+            useLegacyPackaging = true
+        }
+        resources {
+            excludes += setOf(
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1",
+                "DebugProbesKt.bin",
+            )
+        }
+    }
+
     lint {
         abortOnError = false
         checkReleaseBuilds = false
