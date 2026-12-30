@@ -76,7 +76,7 @@ async fn main() -> std::io::Result<()> {
 
     println!("[Familion] API server starting on http://{}:{}", host, port);
     println!(
-        "[Familion] Swagger UI documentation available at http://{}:{}/swagger-ui/",
+        "[Familion] Swagger UI documentation available at http://{}:{}/api/docs/",
         host, port
     );
 

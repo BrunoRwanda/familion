@@ -47,6 +47,7 @@ pub fn configure_app(cfg: &mut web::ServiceConfig) {
     .route("/", web::head().to(health_check))
     .route("/api/docs", web::get().to(redirect_to_api_docs))
     .route("/swagger-ui", web::get().to(redirect_to_api_docs))
+    .route("/swagger-ui/{_:.*}", web::get().to(redirect_to_api_docs))
     .route("/health", web::get().to(health_check))
     .route("/health", web::head().to(health_check))
     .route(
@@ -306,7 +307,12 @@ mod tests {
     #[actix_web::test]
     async fn api_docs_route_redirects_to_ui_and_legacy_path() {
         let app = test::init_service(App::new().configure(configure_app)).await;
-        for path in ["/api/docs", "/swagger-ui"] {
+        for path in [
+            "/api/docs",
+            "/swagger-ui",
+            "/swagger-ui/",
+            "/swagger-ui/index.html",
+        ] {
             let request = test::TestRequest::get().uri(path).to_request();
             let response = test::call_service(&app, request).await;
 
