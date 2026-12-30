@@ -18,7 +18,7 @@ use crate::screens::dashboard::formatters::{
 use crate::state::AppState;
 use crate::theme::SemanticTheme;
 
-const BIRTHDAY_EVENT_ID_SALT: u128 = 0x4249_5254_4844_4159;
+pub(crate) const BIRTHDAY_EVENT_ID_SALT: u128 = 0x4249_5254_4844_4159;
 
 #[derive(Debug, Clone)]
 pub struct ProjectsHeroViewModel {
@@ -110,8 +110,8 @@ impl ProjectsBoardSnapshot {
         } else {
             0.0
         };
-        let funded_pct_text =
-            t(locale, |m| m.projects.funded_pct_label).replace("{pct}", &format!("{funded_tenths:.1}"));
+        let funded_pct_text = t(locale, |m| m.projects.funded_pct_label)
+            .replace("{pct}", &format!("{funded_tenths:.1}"));
         let code = &state.display_currency;
         let rate = state.currency_rate_from_rwf;
         let target_rwf = format_display_money(total_target, code, rate);
@@ -261,10 +261,12 @@ impl ProjectsBoardSnapshot {
         let task_rows = tasks_raw
             .into_iter()
             .map(|p| {
-                let assignee_subtitle = p
-                    .assigned_to
-                    .and_then(|uid| state.actor_name(uid))
-                    .map(|name| t(locale, |m| m.projects.assigned_to_prefix).replace("{name}", &name));
+                let assignee_subtitle =
+                    p.assigned_to
+                        .and_then(|uid| state.actor_name(uid))
+                        .map(|name| {
+                            t(locale, |m| m.projects.assigned_to_prefix).replace("{name}", &name)
+                        });
                 let due_label = format_task_due_datetime(
                     locale,
                     p.target_end_date,
@@ -300,7 +302,7 @@ type EventSortKey = (
     String,
 );
 
-fn collect_birthday_candidates(state: &AppState) -> Vec<(Uuid, String, NaiveDate)> {
+pub(crate) fn collect_birthday_candidates(state: &AppState) -> Vec<(Uuid, String, NaiveDate)> {
     let mut seen_users = HashSet::new();
     let mut candidates = Vec::new();
 
@@ -379,7 +381,8 @@ fn build_birthday_event_rows(
                 } else {
                     "projects.birthday_turning_age"
                 };
-                let age_text = t_dyn(locale, age_key).replace("{age}", &occ.turning_age.to_string());
+                let age_text =
+                    t_dyn(locale, age_key).replace("{age}", &occ.turning_age.to_string());
                 format!("{badge} · {age_text}")
             } else {
                 badge

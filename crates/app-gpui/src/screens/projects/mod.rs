@@ -1,5 +1,8 @@
 //! Unified Projects, Events & Birthdays, and Household To-Do List Planning Board (`Screen::Projects`).
 
+pub mod event_detail;
+pub mod event_detail_birthday;
+pub mod event_detail_custom;
 pub mod hero_card;
 pub mod item_cards;
 pub mod metrics;
@@ -37,6 +40,17 @@ impl ProjectsScreen {
         window: &Window,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
+        if let Some(event_id) = state.selected_event_id {
+            return event_detail::EventDetailView::render(
+                "screen-event-detail",
+                state,
+                event_id,
+                theme,
+                window,
+                cx,
+            )
+            .into_any_element();
+        }
         if let Some(project_id) = state.selected_project_id {
             return project_detail::ProjectDetailView::render(
                 "screen-project-detail",

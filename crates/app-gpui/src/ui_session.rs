@@ -45,6 +45,7 @@ pub struct ViewSnapshot {
     pub notifications_unread_only: bool,
     pub selected_loan_id: Option<Uuid>,
     pub selected_project_id: Option<Uuid>,
+    pub selected_event_id: Option<Uuid>,
     pub selected_wallet_id: Option<Uuid>,
     pub selected_recurring_rule_id: Option<Uuid>,
     pub selected_member_id: Option<Uuid>,
@@ -132,6 +133,7 @@ impl UiSessionSnapshot {
                 notifications_unread_only: state.notifications_unread_only,
                 selected_loan_id: state.selected_loan_id,
                 selected_project_id: state.selected_project_id,
+                selected_event_id: state.selected_event_id,
                 selected_wallet_id: state.selected_wallet_id,
                 selected_recurring_rule_id: state.selected_recurring_rule_id,
                 selected_member_id: state.selected_member_id,
@@ -201,6 +203,7 @@ impl UiSessionSnapshot {
             state.notifications_unread_only = v.notifications_unread_only;
             state.selected_loan_id = v.selected_loan_id;
             state.selected_project_id = v.selected_project_id;
+            state.selected_event_id = v.selected_event_id;
             state.selected_wallet_id = v.selected_wallet_id;
             state.selected_recurring_rule_id = v.selected_recurring_rule_id;
             state.selected_member_id = v.selected_member_id;

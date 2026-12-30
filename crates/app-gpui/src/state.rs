@@ -207,6 +207,7 @@ pub struct AppState {
     pub recurring_detail_return_screen: Option<Screen>,
     pub selected_loan_id: Option<Uuid>,
     pub selected_project_id: Option<Uuid>,
+    pub selected_event_id: Option<Uuid>,
     pub selected_wallet_id: Option<Uuid>,
     pub loan_payments: Vec<crate::state_types::LoanPaymentRecord>,
     pub projects: Vec<Project>,
@@ -447,6 +448,7 @@ impl Default for AppState {
             recurring_detail_return_screen: None,
             selected_loan_id: None,
             selected_project_id: None,
+            selected_event_id: None,
             selected_wallet_id: None,
             loan_payments: Vec::new(),
             projects: Vec::new(),
@@ -695,6 +697,7 @@ impl AppState {
         self.recurring_detail_return_screen = None;
         self.selected_loan_id = None;
         self.selected_project_id = None;
+        self.selected_event_id = None;
         self.selected_wallet_id = None;
         self.loan_payments.clear();
         self.projects.clear();
@@ -759,6 +762,7 @@ impl AppState {
         self.recurring_detail_return_screen = None;
         self.selected_loan_id = None;
         self.selected_project_id = None;
+        self.selected_event_id = None;
         self.selected_wallet_id = None;
         self.auth_prefs_open = false;
         self.auth_theme_dialog_open = false;

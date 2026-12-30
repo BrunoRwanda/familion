@@ -669,16 +669,13 @@ fn render_event_row(
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
-    let project_id = item.id;
+    let event_id = item.id;
     let is_linked = item.is_linked;
     let is_birthday = item.is_birthday;
     let is_birthday_today = item.is_birthday_today;
-    let title_for_modal = item.title.clone();
-    let remaining = item.remaining;
-    let wallet_name = item.wallet_name.clone();
 
-    let mut row = div()
-        .id(format!("event-project-row-{project_id}"))
+    div()
+        .id(format!("event-project-row-{event_id}"))
         .w_full()
         .p(px(10.0))
         .rounded(theme.radius_md())
@@ -689,12 +686,17 @@ fn render_event_row(
         } else {
             theme.border_subtle
         })
+        .cursor_pointer()
+        .hover(|s| s.border_color(theme.primary.opacity(0.65)))
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.open_event_detail(event_id, cx);
+        }))
         .flex()
         .flex_row()
         .items_center()
         .justify_between()
         .gap(px(10.0))
-        // Red rounded MMM / DD calendar badge
+        // Rounded MMM / DD calendar badge
         .child(
             div()
                 .w(px(38.0))
@@ -758,7 +760,7 @@ fn render_event_row(
                 .flex()
                 .flex_row()
                 .items_center()
-                .gap(px(5.0))
+                .gap(px(6.0))
                 .children(is_birthday.then(|| {
                     app_icon(
                         AppIcon::Calendar,
@@ -789,28 +791,14 @@ fn render_event_row(
                             theme.text_muted
                         })
                         .child(item.status_text.clone()),
-                ),
-        );
-
-    if is_linked {
-        row = row
-            .cursor_pointer()
-            .hover(|s| s.border_color(theme.primary.opacity(0.65)))
-            .on_click(cx.listener(move |this, _, window, cx| {
-                this.open_modal(
-                    ActiveModal::AllocateProject {
-                        project_id,
-                        title: title_for_modal.clone(),
-                        remaining,
-                        wallet_name: wallet_name.clone(),
-                    },
-                    window,
-                    cx,
-                );
-            }));
-    }
-
-    row
+                )
+                .child(app_icon(
+                    AppIcon::ChevronRight,
+                    IconSize::Xs,
+                    IconTone::Muted,
+                    theme,
+                )),
+        )
 }
 
 fn render_task_row(

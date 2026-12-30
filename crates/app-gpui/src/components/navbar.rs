@@ -385,6 +385,21 @@ impl Navbar {
         }
 
         if state.current_screen == Screen::Projects {
+            if let Some(eid) = state.selected_event_id
+                && let Some(title) =
+                    crate::screens::projects::event_detail::resolve_event_title(state, eid)
+            {
+                return bar
+                    .child(render_mobile_back_button(
+                        "navbar-event-detail-back-btn",
+                        title,
+                        theme,
+                        cx.listener(|this, _, _, cx| {
+                            this.close_event_detail(cx);
+                        }),
+                    ))
+                    .into_any_element();
+            }
             if let Some(pid) = state.selected_project_id
                 && let Some(project) = state.projects.iter().find(|p| p.id == pid)
             {
@@ -594,14 +609,16 @@ pub(crate) fn build_workspace_menu_content(
     let is_family_scope = state.active_scope.is_family();
     let active_family_id = state.active_scope.family_id();
 
-    let mut personal_item =
-        DropdownMenuItem::new("navbar-ws-personal", t(loc, |m| m.scopes.personal_workspace))
-            .icon(AppIcon::PersonalWallet)
-            .uppercase(false)
-            .theme(theme)
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.switch_to_personal_scope(cx);
-            }));
+    let mut personal_item = DropdownMenuItem::new(
+        "navbar-ws-personal",
+        t(loc, |m| m.scopes.personal_workspace),
+    )
+    .icon(AppIcon::PersonalWallet)
+    .uppercase(false)
+    .theme(theme)
+    .on_click(cx.listener(|this, _, _, cx| {
+        this.switch_to_personal_scope(cx);
+    }));
     if !is_family_scope {
         personal_item = personal_item.child(div().ml_auto().child(app_icon(
             AppIcon::Check,
@@ -637,13 +654,16 @@ pub(crate) fn build_workspace_menu_content(
     }
 
     let mut action_group = DropdownMenuGroup::new().child(
-        DropdownMenuItem::new("navbar-ws-create-join", t(loc, |m| m.members.setup_family_btn))
-            .icon(AppIcon::Add)
-            .uppercase(false)
-            .theme(theme)
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.open_family_settings(cx);
-            })),
+        DropdownMenuItem::new(
+            "navbar-ws-create-join",
+            t(loc, |m| m.members.setup_family_btn),
+        )
+        .icon(AppIcon::Add)
+        .uppercase(false)
+        .theme(theme)
+        .on_click(cx.listener(|this, _, _, cx| {
+            this.open_family_settings(cx);
+        })),
     );
 
     if include_search_action {

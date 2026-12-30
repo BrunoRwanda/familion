@@ -259,8 +259,10 @@ impl RootView {
 
         let name = form.primary_text.trim().to_string();
         if name.is_empty() {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.projects.name_required), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.projects.name_required),
+                true,
+            );
             cx.notify();
             return;
         }
@@ -370,6 +372,9 @@ impl RootView {
         if self.state.selected_project_id == Some(project_id) {
             self.state.selected_project_id = None;
         }
+        if self.state.selected_event_id == Some(project_id) {
+            self.state.selected_event_id = None;
+        }
         self.state.active_modal = None;
 
         #[cfg(not(target_arch = "wasm32"))]
@@ -392,8 +397,10 @@ impl RootView {
 
         let name = form.primary_text.trim().to_string();
         if name.is_empty() {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.projects.name_required), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.projects.name_required),
+                true,
+            );
             cx.notify();
             return;
         }
@@ -583,8 +590,10 @@ impl RootView {
                 assigned_to,
                 description,
             );
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.network_offline),
+                true,
+            );
             cx.notify();
         }
     }
@@ -685,8 +694,10 @@ impl RootView {
         #[cfg(target_arch = "wasm32")]
         {
             let _ = (project_id, amount, source_wallet_id);
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.network_offline),
+                true,
+            );
             cx.notify();
         }
     }
@@ -724,8 +735,10 @@ impl RootView {
         }
         self.sync_android_local_reminders();
         self.state.active_modal = None;
-        self.state
-            .set_toast(umuryango_i18n::t(locale, |m| m.projects.project_created), false);
+        self.state.set_toast(
+            umuryango_i18n::t(locale, |m| m.projects.project_created),
+            false,
+        );
         cx.notify();
     }
 

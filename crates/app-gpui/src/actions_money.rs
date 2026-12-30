@@ -160,12 +160,25 @@ impl RootView {
 
     pub fn open_project_detail(&mut self, project_id: uuid::Uuid, cx: &mut Context<Self>) {
         self.select_screen(Screen::Projects, cx);
+        self.state.selected_event_id = None;
         self.state.selected_project_id = Some(project_id);
         cx.notify();
     }
 
     pub fn close_project_detail(&mut self, cx: &mut Context<Self>) {
         self.state.selected_project_id = None;
+        cx.notify();
+    }
+
+    pub fn open_event_detail(&mut self, event_id: uuid::Uuid, cx: &mut Context<Self>) {
+        self.select_screen(Screen::Projects, cx);
+        self.state.selected_project_id = None;
+        self.state.selected_event_id = Some(event_id);
+        cx.notify();
+    }
+
+    pub fn close_event_detail(&mut self, cx: &mut Context<Self>) {
+        self.state.selected_event_id = None;
         cx.notify();
     }
 
