@@ -1,4 +1,4 @@
-//! Auto-generated birthday event detail sections (hero, celebrant metadata, and related plans).
+//! Auto-generated birthday detail view: unified celebrant card + related plans.
 
 use chrono::Datelike;
 use gpui_kit::{
@@ -20,7 +20,7 @@ use crate::theme::SemanticTheme;
 
 use super::event_detail::{
     BirthdayEventDetail, find_related_events_for_birthday, render_calendar_badge,
-    render_desktop_back_title, render_meta_row,
+    render_desktop_back_title,
 };
 
 #[allow(clippy::too_many_arguments)]
@@ -49,6 +49,23 @@ pub(crate) fn render_birthday_event_content(
     } else {
         t(loc, |m| m.projects.birthday_badge)
     };
+
+    let next_date_text = format!(
+        "{}, {}",
+        format_short_month_day(loc, birthday.next_date),
+        birthday.next_date.year()
+    );
+    let birth_date_text = format!(
+        "{}, {}",
+        format_short_month_day(loc, birthday.birth_date),
+        birthday.birth_date.year()
+    );
+
+    let mut meta_parts = vec![next_date_text, birth_date_text];
+    if let Some(ref phone) = birthday.phone {
+        meta_parts.push(phone.clone());
+    }
+    let meta_line = meta_parts.join(" · ");
 
     let mut content = div()
         .w_full()
@@ -108,21 +125,21 @@ pub(crate) fn render_birthday_event_content(
 
     let hero_bg = linear_gradient(
         135.0,
-        linear_color_stop(theme.primary.opacity(0.22), 0.0),
-        linear_color_stop(surface.card_bg, 0.72),
+        linear_color_stop(theme.primary.opacity(0.18), 0.0),
+        linear_color_stop(surface.card_bg, 0.60),
     )
     .color_space(ColorSpace::Oklab);
 
     let hero = div()
         .w_full()
-        .p(px(18.0))
-        .rounded(theme.radius_lg())
+        .p(px(if mobile { 16.0 } else { 20.0 }))
+        .rounded(theme.radius_2xl())
         .bg(hero_bg)
         .border_1()
         .border_color(if birthday.is_today {
             theme.primary.opacity(0.65)
         } else {
-            theme.primary.opacity(0.35)
+            surface.card_border
         })
         .flex()
         .flex_col()
@@ -152,14 +169,7 @@ pub(crate) fn render_birthday_event_content(
                         .min_w_0()
                         .flex()
                         .flex_col()
-                        .gap(px(6.0))
-                        .child(
-                            div()
-                                .text_lg()
-                                .font_weight(FontWeight::BOLD)
-                                .text_color(theme.text_primary)
-                                .child(birthday.title.clone()),
-                        )
+                        .gap(px(5.0))
                         .child(
                             div()
                                 .flex()
@@ -175,16 +185,26 @@ pub(crate) fn render_birthday_event_content(
                                 .child(
                                     div()
                                         .text_xs()
-                                        .font_weight(FontWeight::MEDIUM)
-                                        .text_color(theme.text_secondary)
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(theme.text_primary)
                                         .child(age_subtitle),
                                 ),
+                        )
+                        .child(
+                            div()
+                                .w_full()
+                                .text_xs()
+                                .text_color(theme.text_secondary)
+                                .child(meta_line),
                         ),
                 ),
         )
         .children(mobile.then(|| {
             div()
                 .w_full()
+                .pt(px(12.0))
+                .border_t_1()
+                .border_color(surface.divider)
                 .grid()
                 .grid_cols(if birthday.can_view_member { 2 } else { 1 })
                 .gap(px(8.0))
@@ -215,85 +235,17 @@ pub(crate) fn render_birthday_event_content(
                 )
         }));
 
-    let next_date_text = format!(
-        "{}, {} · {}",
-        format_short_month_day(loc, birthday.next_date),
-        birthday.next_date.year(),
-        birthday.countdown_text
-    );
-    let birth_date_text = format!(
-        "{}, {}",
-        format_short_month_day(loc, birthday.birth_date),
-        birthday.birth_date.year()
-    );
-
-    let mut details_card = div()
-        .w_full()
-        .p(px(16.0))
-        .rounded(theme.radius_lg())
-        .bg(surface.card_bg)
-        .border_1()
-        .border_color(surface.card_border)
-        .flex()
-        .flex_col()
-        .gap(px(10.0))
-        .child(
-            div()
-                .text_sm()
-                .font_weight(FontWeight::BOLD)
-                .text_color(theme.text_primary)
-                .child(t(loc, |m| m.projects.birthday_details_title)),
-        )
-        .child(render_meta_row(
-            t(loc, |m| m.projects.birthday_celebrant_label),
-            birthday.member_name.clone(),
-            false,
-            &surface,
-            theme,
-        ))
-        .child(render_meta_row(
-            t(loc, |m| m.projects.birthday_next_date_label),
-            next_date_text,
-            true,
-            &surface,
-            theme,
-        ))
-        .child(render_meta_row(
-            t(loc, |m| m.projects.birthday_birth_date_label),
-            birth_date_text,
-            true,
-            &surface,
-            theme,
-        ))
-        .child(render_meta_row(
-            t(loc, |m| m.projects.birthday_age_label),
-            birthday.turning_age.to_string(),
-            true,
-            &surface,
-            theme,
-        ));
-
-    if let Some(ref phone) = birthday.phone {
-        details_card = details_card.child(render_meta_row(
-            t(loc, |m| m.auth.phone_number),
-            phone.clone(),
-            true,
-            &surface,
-            theme,
-        ));
-    }
-
     let related = find_related_events_for_birthday(state, birthday);
     let mut related_card = div()
         .w_full()
-        .p(px(16.0))
-        .rounded(theme.radius_lg())
+        .p(px(if mobile { 16.0 } else { 20.0 }))
+        .rounded(theme.radius_2xl())
         .bg(surface.card_bg)
         .border_1()
         .border_color(surface.card_border)
         .flex()
         .flex_col()
-        .gap(px(10.0))
+        .gap(px(12.0))
         .child(
             div()
                 .w_full()
@@ -435,5 +387,5 @@ pub(crate) fn render_birthday_event_content(
         ));
     }
 
-    content.child(hero).child(details_card).child(related_card)
+    content.child(hero).child(related_card)
 }

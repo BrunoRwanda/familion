@@ -13,7 +13,6 @@ use uuid::Uuid;
 
 use crate::RootView;
 use crate::common::{Button, ButtonSize, ButtonVariant, ScrollArea, ScrollbarMode};
-use crate::components::dashboard::DashboardSurface;
 use crate::components::icon::{AppIcon, IconSize};
 use crate::hooks::use_mobile::is_mobile;
 use crate::screens::dashboard::formatters::month_short_name;
@@ -323,36 +322,6 @@ pub(crate) fn render_calendar_badge(
                 .text_color(gpui_kit::white())
                 .child(day.to_string()),
         )
-}
-
-pub(crate) fn render_meta_row(
-    label: String,
-    value: String,
-    top_divider: bool,
-    surface: &DashboardSurface,
-    theme: &SemanticTheme,
-) -> impl IntoElement {
-    let mut row = div()
-        .w_full()
-        .pt(px(if top_divider { 10.0 } else { 2.0 }))
-        .flex()
-        .flex_row()
-        .items_center()
-        .justify_between()
-        .gap(px(12.0))
-        .child(div().text_xs().text_color(theme.text_muted).child(label))
-        .child(
-            div()
-                .text_xs()
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(theme.text_primary)
-                .child(value),
-        );
-
-    if top_divider {
-        row = row.border_t_1().border_color(surface.divider);
-    }
-    row
 }
 
 fn render_not_found(

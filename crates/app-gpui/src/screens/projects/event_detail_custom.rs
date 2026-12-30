@@ -1,4 +1,4 @@
-//! Custom / scheduled event detail sections (hero, metadata, funding progress, and activity).
+//! Custom / scheduled event detail view: unified summary card + related activity.
 
 use chrono::{Datelike, NaiveDate};
 use gpui_kit::{
@@ -21,7 +21,7 @@ use crate::screens::dashboard::formatters::{format_short_month_day, month_short_
 use crate::state::{ActiveModal, AppState};
 use crate::theme::SemanticTheme;
 
-use super::event_detail::{render_calendar_badge, render_desktop_back_title, render_meta_row};
+use super::event_detail::{render_calendar_badge, render_desktop_back_title};
 use super::metrics::format_relative_countdown;
 
 #[allow(clippy::too_many_arguments)]
@@ -147,26 +147,20 @@ pub(crate) fn render_custom_event_content(
         );
     }
 
-    content = content
-        .child(render_custom_event_hero(
-            event, state, today, mobile, loc, theme, cx,
-        ))
-        .child(render_custom_event_details_card(
-            event, state, today, loc, theme,
-        ));
+    content = content.child(render_unified_event_card(
+        event, state, today, mobile, loc, theme, cx,
+    ));
 
     if is_linked {
-        content = content
-            .child(render_event_funding_card(event, state, mobile, loc, theme))
-            .child(render_event_activity_card(
-                event, state, mobile, loc, theme, cx,
-            ));
+        content = content.child(render_event_activity_card(
+            event, state, mobile, loc, theme, cx,
+        ));
     }
 
     content
 }
 
-fn render_custom_event_hero(
+fn render_unified_event_card(
     event: &Project,
     state: &AppState,
     today: NaiveDate,
@@ -180,17 +174,22 @@ fn render_custom_event_hero(
     let is_linked = event.is_linked_to_savings();
     let is_completed = event.is_completed || event.status == ProjectStatus::Completed;
     let remaining = event.remaining_amount();
+    let pct = event.funding_pct().clamp(0, 100);
+    let code = &state.display_currency;
+    let rate = state.currency_rate_from_rwf;
     let title_for_alloc = event.name.clone();
     let title_for_delete = event.name.clone();
-    let wallet_for_alloc = event
+
+    let wallet_name = event
         .linked_wallet_id
         .map(|wid| state.wallet_name(wid))
         .filter(|w| w != "\u{2014}");
 
-    let (month_badge, day_badge, countdown_label) = match event.target_end_date {
+    let (month_badge, day_badge, date_text, countdown_label) = match event.target_end_date {
         Some(d) => (
             month_short_name(loc, d.month()).to_uppercase(),
             format!("{:02}", d.day()),
+            format!("{}, {}", format_short_month_day(loc, d), d.year()),
             format_relative_countdown(loc, d, today),
         ),
         None => (
@@ -200,13 +199,28 @@ fn render_custom_event_hero(
                 .collect::<String>(),
             "--".to_string(),
             t(loc, |m| m.projects.ongoing_label),
+            t(loc, |m| m.projects.ongoing_label),
         ),
     };
 
-    let status_label = if is_completed {
+    let organizer = event
+        .assigned_to
+        .and_then(|uid| state.actor_name(uid))
+        .map(|name| t(loc, |m| m.projects.assigned_to_prefix).replace("{name}", &name));
+
+    let mut meta_parts = vec![date_text];
+    if let Some(org) = organizer {
+        meta_parts.push(org);
+    }
+    if let Some(ref w) = wallet_name {
+        meta_parts.push(w.clone());
+    }
+    let meta_line = meta_parts.join(" · ");
+
+    let status_pill_text = if is_completed {
         t(loc, |m| m.projects.status_completed)
     } else if is_linked {
-        t(loc, |m| m.projects.linked_funded_pct).replace("{pct}", &event.funding_pct().to_string())
+        t(loc, |m| m.projects.linked_funded_pct).replace("{pct}", &pct.to_string())
     } else {
         t(loc, |m| m.projects.no_money_needed)
     };
@@ -219,93 +233,197 @@ fn render_custom_event_hero(
 
     let hero_bg = linear_gradient(
         135.0,
-        linear_color_stop(theme.primary.opacity(0.18), 0.0),
-        linear_color_stop(surface.card_bg, 0.72),
+        linear_color_stop(theme.primary.opacity(0.14), 0.0),
+        linear_color_stop(surface.card_bg, 0.55),
     )
     .color_space(ColorSpace::Oklab);
 
-    div()
+    let stat_col = |label: String, value: String, color: gpui_kit::Hsla| {
+        div()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .gap(px(2.0))
+            .child(
+                div()
+                    .text_size(px(11.0))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(theme.text_muted)
+                    .child(label),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(color)
+                    .child(value),
+            )
+    };
+
+    let mut card = div()
         .w_full()
-        .p(px(18.0))
-        .rounded(theme.radius_lg())
+        .p(px(if mobile { 16.0 } else { 20.0 }))
+        .rounded(theme.radius_2xl())
         .bg(hero_bg)
         .border_1()
-        .border_color(theme.primary.opacity(0.35))
+        .border_color(surface.card_border)
         .flex()
         .flex_col()
         .gap(px(14.0))
+        // Top strip: calendar badge + concise metadata + status pills
         .child(
             div()
                 .w_full()
                 .flex()
                 .flex_row()
                 .items_center()
-                .gap(px(14.0))
-                .child(render_calendar_badge(
-                    &month_badge,
-                    &day_badge,
-                    false,
-                    theme,
-                ))
+                .justify_between()
+                .gap(px(12.0))
                 .child(
                     div()
                         .flex_1()
                         .min_w_0()
                         .flex()
-                        .flex_col()
-                        .gap(px(6.0))
+                        .flex_row()
+                        .items_center()
+                        .gap(px(14.0))
+                        .child(render_calendar_badge(
+                            &month_badge,
+                            &day_badge,
+                            false,
+                            theme,
+                        ))
                         .child(
                             div()
-                                .text_lg()
-                                .font_weight(FontWeight::BOLD)
-                                .text_color(theme.text_primary)
-                                .child(event.name.clone()),
-                        )
-                        .child(
-                            div()
+                                .flex_1()
+                                .min_w_0()
                                 .flex()
-                                .flex_row()
-                                .flex_wrap()
-                                .items_center()
-                                .gap(px(6.0))
-                                .child(Badge::new(countdown_label).secondary().theme(theme))
+                                .flex_col()
+                                .gap(px(5.0))
                                 .child(
                                     div()
-                                        .px(px(8.0))
-                                        .py(px(2.0))
-                                        .rounded_full()
-                                        .bg(if is_linked || is_completed {
-                                            surface.emerald.opacity(0.16)
-                                        } else {
-                                            theme.bg_elevated
-                                        })
+                                        .flex()
+                                        .flex_row()
+                                        .flex_wrap()
+                                        .items_center()
+                                        .gap(px(6.0))
+                                        .child(Badge::new(countdown_label).secondary().theme(theme))
+                                        .child(
+                                            div()
+                                                .px(px(8.0))
+                                                .py(px(2.0))
+                                                .rounded_full()
+                                                .bg(if is_linked || is_completed {
+                                                    surface.emerald.opacity(0.16)
+                                                } else {
+                                                    theme.bg_elevated
+                                                })
+                                                .text_xs()
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(if is_linked || is_completed {
+                                                    surface.emerald
+                                                } else {
+                                                    theme.text_muted
+                                                })
+                                                .child(status_pill_text),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .w_full()
                                         .text_xs()
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .text_color(if is_linked || is_completed {
-                                            surface.emerald
-                                        } else {
-                                            theme.text_muted
-                                        })
-                                        .child(status_label),
+                                        .text_color(theme.text_secondary)
+                                        .child(meta_line),
                                 ),
                         ),
                 ),
         )
+        // Optional description — plain, breathable, zero nested box
         .children(desc_opt.map(|d| {
             div()
                 .w_full()
-                .p(px(12.0))
-                .rounded(theme.radius_md())
-                .bg(theme.bg_canvas.opacity(0.7))
-                .border_1()
-                .border_color(theme.border_subtle)
-                .text_xs()
+                .text_sm()
                 .text_color(theme.text_secondary)
                 .child(d.to_string())
-        }))
-        .children(mobile.then(|| {
+        }));
+
+    // Integrated funding progress & 3-column inline stats when linked to savings
+    if is_linked {
+        card = card.child(
             div()
                 .w_full()
+                .pt(px(14.0))
+                .border_t_1()
+                .border_color(surface.divider)
+                .flex()
+                .flex_col()
+                .gap(px(12.0))
+                .child(
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap(px(10.0))
+                        .child(
+                            div().flex_1().min_w_0().child(
+                                ProgressTrack::new()
+                                    .h(px(6.0))
+                                    .rounded(PresetRadius::FULL)
+                                    .bg(theme.bg_elevated)
+                                    .theme(theme)
+                                    .child(
+                                        ProgressIndicator::new(pct as f32)
+                                            .color(surface.emerald)
+                                            .rounded(PresetRadius::FULL)
+                                            .theme(theme),
+                                    ),
+                            ),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(surface.emerald)
+                                .child(format!("{pct}%")),
+                        ),
+                )
+                .child(
+                    div()
+                        .w_full()
+                        .grid()
+                        .grid_cols(if mobile { 2 } else { 3 })
+                        .gap(px(12.0))
+                        .child(stat_col(
+                            t(loc, |m| m.projects.target_amount),
+                            format_display_money(event.target_amount, code, rate),
+                            theme.text_primary,
+                        ))
+                        .child(stat_col(
+                            t(loc, |m| m.projects.saved_caps),
+                            format_display_money(event.allocated_amount, code, rate),
+                            surface.emerald,
+                        ))
+                        .child(stat_col(
+                            t(loc, |m| m.projects.remaining_caps),
+                            format_display_money(remaining, code, rate),
+                            if remaining <= Decimal::ZERO {
+                                surface.emerald
+                            } else {
+                                surface.coral
+                            },
+                        )),
+                ),
+        );
+    }
+
+    if mobile {
+        card = card.child(
+            div()
+                .w_full()
+                .pt(px(12.0))
+                .border_t_1()
+                .border_color(surface.divider)
                 .flex()
                 .flex_col()
                 .gap(px(8.0))
@@ -322,7 +440,7 @@ fn render_custom_event_hero(
                                         project_id: event_id,
                                         title: title_for_alloc.clone(),
                                         remaining,
-                                        wallet_name: wallet_for_alloc.clone(),
+                                        wallet_name: wallet_name.clone(),
                                     },
                                     window,
                                     cx,
@@ -386,223 +504,11 @@ fn render_custom_event_hero(
                                     );
                                 })),
                         ),
-                )
-        }))
-}
-
-fn render_custom_event_details_card(
-    event: &Project,
-    state: &AppState,
-    today: NaiveDate,
-    loc: Locale,
-    theme: &SemanticTheme,
-) -> impl IntoElement {
-    let surface = DashboardSurface::from_theme(theme);
-    let date_value = match event.target_end_date {
-        Some(d) => format!(
-            "{}, {} · {}",
-            format_short_month_day(loc, d),
-            d.year(),
-            format_relative_countdown(loc, d, today)
-        ),
-        None => t(loc, |m| m.projects.ongoing_label),
-    };
-    let organizer_value = event
-        .assigned_to
-        .and_then(|uid| state.actor_name(uid))
-        .unwrap_or_else(|| t(loc, |m| m.projects.unassigned_member));
-    let creator_value = state
-        .actor_name(event.created_by)
-        .unwrap_or_else(|| t(loc, |m| m.projects.unassigned_member));
-    let status_value = if event.is_completed || event.status == ProjectStatus::Completed {
-        t(loc, |m| m.projects.status_completed)
-    } else if event.status == ProjectStatus::InProgress {
-        t(loc, |m| m.projects.status_in_progress)
-    } else {
-        t(loc, |m| m.projects.status_active)
-    };
-    let wallet_name = event
-        .linked_wallet_id
-        .map(|wid| state.wallet_name(wid))
-        .filter(|w| w != "\u{2014}");
-    let budget_value = if event.is_linked_to_savings() {
-        let pct_label = t(loc, |m| m.projects.linked_funded_pct)
-            .replace("{pct}", &event.funding_pct().to_string());
-        match wallet_name {
-            Some(w) => format!("{pct_label} · {w}"),
-            None => pct_label,
-        }
-    } else {
-        t(loc, |m| m.projects.no_money_needed)
-    };
-
-    div()
-        .w_full()
-        .p(px(16.0))
-        .rounded(theme.radius_lg())
-        .bg(surface.card_bg)
-        .border_1()
-        .border_color(surface.card_border)
-        .flex()
-        .flex_col()
-        .gap(px(10.0))
-        .child(
-            div()
-                .text_sm()
-                .font_weight(FontWeight::BOLD)
-                .text_color(theme.text_primary)
-                .child(t(loc, |m| m.projects.event_details_title)),
-        )
-        .child(render_meta_row(
-            t(loc, |m| m.projects.event_date_label),
-            date_value,
-            false,
-            &surface,
-            theme,
-        ))
-        .child(render_meta_row(
-            t(loc, |m| m.projects.organizer_label),
-            organizer_value,
-            true,
-            &surface,
-            theme,
-        ))
-        .child(render_meta_row(
-            t(loc, |m| m.projects.event_budget_label),
-            budget_value,
-            true,
-            &surface,
-            theme,
-        ))
-        .child(render_meta_row(
-            t(loc, |m| m.projects.event_status_label),
-            status_value,
-            true,
-            &surface,
-            theme,
-        ))
-        .child(render_meta_row(
-            t(loc, |m| m.projects.event_created_by_label),
-            creator_value,
-            true,
-            &surface,
-            theme,
-        ))
-}
-
-fn render_event_funding_card(
-    event: &Project,
-    state: &AppState,
-    mobile: bool,
-    loc: Locale,
-    theme: &SemanticTheme,
-) -> impl IntoElement {
-    let surface = DashboardSurface::from_theme(theme);
-    let pct = event.funding_pct().clamp(0, 100);
-    let code = &state.display_currency;
-    let rate = state.currency_rate_from_rwf;
-    let remaining = event.remaining_amount();
-
-    let kpi_card = |label: String, val: String, accent: gpui_kit::Hsla| {
-        div()
-            .min_w_0()
-            .p(px(12.0))
-            .rounded(theme.radius_md())
-            .bg(theme.bg_canvas)
-            .border_1()
-            .border_color(theme.border_subtle)
-            .flex()
-            .flex_col()
-            .gap(px(4.0))
-            .child(
-                div()
-                    .text_xs()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(theme.text_muted)
-                    .child(label),
-            )
-            .child(
-                div()
-                    .text_sm()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(accent)
-                    .child(val),
-            )
-    };
-
-    let cols = if mobile { 2 } else { 3 };
-
-    div()
-        .w_full()
-        .p(px(16.0))
-        .rounded(theme.radius_lg())
-        .bg(surface.card_bg)
-        .border_1()
-        .border_color(surface.card_border)
-        .flex()
-        .flex_col()
-        .gap(px(12.0))
-        .child(
-            div()
-                .w_full()
-                .flex()
-                .flex_row()
-                .items_center()
-                .justify_between()
-                .child(
-                    div()
-                        .text_sm()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(theme.text_primary)
-                        .child(t(loc, |m| m.projects.event_funding_title)),
-                )
-                .child(
-                    div()
-                        .text_xs()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(surface.emerald)
-                        .child(format!("{pct}%")),
                 ),
-        )
-        .child(
-            ProgressTrack::new()
-                .h(px(6.0))
-                .rounded(PresetRadius::FULL)
-                .bg(theme.bg_elevated)
-                .theme(theme)
-                .child(
-                    ProgressIndicator::new(pct as f32)
-                        .color(surface.emerald)
-                        .rounded(PresetRadius::FULL)
-                        .theme(theme),
-                ),
-        )
-        .child(
-            div()
-                .w_full()
-                .grid()
-                .grid_cols(cols)
-                .gap(px(10.0))
-                .child(kpi_card(
-                    t(loc, |m| m.projects.target_amount),
-                    format_display_money(event.target_amount, code, rate),
-                    theme.text_primary,
-                ))
-                .child(kpi_card(
-                    t(loc, |m| m.projects.saved_caps),
-                    format_display_money(event.allocated_amount, code, rate),
-                    surface.emerald,
-                ))
-                .child(kpi_card(
-                    t(loc, |m| m.projects.remaining_caps),
-                    format_display_money(remaining, code, rate),
-                    if remaining <= Decimal::ZERO {
-                        surface.emerald
-                    } else {
-                        surface.coral
-                    },
-                )),
-        )
+        );
+    }
+
+    card
 }
 
 fn render_event_activity_card(
