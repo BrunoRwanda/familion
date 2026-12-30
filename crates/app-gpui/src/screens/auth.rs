@@ -409,7 +409,7 @@ impl AuthScreen {
                                                     .disabled(state.is_busy)
                                                     .child(umuryango_i18n::t(
                                                         state.locale,
-                                                        "common.back",
+                                                        |m| m.common.back,
                                                     ))
                                                     .on_click(cx.listener(|this, _, _, cx| {
                                                         this.handle_auth_back(cx)
@@ -464,7 +464,7 @@ impl AuthScreen {
                             .icon_start(AppIcon::ArrowLeft)
                             .theme(theme)
                             .disabled(state.is_busy)
-                            .child(umuryango_i18n::t(state.locale, "common.back"))
+                            .child(umuryango_i18n::t(state.locale, |m| m.common.back))
                             .on_click(cx.listener(|this, _, _, cx| this.handle_auth_back(cx)))
                             .into_any_element()
                     } else {
@@ -674,8 +674,8 @@ mod tests {
             "common.light_mode",
             "common.dark_mode",
         ] {
-            let en = umuryango_i18n::t(Locale::En, key);
-            let rw = umuryango_i18n::t(Locale::Rw, key);
+            let en = umuryango_i18n::t_dyn(Locale::En, key);
+            let rw = umuryango_i18n::t_dyn(Locale::Rw, key);
             assert_ne!(en, key, "Missing English key {key}");
             assert_ne!(rw, key, "Missing Kinyarwanda key {key}");
         }

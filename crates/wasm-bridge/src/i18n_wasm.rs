@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::str::FromStr;
-use umuryango_i18n::{Locale, t, t_args};
+use umuryango_i18n::{Locale, t_dyn, t_dyn_args};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -16,7 +16,7 @@ impl WasmLocalizer {
     #[wasm_bindgen]
     pub fn translate(&self, locale_str: &str, key: &str) -> String {
         let locale = Locale::from_str(locale_str).unwrap_or(Locale::Rw);
-        t(locale, key)
+        t_dyn(locale, key)
     }
 
     #[wasm_bindgen]
@@ -37,7 +37,7 @@ pub fn translate(locale: &str, key: &str, args_json: &str) -> String {
     let loc = Locale::from_str(locale).unwrap_or(Locale::Rw);
 
     if args_json.trim().is_empty() || args_json == "{}" || args_json == "null" {
-        return t(loc, key);
+        return t_dyn(loc, key);
     }
 
     if let Ok(map) = serde_json::from_str::<HashMap<String, serde_json::Value>>(args_json) {
@@ -57,9 +57,9 @@ pub fn translate(locale: &str, key: &str, args_json: &str) -> String {
             .iter()
             .map(|(k, v)| (k.as_str(), v.as_str()))
             .collect();
-        t_args(loc, key, &borrowed)
+        t_dyn_args(loc, key, &borrowed)
     } else {
-        t(loc, key)
+        t_dyn(loc, key)
     }
 }
 

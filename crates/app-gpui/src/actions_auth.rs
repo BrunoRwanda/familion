@@ -212,7 +212,7 @@ impl RootView {
         self.entity_modal_inputs.reset(window, cx);
         self.settings_inputs.clear_all(window, cx);
         self.state
-            .set_toast(umuryango_i18n::t(locale, "auth.logged_out"), false);
+            .set_toast(umuryango_i18n::t(locale, |m| m.auth.logged_out), false);
         cx.notify();
     }
 
@@ -241,7 +241,7 @@ impl RootView {
         .detach();
 
         self.state
-            .set_toast(umuryango_i18n::t(locale, "auth.session_expired"), true);
+            .set_toast(umuryango_i18n::t(locale, |m| m.auth.session_expired), true);
         cx.notify();
     }
 
@@ -361,7 +361,7 @@ impl RootView {
         ) {
             Ok(p) => p,
             Err(key) => {
-                self.state.auth_phone_error = Some(umuryango_i18n::t(locale, key));
+                self.state.auth_phone_error = Some(umuryango_i18n::t_dyn(locale, key));
                 cx.notify();
                 return;
             }
@@ -369,7 +369,7 @@ impl RootView {
         let password = self.state.auth_password.clone();
         if password.is_empty() {
             self.state.auth_password_error =
-                Some(umuryango_i18n::t(locale, "auth.password_required"));
+                Some(umuryango_i18n::t(locale, |m| m.auth.password_required));
             cx.notify();
             return;
         }
@@ -434,7 +434,7 @@ impl RootView {
 
         if full_name.is_empty() {
             self.state.auth_full_name_error =
-                Some(umuryango_i18n::t(locale, "auth.full_name_required"));
+                Some(umuryango_i18n::t(locale, |m| m.auth.full_name_required));
             cx.notify();
             return;
         }
@@ -444,13 +444,13 @@ impl RootView {
         ) {
             Ok(p) => p,
             Err(key) => {
-                self.state.auth_phone_error = Some(umuryango_i18n::t(locale, key));
+                self.state.auth_phone_error = Some(umuryango_i18n::t_dyn(locale, key));
                 cx.notify();
                 return;
             }
         };
         if !self.state.auth_terms_accepted {
-            self.state.auth_terms_error = Some(umuryango_i18n::t(locale, "legal.consent_required"));
+            self.state.auth_terms_error = Some(umuryango_i18n::t(locale, |m| m.legal.consent_required));
             cx.notify();
             return;
         }
@@ -463,19 +463,19 @@ impl RootView {
         ) {
             Ok(d) => d,
             Err(key) => {
-                self.state.auth_birth_date_error = Some(umuryango_i18n::t(locale, key));
+                self.state.auth_birth_date_error = Some(umuryango_i18n::t_dyn(locale, key));
                 cx.notify();
                 return;
             }
         };
         if !crate::screens::auth_register::is_strong_password(&password) {
-            self.state.auth_password_error = Some(umuryango_i18n::t(locale, "auth.password_weak"));
+            self.state.auth_password_error = Some(umuryango_i18n::t(locale, |m| m.auth.password_weak));
             cx.notify();
             return;
         }
         if password != confirm {
             self.state.auth_confirm_password_error =
-                Some(umuryango_i18n::t(locale, "auth.passwords_mismatch"));
+                Some(umuryango_i18n::t(locale, |m| m.auth.passwords_mismatch));
             cx.notify();
             return;
         }
@@ -655,7 +655,7 @@ impl RootView {
             "auth.login_success"
         };
         self.state
-            .set_toast(umuryango_i18n::t(self.state.locale, toast_key), false);
+            .set_toast(umuryango_i18n::t_dyn(self.state.locale, toast_key), false);
         cx.notify();
         self.start_realtime_listener(cx);
         self.start_offline_sync_loop(cx);
@@ -668,7 +668,7 @@ impl RootView {
         let normalized = match normalize_rw_phone_input(&self.state.onboarding_phone_draft) {
             Ok(p) => p,
             Err(key) => {
-                self.state.set_toast(umuryango_i18n::t(locale, key), true);
+                self.state.set_toast(umuryango_i18n::t_dyn(locale, key), true);
                 cx.notify();
                 return false;
             }
@@ -706,7 +706,7 @@ impl RootView {
         let name = self.state.onboarding_family_name.trim().to_string();
         if name.is_empty() {
             self.state.set_toast(
-                umuryango_i18n::t(locale, "onboarding.family_name_required"),
+                umuryango_i18n::t(locale, |m| m.onboarding.family_name_required),
                 true,
             );
             cx.notify();
@@ -719,7 +719,7 @@ impl RootView {
             .filter(|rel| allowed_roles.contains(rel))
         else {
             self.state
-                .set_toast(umuryango_i18n::t(locale, "onboarding.role_required"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.onboarding.role_required), true);
             cx.notify();
             return;
         };
@@ -734,7 +734,7 @@ impl RootView {
                     }
                 }
                 Err(key) => {
-                    self.state.set_toast(umuryango_i18n::t(locale, key), true);
+                    self.state.set_toast(umuryango_i18n::t_dyn(locale, key), true);
                     cx.notify();
                     return;
                 }
@@ -810,7 +810,7 @@ impl RootView {
                             this.state.set_toast(
                                 umuryango_i18n::t_args(
                                     locale,
-                                    "onboarding.family_created_code",
+                                    |m| m.onboarding.family_created_code,
                                     &[("code", &code)],
                                 ),
                                 false,

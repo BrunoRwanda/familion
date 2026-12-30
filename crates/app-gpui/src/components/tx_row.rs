@@ -20,9 +20,9 @@ impl TxRow {
 
     pub fn type_label(tx_type: TransactionType, locale: Locale) -> String {
         match tx_type {
-            TransactionType::Income => Translator::t(locale, terms::INCOME, None),
-            TransactionType::Expense => Translator::t(locale, terms::EXPENSE, None),
-            TransactionType::Handover => Translator::t(locale, terms::HANDOVER, None),
+            TransactionType::Income => Translator::t_dyn(locale, terms::INCOME, None),
+            TransactionType::Expense => Translator::t_dyn(locale, terms::EXPENSE, None),
+            TransactionType::Handover => Translator::t_dyn(locale, terms::HANDOVER, None),
         }
     }
 

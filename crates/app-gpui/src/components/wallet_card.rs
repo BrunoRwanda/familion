@@ -13,9 +13,9 @@ pub struct WalletCard;
 impl WalletCard {
     pub fn channel_label(channel: WalletChannel, locale: Locale) -> String {
         match channel {
-            WalletChannel::Bank => umuryango_i18n::t(locale, "wallets.channel_bank"),
-            WalletChannel::MobileMoney => umuryango_i18n::t(locale, "wallets.channel_momo"),
-            WalletChannel::CashInHand => umuryango_i18n::t(locale, "wallets.channel_cash"),
+            WalletChannel::Bank => umuryango_i18n::t(locale, |m| m.wallets.channel_bank),
+            WalletChannel::MobileMoney => umuryango_i18n::t(locale, |m| m.wallets.channel_momo),
+            WalletChannel::CashInHand => umuryango_i18n::t(locale, |m| m.wallets.channel_cash),
         }
     }
 
@@ -102,9 +102,9 @@ impl WalletCard {
                         .text_color(theme.text_muted)
                         .theme(theme)
                         .children(if is_family {
-                            let custodian_label = Translator::t(locale, terms::HELD_BY, None);
+                            let custodian_label = Translator::t_dyn(locale, terms::HELD_BY, None);
                             let fallback =
-                                umuryango_i18n::t(locale, "wallets.unassigned_custodian");
+                                umuryango_i18n::t(locale, |m| m.wallets.unassigned_custodian);
                             let name = custodian_name.unwrap_or(&fallback);
                             vec![
                                 app_icon(AppIcon::Members, IconSize::Xs, IconTone::Muted, theme)
@@ -116,7 +116,7 @@ impl WalletCard {
                         } else {
                             vec![
                                 div()
-                                    .child(Translator::t(locale, terms::PERSONAL_SCOPE, None))
+                                    .child(Translator::t_dyn(locale, terms::PERSONAL_SCOPE, None))
                                     .into_any_element(),
                             ]
                         }),

@@ -21,12 +21,12 @@ pub struct PeriodDropdown;
 impl PeriodDropdown {
     pub fn short_label(period: DashboardPeriod, locale: Locale, now: DateTime<Utc>) -> String {
         match period {
-            DashboardPeriod::CurrentMonth => t(locale, "money_page.period_this_month"),
-            DashboardPeriod::PreviousMonth => t(locale, "money_page.period_last_month"),
+            DashboardPeriod::CurrentMonth => t(locale, |m| m.money_page.period_this_month),
+            DashboardPeriod::PreviousMonth => t(locale, |m| m.money_page.period_last_month),
             DashboardPeriod::ThisYear => {
-                t(locale, "dashboard.period_this_year").replace("{year}", &now.year().to_string())
+                t(locale, |m| m.dashboard.period_this_year).replace("{year}", &now.year().to_string())
             }
-            DashboardPeriod::AllTime => t(locale, "dashboard.period_all_time"),
+            DashboardPeriod::AllTime => t(locale, |m| m.dashboard.period_all_time),
         }
     }
 

@@ -9,7 +9,7 @@ use umuryango_core_domain::models::{
     FamilyRelationship, FamilyRole, LoanDirection, LoanStatus, ProjectStatus, Transaction,
     TransactionType, WalletChannel,
 };
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t, t_dyn};
 
 use crate::common::currencies::{
     format_display_compact, format_display_compact_short, format_display_grouped_only,
@@ -167,7 +167,7 @@ impl DashboardSnapshot {
 
         let net_signed_rwf = format!("{} RWF", format_signed_grouped(net_savings));
         let footer_summary_text =
-            t(locale, "dashboard.net_flow_footer").replace("{amount}", &net_signed_rwf);
+            t(locale, |m| m.dashboard.net_flow_footer).replace("{amount}", &net_signed_rwf);
         let active_wallet_count = state
             .wallets
             .iter()
@@ -175,16 +175,16 @@ impl DashboardSnapshot {
             .count()
             .max(state.wallets.len());
         let wallets_badge_text = if active_wallet_count == 1 {
-            t(locale, "dashboard.wallets_active_single_badge")
+            t(locale, |m| m.dashboard.wallets_active_single_badge)
         } else {
-            t(locale, "dashboard.wallets_active_badge")
+            t(locale, |m| m.dashboard.wallets_active_badge)
                 .replace("{count}", &active_wallet_count.to_string())
         };
         let progress_pill_text =
             if period_inflow <= Decimal::ZERO && period_expense <= Decimal::ZERO {
-                t(locale, "dashboard.spending_progress_empty_pill")
+                t(locale, |m| m.dashboard.spending_progress_empty_pill)
             } else {
-                t(locale, "dashboard.spending_progress_pill")
+                t(locale, |m| m.dashboard.spending_progress_pill)
                     .replace("{pct}", &expense_ratio_pct.to_string())
             };
 
@@ -194,27 +194,27 @@ impl DashboardSnapshot {
         let balance_hero = BalanceHeroData {
             currency_code: state.display_currency.clone(),
             caption_caps: if is_family {
-                t(locale, "dashboard.current_balance_caps")
+                t(locale, |m| m.dashboard.current_balance_caps)
             } else {
-                t(locale, "dashboard.total_personal_balance_caps")
+                t(locale, |m| m.dashboard.total_personal_balance_caps)
             },
             total_balance_text: format_display_money(total_custody, curr, rate),
             footer_summary_text,
             wallets_badge_text,
-            progress_title: t(locale, "dashboard.spending_progress_title"),
+            progress_title: t(locale, |m| m.dashboard.spending_progress_title),
             progress_pill_text,
             expense_ratio_pct,
-            income_label: t(locale, "dashboard.income_label"),
+            income_label: t(locale, |m| m.dashboard.income_label),
             income_value_text: format_display_grouped_only(period_inflow, curr, rate),
             income_sub_text,
             income_bar_ratio,
-            expenses_label: t(locale, "dashboard.expenses_label"),
+            expenses_label: t(locale, |m| m.dashboard.expenses_label),
             expenses_value_text: format_display_grouped_only(period_expense, curr, rate),
             expenses_sub_text,
             expenses_bar_ratio,
-            savings_label: t(locale, "dashboard.savings_label"),
+            savings_label: t(locale, |m| m.dashboard.savings_label),
             savings_value_text: format_display_signed_grouped(net_savings, curr, rate),
-            savings_sub_text: t(locale, "dashboard.rate_pct_label")
+            savings_sub_text: t(locale, |m| m.dashboard.rate_pct_label)
                 .replace("{pct}", &saved_rate_str),
             savings_bar_ratio,
             savings_is_positive: net_savings >= Decimal::ZERO,
@@ -269,7 +269,7 @@ impl DashboardSnapshot {
                 let inc = wk_in[idx];
                 let out = wk_out[idx];
                 WeeklyCashflowBar {
-                    label: t(locale, "dashboard.week_short").replace("{n}", &(idx + 1).to_string()),
+                    label: t(locale, |m| m.dashboard.week_short).replace("{n}", &(idx + 1).to_string()),
                     inflow_ratio: (inc.to_f32().unwrap_or(0.0) / y_max_f32).clamp(0.0, 1.0),
                     outflow_ratio: (out.to_f32().unwrap_or(0.0) / y_max_f32).clamp(0.0, 1.0),
                     has_inflow: inc > Decimal::ZERO,
@@ -310,9 +310,9 @@ impl DashboardSnapshot {
         let (payments_box, loans_box) = build_loans_boxes(state, locale);
 
         let loans_title = if is_family {
-            t(locale, "dashboard.family_loans_plans_title")
+            t(locale, |m| m.dashboard.family_loans_plans_title)
         } else {
-            t(locale, "dashboard.personal_loans_plans_title")
+            t(locale, |m| m.dashboard.personal_loans_plans_title)
         };
 
         // Active Projects & Future Plans
@@ -357,7 +357,7 @@ fn format_delta_or_entries(
     previous: Decimal,
     entries_count: usize,
 ) -> String {
-    let currency = t(locale, "common.currency_rwf");
+    let currency = t(locale, |m| m.common.currency_rwf);
     if previous > Decimal::ZERO {
         let delta_tenths = (((current - previous) * Decimal::from(1000)) / previous)
             .round()
@@ -369,9 +369,9 @@ fn format_delta_or_entries(
         format!("{currency} · {sign}{delta_tenths:.1}%")
     } else {
         let count_str = if entries_count == 1 {
-            t(locale, "dashboard.entries_single_label")
+            t(locale, |m| m.dashboard.entries_single_label)
         } else {
-            t(locale, "dashboard.entries_count_label")
+            t(locale, |m| m.dashboard.entries_count_label)
                 .replace("{count}", &entries_count.to_string())
         };
         format!("{currency} · {count_str}")
@@ -412,7 +412,7 @@ fn build_recent_tx_item(state: &AppState, tx: &Transaction) -> RecentTxItem {
                 .to_string()
         })
         .or_else(|| state.actor_name(tx.authorized_by))
-        .unwrap_or_else(|| t(locale, "wallets.unassigned_custodian"));
+        .unwrap_or_else(|| t(locale, |m| m.wallets.unassigned_custodian));
 
     let actor_avatar_url = member.and_then(|m| m.avatar_url.clone()).or_else(|| {
         if tx.authorized_by == state.user_id {
@@ -434,7 +434,7 @@ fn build_recent_tx_item(state: &AppState, tx: &Transaction) -> RecentTxItem {
     let actor_role_short = format!("{first_name} ({role_short})");
 
     let cat = if tx.category.trim().is_empty() {
-        t(locale, "transactions.general")
+        t(locale, |m| m.transactions.general)
     } else {
         tx.category.clone()
     };
@@ -502,13 +502,13 @@ fn build_wallet_strip_items(state: &AppState, now: DateTime<Utc>) -> Vec<WalletS
         .into_iter()
         .map(|w| {
             let (channel_upper, channel_icon) = match w.channel {
-                WalletChannel::Bank => (t(locale, "wallets.channel_bank_upper"), AppIcon::Bank),
+                WalletChannel::Bank => (t(locale, |m| m.wallets.channel_bank_upper), AppIcon::Bank),
                 WalletChannel::MobileMoney => (
-                    t(locale, "wallets.channel_momo_upper"),
+                    t(locale, |m| m.wallets.channel_momo_upper),
                     AppIcon::MobileMoney,
                 ),
                 WalletChannel::CashInHand => {
-                    (t(locale, "wallets.channel_cash_upper"), AppIcon::Cash)
+                    (t(locale, |m| m.wallets.channel_cash_upper), AppIcon::Cash)
                 }
             };
             let share_pct = if positive_total > Decimal::ZERO {
@@ -531,7 +531,7 @@ fn build_wallet_strip_items(state: &AppState, now: DateTime<Utc>) -> Vec<WalletS
 
             let custodian_name = state
                 .custodian_name_for_wallet(w)
-                .unwrap_or_else(|| t(locale, "wallets.unassigned_custodian"));
+                .unwrap_or_else(|| t(locale, |m| m.wallets.unassigned_custodian));
             let custodian_short_name = custodian_name
                 .split_whitespace()
                 .next()
@@ -588,7 +588,7 @@ fn build_category_spending(
     for tx in period_txs {
         if tx.tx_type == TransactionType::Expense && tx.amount > Decimal::ZERO {
             let key = if tx.category.trim().is_empty() {
-                t(state.locale, "transactions.general")
+                t(state.locale, |m| m.transactions.general)
             } else {
                 tx.category.clone()
             };
@@ -672,35 +672,35 @@ fn build_loans_boxes(state: &AppState, locale: Locale) -> (LoansOverviewBox, Loa
 
     let lent_due_str = lent_due
         .map(|d| {
-            t(locale, "dashboard.due_date_short")
+            t(locale, |m| m.dashboard.due_date_short)
                 .replace("{date}", &format_short_month_day(locale, d))
         })
-        .unwrap_or_else(|| t(locale, "dashboard.no_due_date"));
+        .unwrap_or_else(|| t(locale, |m| m.dashboard.no_due_date));
     let lent_sub = if lent_count == 1 {
-        t(locale, "dashboard.person_single_due").replace("{due}", &lent_due_str)
+        t(locale, |m| m.dashboard.person_single_due).replace("{due}", &lent_due_str)
     } else {
-        t(locale, "dashboard.people_count_due")
+        t(locale, |m| m.dashboard.people_count_due)
             .replace("{count}", &lent_count.to_string())
             .replace("{due}", &lent_due_str)
     };
 
     let borrowed_due_str = borrowed_due
         .map(|d| {
-            t(locale, "dashboard.due_date_short")
+            t(locale, |m| m.dashboard.due_date_short)
                 .replace("{date}", &format_short_month_day(locale, d))
         })
-        .unwrap_or_else(|| t(locale, "dashboard.no_due_date"));
+        .unwrap_or_else(|| t(locale, |m| m.dashboard.no_due_date));
     let borrowed_sub = if borrowed_count == 1 {
-        t(locale, "dashboard.loan_single_due").replace("{due}", &borrowed_due_str)
+        t(locale, |m| m.dashboard.loan_single_due).replace("{due}", &borrowed_due_str)
     } else {
-        t(locale, "dashboard.loans_count_due")
+        t(locale, |m| m.dashboard.loans_count_due)
             .replace("{count}", &borrowed_count.to_string())
             .replace("{due}", &borrowed_due_str)
     };
 
     (
         LoansOverviewBox {
-            label: t(locale, "dashboard.payments_receivable"),
+            label: t(locale, |m| m.dashboard.payments_receivable),
             amount_text: format_display_money(
                 lent_sum,
                 &state.display_currency,
@@ -709,7 +709,7 @@ fn build_loans_boxes(state: &AppState, locale: Locale) -> (LoansOverviewBox, Loa
             subtitle: lent_sub,
         },
         LoansOverviewBox {
-            label: t(locale, "dashboard.loans_payable"),
+            label: t(locale, |m| m.dashboard.loans_payable),
             amount_text: format_display_money(
                 borrowed_sum,
                 &state.display_currency,
@@ -755,7 +755,7 @@ fn build_family_goals(
                 ),
                 target_short,
                 state.display_currency,
-                t(locale, "dashboard.target_date_short")
+                t(locale, |m| m.dashboard.target_date_short)
                     .replace("{date}", &format_month_year_short(locale, d))
             ),
             None => format!("{target_short} {}", state.display_currency),
@@ -803,7 +803,7 @@ fn build_family_goals(
         if let Some(d) = proj.target_end_date {
             subtitle.push_str(" · ");
             subtitle.push_str(
-                &t(locale, "dashboard.target_date_short")
+                &t(locale, |m| m.dashboard.target_date_short)
                     .replace("{date}", &format_month_year_short(locale, d)),
             );
         }
@@ -863,7 +863,7 @@ fn build_scope_network(state: &AppState, is_family: bool, locale: Locale) -> Sco
         let gender_scope_key = FamilyRelationship::gender_scope_key(&state.user_gender);
         let allowed_roles: Vec<(&'static str, String)> = allowed
             .iter()
-            .map(|rel| (rel.slug(), t(locale, rel.i18n_key())))
+            .map(|rel| (rel.slug(), t_dyn(locale, rel.i18n_key())))
             .collect();
 
         let pending_invites = state
@@ -879,7 +879,7 @@ fn build_scope_network(state: &AppState, is_family: bool, locale: Locale) -> Sco
                 PendingInviteItem {
                     invite_id: inv.id,
                     family_name: inv.family_name.clone(),
-                    subtitle: t(locale, "dashboard.invited_by_short")
+                    subtitle: t(locale, |m| m.dashboard.invited_by_short)
                         .replace("{name}", &inv.invited_by_name),
                     allowed_roles: allowed_roles.clone(),
                     gender_scope_key,
@@ -896,7 +896,7 @@ fn build_scope_network(state: &AppState, is_family: bool, locale: Locale) -> Sco
                 FamilyNetworkItem {
                     family_id: fam.id,
                     family_name: fam.name.clone(),
-                    role_subtitle: t(locale, "members.role_label").replace("{role}", &role_str),
+                    role_subtitle: t(locale, |m| m.members.role_label).replace("{role}", &role_str),
                 }
             })
             .collect();

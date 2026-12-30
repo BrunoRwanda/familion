@@ -258,9 +258,9 @@ fn compute_from_inputs(
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(ToOwned::to_owned)
-            .unwrap_or_else(|| t(locale, "report.family_scope_title"))
+            .unwrap_or_else(|| t(locale, |m| m.report.family_scope_title))
     } else {
-        t(locale, "report.personal_scope_title")
+        t(locale, |m| m.report.personal_scope_title)
     };
 
     let mut actor_map: HashMap<Uuid, String> = HashMap::new();
@@ -291,7 +291,7 @@ fn compute_from_inputs(
             if !inputs.user_name.trim().is_empty() {
                 return inputs.user_name.trim().to_string();
             }
-            return t(locale, "report.personal_scope_title");
+            return t(locale, |m| m.report.personal_scope_title);
         }
         if let Some(name) = inputs.custodian_names.get(&w.id)
             && !name.trim().is_empty()
@@ -303,7 +303,7 @@ fn compute_from_inputs(
         {
             return name.clone();
         }
-        t(locale, "report.unassigned")
+        t(locale, |m| m.report.unassigned)
     };
 
     let window = build_period_window(period, anchor, today, locale, &txs);
@@ -352,7 +352,7 @@ fn compute_from_inputs(
         let actor_name = actor_map
             .get(&tx.authorized_by)
             .cloned()
-            .unwrap_or_else(|| t(locale, "report.unassigned"));
+            .unwrap_or_else(|| t(locale, |m| m.report.unassigned));
 
         match tx.tx_type {
             TransactionType::Income => {
@@ -393,7 +393,7 @@ fn compute_from_inputs(
                     description: tx
                         .description
                         .clone()
-                        .unwrap_or_else(|| t(locale, "transactions.handover")),
+                        .unwrap_or_else(|| t(locale, |m| m.transactions.handover)),
                 });
             }
         }
@@ -603,7 +603,7 @@ fn build_period_window(
             let active_days = (elapsed_end - start).num_days().max(0) + 1;
             let range = t_args(
                 locale,
-                "report.period_range",
+                |m| m.report.period_range,
                 &[
                     ("start", &format_short_month_day(locale, start)),
                     (
@@ -639,7 +639,7 @@ fn build_period_window(
             );
             let range = t_args(
                 locale,
-                "report.period_range",
+                |m| m.report.period_range,
                 &[
                     ("start", &start.format("%Y-%m-%d").to_string()),
                     ("end", &end.format("%Y-%m-%d").to_string()),
@@ -667,7 +667,7 @@ fn build_period_window(
             let title = anchor.year().to_string();
             let range = t_args(
                 locale,
-                "report.period_range",
+                |m| m.report.period_range,
                 &[
                     ("start", &start.format("%Y-%m-%d").to_string()),
                     ("end", &end.format("%Y-%m-%d").to_string()),
@@ -691,7 +691,7 @@ fn build_period_window(
             let active_days = (end - start).num_days().max(0) + 1;
             let range = t_args(
                 locale,
-                "report.period_range",
+                |m| m.report.period_range,
                 &[
                     ("start", &start.format("%Y-%m-%d").to_string()),
                     ("end", &end.format("%Y-%m-%d").to_string()),
@@ -703,7 +703,7 @@ fn build_period_window(
                 start_date: start,
                 end_date: end,
                 active_days,
-                title: t(locale, "report.lifetime_statement_title"),
+                title: t(locale, |m| m.report.lifetime_statement_title),
                 range_label: range,
             }
         }

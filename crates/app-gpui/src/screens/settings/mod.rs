@@ -152,15 +152,15 @@ impl SettingsScreen {
 
 fn subpage_title(locale: Locale, subpage: SettingsSubpage) -> String {
     match subpage {
-        SettingsSubpage::Main => t(locale, "settings.title"),
-        SettingsSubpage::Profile => t(locale, "settings.profile_title"),
-        SettingsSubpage::Family => t(locale, "settings.family_title"),
-        SettingsSubpage::Language => t(locale, "settings.language_short"),
-        SettingsSubpage::Currency => t(locale, "settings.currency_title"),
-        SettingsSubpage::Appearance => t(locale, "settings.appearance_title"),
-        SettingsSubpage::Notifications => t(locale, "notifications.title"),
-        SettingsSubpage::Devices => t(locale, "settings.devices_title"),
-        SettingsSubpage::About => t(locale, "settings.about_app"),
+        SettingsSubpage::Main => t(locale, |m| m.settings.title),
+        SettingsSubpage::Profile => t(locale, |m| m.settings.profile_title),
+        SettingsSubpage::Family => t(locale, |m| m.settings.family_title),
+        SettingsSubpage::Language => t(locale, |m| m.settings.language_short),
+        SettingsSubpage::Currency => t(locale, |m| m.settings.currency_title),
+        SettingsSubpage::Appearance => t(locale, |m| m.settings.appearance_title),
+        SettingsSubpage::Notifications => t(locale, |m| m.notifications.title),
+        SettingsSubpage::Devices => t(locale, |m| m.settings.devices_title),
+        SettingsSubpage::About => t(locale, |m| m.settings.about_app),
     }
 }
 

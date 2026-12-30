@@ -37,7 +37,7 @@ pub(super) fn render(
                                 .outline()
                                 .size(ButtonSize::Xs)
                                 .icon_start(AppIcon::SyncPending)
-                                .label(t(loc, "common.refresh"))
+                                .label(t(loc, |m| m.common.refresh))
                                 .disabled(busy)
                                 .theme(theme)
                                 .on_click(cx.listener(|this, _, _, cx| {
@@ -47,7 +47,7 @@ pub(super) fn render(
                     )
                     .theme(theme)
                     .child(
-                        CardTitle::new(t(loc, "settings.devices_title"))
+                        CardTitle::new(t(loc, |m| m.settings.devices_title))
                             .text_base()
                             .theme(theme),
                     ),
@@ -63,7 +63,7 @@ pub(super) fn render(
                             div()
                                 .text_xs()
                                 .text_color(theme.text_muted)
-                                .child(t(loc, "settings.no_devices"))
+                                .child(t(loc, |m| m.settings.no_devices))
                                 .into_any_element(),
                         ]
                     } else {
@@ -138,7 +138,7 @@ pub(super) fn render(
                                             ),
                                     )
                                     .child(if dev.is_current {
-                                        Badge::new(t(loc, "settings.this_device"))
+                                        Badge::new(t(loc, |m| m.settings.this_device))
                                             .secondary()
                                             .theme(theme)
                                             .into_any_element()
@@ -146,7 +146,7 @@ pub(super) fn render(
                                         Button::new(format!("settings-revoke-device-{dev_id}"))
                                             .destructive()
                                             .size(ButtonSize::Xs)
-                                            .label(t(loc, "settings.revoke_device"))
+                                            .label(t(loc, |m| m.settings.revoke_device))
                                             .disabled(busy)
                                             .theme(theme)
                                             .on_click(cx.listener(move |this, _, _, cx| {

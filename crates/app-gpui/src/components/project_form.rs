@@ -37,9 +37,9 @@ impl ProjectForm {
         let is_family = state.active_scope.is_family();
 
         let name_label = match kind {
-            ProjectItemKind::Task => t(locale, "projects.task_name_label"),
-            ProjectItemKind::Event => t(locale, "projects.event_name_label"),
-            ProjectItemKind::Savings => t(locale, "projects.project_name"),
+            ProjectItemKind::Task => t(locale, |m| m.projects.task_name_label),
+            ProjectItemKind::Event => t(locale, |m| m.projects.event_name_label),
+            ProjectItemKind::Savings => t(locale, |m| m.projects.project_name),
         };
 
         div()
@@ -70,7 +70,7 @@ impl ProjectForm {
                     .gap(px(12.0))
                     .child(EntityModalDialog::render_money_input(
                         "modal-project-target",
-                        t(locale, "projects.target_amount"),
+                        t(locale, |m| m.projects.target_amount),
                         &inputs.amount,
                         theme,
                     ))
@@ -83,7 +83,7 @@ impl ProjectForm {
             )
             .children(is_family.then(|| Self::render_organizer_picker(state, locale, theme, cx)))
             .child(EntityModalDialog::render_textarea_input(
-                t(locale, "projects.project_description"),
+                t(locale, |m| m.projects.project_description),
                 &inputs.description,
                 theme,
             ))
@@ -99,17 +99,17 @@ impl ProjectForm {
             (
                 "savings",
                 ProjectItemKind::Savings,
-                t(locale, "projects.kind_savings"),
+                t(locale, |m| m.projects.kind_savings),
             ),
             (
                 "event",
                 ProjectItemKind::Event,
-                t(locale, "projects.kind_event"),
+                t(locale, |m| m.projects.kind_event),
             ),
             (
                 "task",
                 ProjectItemKind::Task,
-                t(locale, "projects.kind_task"),
+                t(locale, |m| m.projects.kind_task),
             ),
         ];
 
@@ -144,7 +144,7 @@ impl ProjectForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "projects.kind_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.projects.kind_label)).theme(theme))
             .child(select)
     }
 
@@ -180,7 +180,7 @@ impl ProjectForm {
                             .text_xs()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text_primary)
-                            .child(t(locale, "projects.connect_savings_label")),
+                            .child(t(locale, |m| m.projects.connect_savings_label)),
                     ),
             )
             .child(
@@ -205,7 +205,7 @@ impl ProjectForm {
     ) -> impl IntoElement {
         let mut options = vec![NativeSelectOption::new(
             "",
-            t(locale, "projects.no_wallet_linked"),
+            t(locale, |m| m.projects.no_wallet_linked),
         )];
         for w in state.active_wallets() {
             options.push(NativeSelectOption::new(w.id.to_string(), w.name.clone()));
@@ -235,7 +235,7 @@ impl ProjectForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "projects.linked_wallet_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.projects.linked_wallet_label)).theme(theme))
             .child(select)
     }
 
@@ -255,22 +255,22 @@ impl ProjectForm {
             (
                 "today",
                 today.format("%Y-%m-%d").to_string(),
-                t(locale, "projects.preset_today"),
+                t(locale, |m| m.projects.preset_today),
             ),
             (
                 "friday",
                 this_friday.format("%Y-%m-%d").to_string(),
-                t(locale, "projects.preset_friday"),
+                t(locale, |m| m.projects.preset_friday),
             ),
             (
                 "next-month",
                 next_month.format("%Y-%m-%d").to_string(),
-                t(locale, "projects.preset_next_month"),
+                t(locale, |m| m.projects.preset_next_month),
             ),
             (
                 "6-months",
                 six_months.format("%Y-%m-%d").to_string(),
-                t(locale, "projects.preset_6_months"),
+                t(locale, |m| m.projects.preset_6_months),
             ),
         ];
         let current_date = state.entity_form.date_text.trim();
@@ -284,19 +284,19 @@ impl ProjectForm {
                 d.day(),
                 d.year()
             ),
-            None => t(locale, "projects.pick_date_placeholder"),
+            None => t(locale, |m| m.projects.pick_date_placeholder),
         };
 
         let month_names: [SharedString; 12] =
             std::array::from_fn(|i| SharedString::from(month_full_name(locale, (i + 1) as u32)));
         let weekday_labels: [SharedString; 7] = [
-            t(locale, "projects.wk_sun").into(),
-            t(locale, "projects.wk_mon").into(),
-            t(locale, "projects.wk_tue").into(),
-            t(locale, "projects.wk_wed").into(),
-            t(locale, "projects.wk_thu").into(),
-            t(locale, "projects.wk_fri").into(),
-            t(locale, "projects.wk_sat").into(),
+            t(locale, |m| m.projects.wk_sun).into(),
+            t(locale, |m| m.projects.wk_mon).into(),
+            t(locale, |m| m.projects.wk_tue).into(),
+            t(locale, |m| m.projects.wk_wed).into(),
+            t(locale, |m| m.projects.wk_thu).into(),
+            t(locale, |m| m.projects.wk_fri).into(),
+            t(locale, |m| m.projects.wk_sat).into(),
         ];
 
         let view_cal = cx.entity().clone();
@@ -419,7 +419,7 @@ impl ProjectForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "projects.target_date_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.projects.target_date_label)).theme(theme))
             .child(date_box)
             .child(
                 div()
@@ -473,12 +473,12 @@ impl ProjectForm {
                 SelectItem::new(
                     ElementId::Name("modal-project-time-fmt-24h".into()),
                     "24h",
-                    t(locale, "projects.time_format_24h"),
+                    t(locale, |m| m.projects.time_format_24h),
                 ),
                 SelectItem::new(
                     ElementId::Name("modal-project-time-fmt-12h".into()),
                     "12h",
-                    t(locale, "projects.time_format_12h"),
+                    t(locale, |m| m.projects.time_format_12h),
                 ),
             ])
             .on_value_change(move |val: &SharedString, window, cx| {
@@ -531,12 +531,12 @@ impl ProjectForm {
                     SelectItem::new(
                         ElementId::Name("modal-project-time-am".into()),
                         TimeMeridiem::Am.as_str(),
-                        t(locale, "projects.time_am"),
+                        t(locale, |m| m.projects.time_am),
                     ),
                     SelectItem::new(
                         ElementId::Name("modal-project-time-pm".into()),
                         TimeMeridiem::Pm.as_str(),
-                        t(locale, "projects.time_pm"),
+                        t(locale, |m| m.projects.time_pm),
                     ),
                 ])
                 .on_value_change(move |val: &SharedString, _window, cx| {
@@ -557,7 +557,7 @@ impl ProjectForm {
                         .text_size(px(11.0))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text_muted)
-                        .child(t(locale, "projects.time_period_label")),
+                        .child(t(locale, |m| m.projects.time_period_label)),
                 )
                 .child(period_select)
         });
@@ -573,7 +573,7 @@ impl ProjectForm {
                     .items_center()
                     .justify_between()
                     .gap(px(8.0))
-                    .child(Label::new(t(locale, "projects.task_time_label")).theme(theme))
+                    .child(Label::new(t(locale, |m| m.projects.task_time_label)).theme(theme))
                     .child(format_select),
             )
             .child(
@@ -584,7 +584,7 @@ impl ProjectForm {
                     .items_end()
                     .gap(px(8.0))
                     .child(time_box(
-                        t(locale, "projects.hour_label"),
+                        t(locale, |m| m.projects.hour_label),
                         Input::new(&inputs.task_hour)
                             .id("modal-project-task-hour")
                             .borderless(true)
@@ -602,7 +602,7 @@ impl ProjectForm {
                             .child(":"),
                     )
                     .child(time_box(
-                        t(locale, "projects.minute_label"),
+                        t(locale, |m| m.projects.minute_label),
                         Input::new(&inputs.task_minute)
                             .id("modal-project-task-minute")
                             .borderless(true)
@@ -620,7 +620,7 @@ impl ProjectForm {
     ) -> impl IntoElement {
         let mut options = vec![NativeSelectOption::new(
             "",
-            t(locale, "projects.unassigned_member"),
+            t(locale, |m| m.projects.unassigned_member),
         )];
         for member in state.family_members.iter().filter(|m| m.is_active) {
             let name = member
@@ -657,7 +657,7 @@ impl ProjectForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "projects.organizer_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.projects.organizer_label)).theme(theme))
             .child(select)
     }
 }

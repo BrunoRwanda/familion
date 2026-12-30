@@ -58,10 +58,10 @@ impl ProjectsScreen {
         let filter = state.projects_filter;
         let is_subpage = filter != ProjectsFilter::All;
         let page_title = match filter {
-            ProjectsFilter::All => t(locale, "projects.title"),
-            ProjectsFilter::Savings => t(locale, "projects.tab_savings"),
-            ProjectsFilter::Events => t(locale, "projects.tab_events"),
-            ProjectsFilter::Tasks => t(locale, "projects.tab_tasks"),
+            ProjectsFilter::All => t(locale, |m| m.projects.title),
+            ProjectsFilter::Savings => t(locale, |m| m.projects.tab_savings),
+            ProjectsFilter::Events => t(locale, |m| m.projects.tab_events),
+            ProjectsFilter::Tasks => t(locale, |m| m.projects.tab_tasks),
         };
 
         let mut content = div()
@@ -135,9 +135,9 @@ impl ProjectsScreen {
                             .size(ButtonSize::Sm)
                             .icon_start(AppIcon::Add)
                             .label(match filter {
-                                ProjectsFilter::Tasks => t(locale, "projects.new_task_btn"),
-                                ProjectsFilter::Events => t(locale, "projects.new_event_btn"),
-                                _ => t(locale, "projects.new_project"),
+                                ProjectsFilter::Tasks => t(locale, |m| m.projects.new_task_btn),
+                                ProjectsFilter::Events => t(locale, |m| m.projects.new_event_btn),
+                                _ => t(locale, |m| m.projects.new_project),
                             })
                             .theme(theme)
                             .on_click(cx.listener(|this, _, window, cx| {

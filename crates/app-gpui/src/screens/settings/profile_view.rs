@@ -7,11 +7,11 @@ use gpui_kit::{
     AnyElement, Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
     SharedString, Styled, div, px,
 };
-use umuryango_i18n::t;
+use umuryango_i18n::{t, t_dyn};
 
 use super::super::auth_views::{
     CONTROL_HEIGHT_PX, CONTROL_RADIUS_PX, field_bg_color, field_border_color,
-    render_floating_text_input,
+    render_floating_password_input, render_floating_text_input,
 };
 use super::inputs::SettingsScreenInputs;
 use crate::RootView;
@@ -43,7 +43,7 @@ pub(super) fn render(
         .filter(|s| !s.is_empty());
 
     let display_name = if state.user_name.trim().is_empty() {
-        t(loc, "settings.profile_title")
+        t(loc, |m| m.settings.profile_title)
     } else {
         state.user_name.clone()
     };
@@ -59,7 +59,7 @@ pub(super) fn render(
                 .variant(ButtonVariant::Default)
                 .size(ButtonSize::Sm)
                 .icon_start(AppIcon::UploadReceipt)
-                .label(t(loc, "settings.upload_avatar"))
+                .label(t(loc, |m| m.settings.upload_avatar))
                 .disabled(busy)
                 .theme(theme)
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -71,7 +71,7 @@ pub(super) fn render(
                 .variant(ButtonVariant::Outline)
                 .size(ButtonSize::Sm)
                 .icon_start(AppIcon::SyncPending)
-                .label(t(loc, "settings.regenerate_avatar"))
+                .label(t(loc, |m| m.settings.regenerate_avatar))
                 .disabled(busy)
                 .theme(theme)
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -143,8 +143,8 @@ pub(super) fn render(
         );
 
     let tab_labels = vec![
-        t(loc, "settings.profile_tab_personal"),
-        t(loc, "settings.profile_tab_email"),
+        t(loc, |m| m.settings.profile_tab_personal),
+        t(loc, |m| m.settings.profile_tab_email),
     ];
     let active_tab = state.settings_profile_tab.min(1);
     let tab_bar = SegmentedTabBar::render(
@@ -162,7 +162,14 @@ pub(super) fn render(
     let body_card: AnyElement = if active_tab == 0 {
         render_personal_card(state, inputs, theme, mobile, cx).into_any_element()
     } else {
-        render_email_card(state, current_email, theme, cx).into_any_element()
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(px(14.0))
+            .child(render_email_card(state, current_email, theme, cx))
+            .child(render_password_card(state, inputs, theme, cx))
+            .into_any_element()
     };
 
     div()
@@ -207,7 +214,7 @@ fn render_personal_card(
         .focus_border_color(theme.primary_hover)
         .max_content_height(220.0)
         .disabled(busy)
-        .placeholder(t(loc, "auth.dob_day"))
+        .placeholder(t(loc, |m| m.auth.dob_day))
         .theme(theme)
         .items((1u32..=max_days).map(|d| {
             let s = d.to_string();
@@ -236,10 +243,10 @@ fn render_personal_card(
         .focus_border_color(theme.primary_hover)
         .max_content_height(220.0)
         .disabled(busy)
-        .placeholder(t(loc, "auth.dob_month"))
+        .placeholder(t(loc, |m| m.auth.dob_month))
         .theme(theme)
         .items((1u32..=12u32).map(|m| {
-            let label = t(loc, &format!("auth.month_{m}"));
+            let label = t_dyn(loc, &format!("auth.month_{m}"));
             SelectItem::new(
                 ElementId::Name(format!("settings-dob-month-{m}").into()),
                 m.to_string(),
@@ -274,7 +281,7 @@ fn render_personal_card(
         .focus_border_color(theme.primary_hover)
         .max_content_height(220.0)
         .disabled(busy)
-        .placeholder(t(loc, "auth.dob_year"))
+        .placeholder(t(loc, |m| m.auth.dob_year))
         .theme(theme)
         .items((min_year..=max_year).rev().map(|y| {
             let s = y.to_string();
@@ -308,7 +315,7 @@ fn render_personal_card(
         .flex()
         .flex_col()
         .gap(px(6.0))
-        .child(Label::new(t(loc, "auth.age_label")).theme(theme))
+        .child(Label::new(t(loc, |m| m.auth.age_label)).theme(theme))
         .child(
             div()
                 .w_full()
@@ -332,7 +339,7 @@ fn render_personal_card(
         .flex()
         .flex_col()
         .gap(px(8.0))
-        .child(Label::new(t(loc, "auth.gender")).theme(theme))
+        .child(Label::new(t(loc, |m| m.auth.gender)).theme(theme))
         .child(
             RadioGroupContainer::horizontal("settings-profile-gender-group")
                 .selected_index(selected_gender_idx)
@@ -342,12 +349,12 @@ fn render_personal_card(
                 .item(
                     RadioGroupItem::new("settings-gender-male")
                         .primary_accent(true)
-                        .label(t(loc, "auth.gender_male")),
+                        .label(t(loc, |m| m.auth.gender_male)),
                 )
                 .item(
                     RadioGroupItem::new("settings-gender-female")
                         .primary_accent(true)
-                        .label(t(loc, "auth.gender_female")),
+                        .label(t(loc, |m| m.auth.gender_female)),
                 )
                 .on_change(cx.listener(|this, idx: &usize, _, cx| {
                     let code = if *idx == 1 { "FEMALE" } else { "MALE" };
@@ -364,7 +371,7 @@ fn render_personal_card(
         .theme(theme)
         .child(
             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                CardTitle::new(t(loc, "settings.profile_tab_personal"))
+                CardTitle::new(t(loc, |m| m.settings.profile_tab_personal))
                     .text_base()
                     .theme(theme),
             ),
@@ -378,7 +385,7 @@ fn render_personal_card(
                 .child(
                     render_floating_text_input(
                         "settings-profile-name-input",
-                        t(loc, "auth.full_name"),
+                        t(loc, |m| m.auth.full_name),
                         &inputs.profile_name,
                         busy,
                         theme,
@@ -390,7 +397,7 @@ fn render_personal_card(
                 .child(gender_row)
                 .child(
                     PhoneInput::new("settings-profile-phone", &inputs.profile_phone)
-                        .label(t(loc, "auth.phone_number"))
+                        .label(t(loc, |m| m.auth.phone_number))
                         .disabled(busy)
                         .theme(theme),
                 )
@@ -398,7 +405,7 @@ fn render_personal_card(
                     div().pt(px(4.0)).child(
                         Button::new("settings-profile-save-btn")
                             .w_full()
-                            .label(t(loc, "settings.save_profile"))
+                            .label(t(loc, |m| m.settings.save_profile))
                             .loading(busy)
                             .disabled(busy)
                             .theme(theme)
@@ -426,11 +433,11 @@ fn render_email_card(
         } else {
             "auth.google_auth_opening"
         };
-        t(loc, key)
+        t_dyn(loc, key)
     } else if current_email.is_some() {
-        t(loc, "settings.change_google_email")
+        t(loc, |m| m.settings.change_google_email)
     } else {
-        t(loc, "settings.link_with_google")
+        t(loc, |m| m.settings.link_with_google)
     };
 
     let hover_bg = theme.bg_canvas;
@@ -484,7 +491,7 @@ fn render_email_card(
         .theme(theme)
         .child(
             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                CardTitle::new(t(loc, "settings.email_google_title"))
+                CardTitle::new(t(loc, |m| m.settings.email_google_title))
                     .text_base()
                     .theme(theme),
             ),
@@ -522,11 +529,11 @@ fn render_email_card(
                                 .child(
                                     current_email
                                         .map(ToOwned::to_owned)
-                                        .unwrap_or_else(|| t(loc, "settings.no_email_linked")),
+                                        .unwrap_or_else(|| t(loc, |m| m.settings.no_email_linked)),
                                 ),
                         )
                         .children(current_email.map(|_| {
-                            Badge::new(t(loc, "settings.google_verified"))
+                            Badge::new(t(loc, |m| m.settings.google_verified))
                                 .secondary()
                                 .theme(theme)
                         })),
@@ -535,8 +542,146 @@ fn render_email_card(
                     div()
                         .text_xs()
                         .text_color(theme.text_muted)
-                        .child(t(loc, "settings.email_google_only_hint")),
+                        .child(t(loc, |m| m.settings.email_google_only_hint)),
                 )
                 .child(google_btn),
+        )
+}
+
+fn render_password_field_error(
+    error: Option<&str>,
+    theme: &SemanticTheme,
+) -> Option<impl IntoElement> {
+    error.map(|msg| {
+        div()
+            .text_xs()
+            .text_color(theme.expense_color)
+            .child(msg.to_string())
+    })
+}
+
+fn render_password_card(
+    state: &AppState,
+    inputs: &SettingsScreenInputs,
+    theme: &SemanticTheme,
+    cx: &Context<RootView>,
+) -> impl IntoElement {
+    let loc = state.locale;
+    let busy = state.is_busy;
+
+    Card::new()
+        .size(CardSize::Sm)
+        .gap(px(12.0))
+        .py(px(18.0))
+        .border_1()
+        .border_color(theme.border_subtle)
+        .theme(theme)
+        .child(
+            CardHeader::new().size(CardSize::Sm).theme(theme).child(
+                CardTitle::new(t(loc, |m| m.settings.change_password_title))
+                    .text_base()
+                    .theme(theme),
+            ),
+        )
+        .child(
+            CardContent::new()
+                .size(CardSize::Sm)
+                .flex()
+                .flex_col()
+                .gap(px(12.0))
+                .child(
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.0))
+                        .child(
+                            render_floating_password_input(
+                                "settings-current-password-input",
+                                t(loc, |m| m.settings.current_password),
+                                &inputs.profile_current_password,
+                                busy,
+                                loc,
+                                theme,
+                                cx,
+                            )
+                            .on_surface()
+                            .label_bg(theme.bg_surface)
+                            .invalid(state.settings_current_password_error.is_some()),
+                        )
+                        .children(render_password_field_error(
+                            state.settings_current_password_error.as_deref(),
+                            theme,
+                        )),
+                )
+                .child(
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.0))
+                        .child(
+                            render_floating_password_input(
+                                "settings-new-password-input",
+                                t(loc, |m| m.settings.new_password),
+                                &inputs.profile_new_password,
+                                busy,
+                                loc,
+                                theme,
+                                cx,
+                            )
+                            .on_surface()
+                            .label_bg(theme.bg_surface)
+                            .invalid(state.settings_new_password_error.is_some()),
+                        )
+                        .children(render_password_field_error(
+                            state.settings_new_password_error.as_deref(),
+                            theme,
+                        )),
+                )
+                .child(
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.0))
+                        .child(
+                            render_floating_password_input(
+                                "settings-confirm-password-input",
+                                t(loc, |m| m.settings.confirm_new_password),
+                                &inputs.profile_confirm_password,
+                                busy,
+                                loc,
+                                theme,
+                                cx,
+                            )
+                            .on_surface()
+                            .label_bg(theme.bg_surface)
+                            .invalid(state.settings_confirm_password_error.is_some()),
+                        )
+                        .children(render_password_field_error(
+                            state.settings_confirm_password_error.as_deref(),
+                            theme,
+                        )),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(theme.text_muted)
+                        .child(t(loc, |m| m.settings.change_password_hint)),
+                )
+                .child(
+                    div().pt(px(4.0)).child(
+                        Button::new("settings-change-password-btn")
+                            .w_full()
+                            .label(t(loc, |m| m.settings.change_password_btn))
+                            .loading(busy)
+                            .disabled(busy)
+                            .theme(theme)
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.change_password(cx);
+                            })),
+                    ),
+                ),
         )
 }

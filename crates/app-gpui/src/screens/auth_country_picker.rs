@@ -116,7 +116,7 @@ pub(crate) fn render_auth_country_trigger(
     let active_code = state.auth_phone_country_code.clone();
     let search_entity = inputs.country_search.clone();
     let disabled = state.is_busy;
-    let search_ph = umuryango_i18n::t(state.locale, "auth.search_country_region");
+    let search_ph = umuryango_i18n::t(state.locale, |m| m.auth.search_country_region);
 
     div()
         .id(id)
@@ -377,7 +377,7 @@ pub(crate) fn render_country_picker_page(
                         .text_sm()
                         .text_center()
                         .text_color(theme.text_muted)
-                        .child(umuryango_i18n::t(state.locale, "auth.no_countries_found")),
+                        .child(umuryango_i18n::t(state.locale, |m| m.auth.no_countries_found)),
                 ),
         );
     } else {

@@ -133,49 +133,49 @@ impl QuickEntryDialog {
         theme: &SemanticTheme,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
-        let income_label = Translator::t(locale, terms::INCOME, None);
-        let expense_label = Translator::t(locale, terms::EXPENSE, None);
-        let handover_label = Translator::t(locale, terms::HANDOVER, None);
+        let income_label = Translator::t_dyn(locale, terms::INCOME, None);
+        let expense_label = Translator::t_dyn(locale, terms::EXPENSE, None);
+        let handover_label = Translator::t_dyn(locale, terms::HANDOVER, None);
         let view_for_close = cx.entity().clone();
 
         let is_editing = form.editing_tx_id.is_some();
         let header_title = match form.mode {
             QuickEntryMode::Expense => match (is_editing, is_family) {
-                (true, true) => umuryango_i18n::t(locale, "money_page.modal_edit_family_expense"),
+                (true, true) => umuryango_i18n::t(locale, |m| m.money_page.modal_edit_family_expense),
                 (true, false) => {
-                    umuryango_i18n::t(locale, "money_page.modal_edit_personal_expense")
+                    umuryango_i18n::t(locale, |m| m.money_page.modal_edit_personal_expense)
                 }
-                (false, true) => umuryango_i18n::t(locale, "money_page.modal_log_family_expense"),
+                (false, true) => umuryango_i18n::t(locale, |m| m.money_page.modal_log_family_expense),
                 (false, false) => {
-                    umuryango_i18n::t(locale, "money_page.modal_log_personal_expense")
+                    umuryango_i18n::t(locale, |m| m.money_page.modal_log_personal_expense)
                 }
             },
             QuickEntryMode::Income => match (is_editing, is_family) {
-                (true, true) => umuryango_i18n::t(locale, "money_page.modal_edit_family_income"),
-                (true, false) => umuryango_i18n::t(locale, "money_page.modal_edit_personal_income"),
-                (false, true) => umuryango_i18n::t(locale, "money_page.modal_add_family_income"),
-                (false, false) => umuryango_i18n::t(locale, "money_page.modal_add_personal_income"),
+                (true, true) => umuryango_i18n::t(locale, |m| m.money_page.modal_edit_family_income),
+                (true, false) => umuryango_i18n::t(locale, |m| m.money_page.modal_edit_personal_income),
+                (false, true) => umuryango_i18n::t(locale, |m| m.money_page.modal_add_family_income),
+                (false, false) => umuryango_i18n::t(locale, |m| m.money_page.modal_add_personal_income),
             },
             QuickEntryMode::Handover => handover_label.clone(),
         };
 
         let save_label = if is_busy {
-            umuryango_i18n::t(locale, "common.loading")
+            umuryango_i18n::t(locale, |m| m.common.loading)
         } else {
             match (form.mode, is_editing) {
                 (QuickEntryMode::Expense, true) => {
-                    umuryango_i18n::t(locale, "money_page.modal_update_expense")
+                    umuryango_i18n::t(locale, |m| m.money_page.modal_update_expense)
                 }
                 (QuickEntryMode::Expense, false) => {
-                    umuryango_i18n::t(locale, "money_page.modal_save_expense")
+                    umuryango_i18n::t(locale, |m| m.money_page.modal_save_expense)
                 }
                 (QuickEntryMode::Income, true) => {
-                    umuryango_i18n::t(locale, "money_page.modal_update_income")
+                    umuryango_i18n::t(locale, |m| m.money_page.modal_update_income)
                 }
                 (QuickEntryMode::Income, false) => {
-                    umuryango_i18n::t(locale, "money_page.modal_save_income")
+                    umuryango_i18n::t(locale, |m| m.money_page.modal_save_income)
                 }
-                (QuickEntryMode::Handover, _) => umuryango_i18n::t(locale, "common.confirm"),
+                (QuickEntryMode::Handover, _) => umuryango_i18n::t(locale, |m| m.common.confirm),
             }
         };
 
@@ -277,7 +277,7 @@ impl QuickEntryDialog {
             .child(
                 Button::new("quick-entry-cancel-btn")
                     .outline()
-                    .label(umuryango_i18n::t(locale, "common.cancel"))
+                    .label(umuryango_i18n::t(locale, |m| m.common.cancel))
                     .theme(theme)
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.close_quick_entry(cx);
@@ -424,7 +424,7 @@ impl QuickEntryDialog {
                     .map(|cat| NativeSelectOption::new(cat.clone(), cat)),
             )
             .footer_action(
-                umuryango_i18n::t(locale, "money_page.add_new_category_action"),
+                umuryango_i18n::t(locale, |m| m.money_page.add_new_category_action),
                 Some(AppIcon::Add),
                 move |window, cx| {
                     view_for_add_cat.update(cx, |this, cx| {
@@ -447,9 +447,9 @@ impl QuickEntryDialog {
             });
 
         let title_label = Self::floating_title_label(locale);
-        let amount_label = umuryango_i18n::t(locale, "transactions.amount");
-        let category_label = umuryango_i18n::t(locale, "money_page.col_category");
-        let wallet_label = umuryango_i18n::t(locale, "money_page.modal_wallet_label");
+        let amount_label = umuryango_i18n::t(locale, |m| m.transactions.amount);
+        let category_label = umuryango_i18n::t(locale, |m| m.money_page.col_category);
+        let wallet_label = umuryango_i18n::t(locale, |m| m.money_page.modal_wallet_label);
         let show_actor_picker = state.is_family_admin();
         let can_create_wallet = state.can_create_wallet();
 
@@ -520,9 +520,9 @@ impl QuickEntryDialog {
                     ))
                     .children(show_actor_picker.then(|| {
                         let actor_label = if form.mode == QuickEntryMode::Expense {
-                            umuryango_i18n::t(locale, "money_page.modal_authorized_by_label")
+                            umuryango_i18n::t(locale, |m| m.money_page.modal_authorized_by_label)
                         } else {
-                            umuryango_i18n::t(locale, "money_page.modal_added_by_label")
+                            umuryango_i18n::t(locale, |m| m.money_page.modal_added_by_label)
                         };
                         Self::render_actor_select_col(state, form, actor_label, locale, theme, cx)
                     })),
@@ -538,9 +538,9 @@ impl QuickEntryDialog {
         theme: &SemanticTheme,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
-        let src_label = umuryango_i18n::t(locale, "transactions.source_wallet");
-        let dst_label = umuryango_i18n::t(locale, "transactions.destination_wallet");
-        let amount_label = umuryango_i18n::t(locale, "transactions.amount");
+        let src_label = umuryango_i18n::t(locale, |m| m.transactions.source_wallet);
+        let dst_label = umuryango_i18n::t(locale, |m| m.transactions.destination_wallet);
+        let amount_label = umuryango_i18n::t(locale, |m| m.transactions.amount);
         let title_label = Self::floating_title_label(locale);
         let can_create_wallet = state.can_create_wallet();
         let dest_wallets: Vec<Wallet> = wallets
@@ -631,7 +631,7 @@ impl QuickEntryDialog {
 
         if !state.user_id.is_nil() && !actors.iter().any(|(id, _)| *id == state.user_id) {
             let fallback = if state.user_name.trim().is_empty() {
-                umuryango_i18n::t(locale, "money_page.self_actor")
+                umuryango_i18n::t(locale, |m| m.money_page.self_actor)
             } else {
                 state.user_name.clone()
             };
@@ -702,14 +702,14 @@ impl QuickEntryDialog {
                         .text_xs()
                         .text_color(theme.text_muted)
                         .truncate()
-                        .child(umuryango_i18n::t(locale, "wallets.no_wallets")),
+                        .child(umuryango_i18n::t(locale, |m| m.wallets.no_wallets)),
                 )
                 .children(can_create_wallet.then(|| {
                     Button::new(format!("{select_id}-create-wallet"))
                         .outline()
                         .size(ButtonSize::Xs)
                         .icon_start(AppIcon::Add)
-                        .label(umuryango_i18n::t(locale, "wallets.create_wallet"))
+                        .label(umuryango_i18n::t_dyn(locale, "wallets.create_wallet"))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_modal(ActiveModal::AddWallet, window, cx);
@@ -723,7 +723,7 @@ impl QuickEntryDialog {
                 .boxed(true)
                 .placeholder(umuryango_i18n::t(
                     locale,
-                    "wallets.select_wallet_placeholder",
+                    |m| m.wallets.select_wallet_placeholder,
                 ))
                 .options(
                     wallets
@@ -754,7 +754,7 @@ impl QuickEntryDialog {
             if can_create_wallet {
                 let view_for_add_wallet = cx.entity().clone();
                 select = select.footer_action(
-                    umuryango_i18n::t(locale, "wallets.add_new_wallet_action"),
+                    umuryango_i18n::t(locale, |m| m.wallets.add_new_wallet_action),
                     Some(AppIcon::Add),
                     move |window, cx| {
                         view_for_add_wallet.update(cx, |this, cx| {
@@ -784,7 +784,7 @@ impl QuickEntryDialog {
     }
 
     pub fn floating_title_label(locale: Locale) -> String {
-        umuryango_i18n::t(locale, "money_page.modal_title_label")
+        umuryango_i18n::t(locale, |m| m.money_page.modal_title_label)
     }
 
     fn render_floating_title_input(
@@ -847,14 +847,14 @@ impl QuickEntryDialog {
         locale: Locale,
     ) -> Result<Transaction, String> {
         let amount = parse_money_decimal(&form.amount_input)
-            .ok_or_else(|| umuryango_i18n::t(locale, "errors.invalid_amount"))?;
+            .ok_or_else(|| umuryango_i18n::t(locale, |m| m.errors.invalid_amount))?;
         if amount <= Decimal::ZERO {
-            return Err(umuryango_i18n::t(locale, "errors.invalid_amount"));
+            return Err(umuryango_i18n::t(locale, |m| m.errors.invalid_amount));
         }
 
         let source_id = form
             .source_wallet_id
-            .ok_or_else(|| umuryango_i18n::t(locale, "wallets.select_wallet_placeholder"))?;
+            .ok_or_else(|| umuryango_i18n::t(locale, |m| m.wallets.select_wallet_placeholder))?;
 
         let tx_type = match form.mode {
             QuickEntryMode::Income => TransactionType::Income,
@@ -864,12 +864,12 @@ impl QuickEntryDialog {
 
         let destination_wallet_id = if tx_type == TransactionType::Handover {
             let dest = form.destination_wallet_id.ok_or_else(|| {
-                umuryango_i18n::t(locale, "transactions.select_destination_wallet")
+                umuryango_i18n::t(locale, |m| m.transactions.select_destination_wallet)
             })?;
             if dest == source_id {
                 return Err(umuryango_i18n::t(
                     locale,
-                    "transactions.select_destination_wallet",
+                    |m| m.transactions.select_destination_wallet,
                 ));
             }
             Some(dest)
@@ -988,11 +988,11 @@ mod tests {
     fn floating_title_label_uses_modal_title_key() {
         assert_eq!(
             QuickEntryDialog::floating_title_label(Locale::En),
-            umuryango_i18n::t(Locale::En, "money_page.modal_title_label")
+            umuryango_i18n::t(Locale::En, |m| m.money_page.modal_title_label)
         );
         assert_eq!(
             QuickEntryDialog::floating_title_label(Locale::Rw),
-            umuryango_i18n::t(Locale::Rw, "money_page.modal_title_label")
+            umuryango_i18n::t(Locale::Rw, |m| m.money_page.modal_title_label)
         );
     }
 }

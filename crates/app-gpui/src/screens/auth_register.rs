@@ -38,10 +38,10 @@ pub(crate) fn render_register_view(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let step = state.auth_register_step.clamp(1, 3);
-    let title = Translator::t(state.locale, terms::REGISTER_TITLE, None).to_uppercase();
+    let title = Translator::t_dyn(state.locale, terms::REGISTER_TITLE, None).to_uppercase();
     let _step_caption = umuryango_i18n::t_args(
         state.locale,
-        "auth.step_of",
+        |m| m.auth.step_of,
         &[("step", &step.to_string()), ("total", "3")],
     );
     let step_desc_key = match step {
@@ -49,7 +49,7 @@ pub(crate) fn render_register_view(
         2 => "auth.register_step2_desc",
         _ => "auth.register_step3_desc",
     };
-    let step_description = umuryango_i18n::t(state.locale, step_desc_key);
+    let step_description = umuryango_i18n::t_dyn(state.locale, step_desc_key);
 
     let step_body = match step {
         1 => render_register_step_1(state, inputs, layout.form_gap, theme, cx).into_any_element(),
@@ -196,7 +196,7 @@ fn render_register_step_1(
                 .child(
                     render_floating_text_input(
                         "auth-register-full-name",
-                        umuryango_i18n::t(state.locale, "auth.full_name"),
+                        umuryango_i18n::t(state.locale, |m| m.auth.full_name),
                         &inputs.full_name,
                         state.is_busy,
                         theme,
@@ -252,7 +252,7 @@ fn render_register_step_1(
                             Checkbox::new("auth-register-terms-checkbox")
                                 .box_radius(px(5.0))
                                 .checked(state.auth_terms_accepted)
-                                .label(umuryango_i18n::t(state.locale, "legal.consent_checkbox"))
+                                .label(umuryango_i18n::t(state.locale, |m| m.legal.consent_checkbox))
                                 .theme(theme)
                                 .on_change(cx.listener(|this, checked: &bool, _, cx| {
                                     this.state.auth_terms_accepted = *checked;
@@ -270,7 +270,7 @@ fn render_register_step_1(
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.open_terms_screen(cx);
                                 }))
-                                .child(umuryango_i18n::t(state.locale, "legal.read_terms")),
+                                .child(umuryango_i18n::t(state.locale, |m| m.legal.read_terms)),
                         ),
                 )
                 .children(render_inline_field_error(
@@ -280,14 +280,14 @@ fn render_register_step_1(
         )
         .child(render_primary_cta(
             "auth-register-step1-next-btn",
-            umuryango_i18n::t(state.locale, "auth.next_btn"),
+            umuryango_i18n::t(state.locale, |m| m.auth.next_btn),
             state.is_busy,
             theme,
             cx.listener(|this, _, _, cx| this.handle_register_next_step(cx)),
         ))
         .child(render_mode_switch_link(
             "auth-register-to-login",
-            umuryango_i18n::t(state.locale, "auth.switch_to_login"),
+            umuryango_i18n::t(state.locale, |m| m.auth.switch_to_login),
             theme,
             cx.listener(|this, _, _, cx| this.set_auth_view_mode(AuthViewMode::Login, cx)),
         ))
@@ -322,7 +322,7 @@ fn render_register_step_2(
         .focus_border_color(theme.primary_hover)
         .max_content_height(220.0)
         .disabled(state.is_busy)
-        .placeholder(umuryango_i18n::t(locale, "auth.dob_day"))
+        .placeholder(umuryango_i18n::t(locale, |m| m.auth.dob_day))
         .theme(theme)
         .items((1u32..=max_days).map(|d| {
             let s = d.to_string();
@@ -351,10 +351,10 @@ fn render_register_step_2(
         .focus_border_color(theme.primary_hover)
         .max_content_height(220.0)
         .disabled(state.is_busy)
-        .placeholder(umuryango_i18n::t(locale, "auth.dob_month"))
+        .placeholder(umuryango_i18n::t(locale, |m| m.auth.dob_month))
         .theme(theme)
         .items((1u32..=12u32).map(|m| {
-            let label = umuryango_i18n::t(locale, &format!("auth.month_{m}"));
+            let label = umuryango_i18n::t_dyn(locale, &format!("auth.month_{m}"));
             SelectItem::new(
                 ElementId::Name(format!("auth-dob-month-{m}").into()),
                 m.to_string(),
@@ -389,7 +389,7 @@ fn render_register_step_2(
         .focus_border_color(theme.primary_hover)
         .max_content_height(220.0)
         .disabled(state.is_busy)
-        .placeholder(umuryango_i18n::t(locale, "auth.dob_year"))
+        .placeholder(umuryango_i18n::t(locale, |m| m.auth.dob_year))
         .theme(theme)
         .items((min_year..=max_year).rev().map(|y| {
             let s = y.to_string();
@@ -435,7 +435,7 @@ fn render_register_step_2(
                 .flex()
                 .flex_col()
                 .gap(px(6.0))
-                .child(Label::new(umuryango_i18n::t(locale, "auth.age_label")).theme(theme))
+                .child(Label::new(umuryango_i18n::t(locale, |m| m.auth.age_label)).theme(theme))
                 .child(
                     div()
                         .w_full()
@@ -458,7 +458,7 @@ fn render_register_step_2(
                 .flex()
                 .flex_col()
                 .gap(px(8.0))
-                .child(Label::new(Translator::t(locale, terms::GENDER, None)).theme(theme))
+                .child(Label::new(Translator::t_dyn(locale, terms::GENDER, None)).theme(theme))
                 .child(
                     RadioGroupContainer::horizontal("auth-register-gender-group")
                         .selected_index(selected_gender_idx)
@@ -468,12 +468,12 @@ fn render_register_step_2(
                         .item(
                             RadioGroupItem::new("auth-gender-male")
                                 .primary_accent(true)
-                                .label(Translator::t(locale, terms::GENDER_MALE, None)),
+                                .label(Translator::t_dyn(locale, terms::GENDER_MALE, None)),
                         )
                         .item(
                             RadioGroupItem::new("auth-gender-female")
                                 .primary_accent(true)
-                                .label(Translator::t(locale, terms::GENDER_FEMALE, None)),
+                                .label(Translator::t_dyn(locale, terms::GENDER_FEMALE, None)),
                         )
                         .on_change(cx.listener(|this, idx: &usize, _, cx| {
                             this.state.auth_gender = if *idx == 1 {
@@ -501,7 +501,7 @@ fn render_register_step_2(
                 ))
                 .child(div().flex_1().min_w_0().child(render_primary_cta(
                     "auth-register-step2-next-btn",
-                    umuryango_i18n::t(locale, "auth.next_btn"),
+                    umuryango_i18n::t(locale, |m| m.auth.next_btn),
                     state.is_busy,
                     theme,
                     cx.listener(|this, _, _, cx| this.handle_register_next_step(cx)),
@@ -554,9 +554,9 @@ fn render_register_step_3(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let submit_label = if state.is_busy {
-        umuryango_i18n::t(state.locale, "auth.creating_account")
+        umuryango_i18n::t(state.locale, |m| m.auth.creating_account)
     } else {
-        umuryango_i18n::t(state.locale, "auth.create_account_btn")
+        umuryango_i18n::t(state.locale, |m| m.auth.create_account_btn)
     };
 
     div()
@@ -574,7 +574,7 @@ fn render_register_step_3(
                 .child(
                     render_floating_password_input(
                         "auth-register-password",
-                        umuryango_i18n::t(state.locale, "auth.password"),
+                        umuryango_i18n::t(state.locale, |m| m.auth.password),
                         &inputs.password,
                         state.is_busy,
                         state.locale,
@@ -602,7 +602,7 @@ fn render_register_step_3(
                 .child(
                     render_floating_password_input(
                         "auth-register-confirm-password",
-                        umuryango_i18n::t(state.locale, "auth.confirm_password"),
+                        umuryango_i18n::t(state.locale, |m| m.auth.confirm_password),
                         &inputs.confirm_password,
                         state.is_busy,
                         state.locale,
@@ -696,7 +696,7 @@ fn render_password_strength_meter(
                         .text_size(px(11.0))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(active_color)
-                        .child(umuryango_i18n::t(locale, label_key))
+                        .child(umuryango_i18n::t_dyn(locale, label_key))
                 })),
         )
         .child(
@@ -731,7 +731,7 @@ fn render_password_strength_meter(
                                 } else {
                                     theme.text_muted
                                 })
-                                .child(umuryango_i18n::t(locale, key)),
+                                .child(umuryango_i18n::t_dyn(locale, key)),
                         )
                 })),
         )

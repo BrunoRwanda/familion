@@ -9,7 +9,7 @@ use gpui_kit::{
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use umuryango_core_domain::models::{Loan, LoanDirection, LoanStatus};
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t, t_dyn};
 use uuid::Uuid;
 
 use crate::RootView;
@@ -79,7 +79,7 @@ impl LoanDetailView {
                             .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Sm)
                             .icon_start(AppIcon::ArrowLeft)
-                            .label(t(loc, "money_page.loan_back_to_list"))
+                            .label(t(loc, |m| m.money_page.loan_back_to_list))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.close_loan_detail(cx);
@@ -90,7 +90,7 @@ impl LoanDetailView {
                             .text_xs()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text_muted)
-                            .child(t(loc, "money_page.loan_detail_title")),
+                            .child(t(loc, |m| m.money_page.loan_detail_title)),
                     ),
             );
         }
@@ -168,7 +168,7 @@ fn collect_installments(state: &AppState, loan: &Loan) -> Vec<LoanInstallmentEnt
             amount: p.amount,
             paid_at: p.paid_at,
             actor_name: if p.actor_name.trim().is_empty() {
-                t(state.locale, "wallets.unassigned_custodian")
+                t(state.locale, |m| m.wallets.unassigned_custodian)
             } else {
                 p.actor_name.clone()
             },
@@ -206,7 +206,7 @@ fn collect_installments(state: &AppState, loan: &Loan) -> Vec<LoanInstallmentEnt
             {
                 let actor = state
                     .actor_name(tx.authorized_by)
-                    .unwrap_or_else(|| t(state.locale, "wallets.unassigned_custodian"));
+                    .unwrap_or_else(|| t(state.locale, |m| m.wallets.unassigned_custodian));
                 let wallet = state.wallet_name(tx.source_wallet_id);
                 out.push(LoanInstallmentEntry {
                     amount: tx.amount,
@@ -248,21 +248,21 @@ fn render_hero_card(
     };
 
     let (dir_label, accent) = match loan.direction {
-        LoanDirection::Lent => (t(loc, "loans.lent_out"), surface.emerald),
-        LoanDirection::Borrowed => (t(loc, "loans.borrowed"), surface.coral),
+        LoanDirection::Lent => (t(loc, |m| m.loans.lent_out), surface.emerald),
+        LoanDirection::Borrowed => (t(loc, |m| m.loans.borrowed), surface.coral),
     };
     let is_repaid = loan.status == LoanStatus::Repaid || remaining <= Decimal::ZERO;
     let status_label = if is_repaid {
-        t(loc, "loans.status_repaid")
+        t(loc, |m| m.loans.status_repaid)
     } else {
         loan.due_date
             .map(|d| format_short_month_day(loc, d))
-            .unwrap_or_else(|| t(loc, "dashboard.no_due_date"))
+            .unwrap_or_else(|| t(loc, |m| m.dashboard.no_due_date))
     };
     let scope_label = if loan.scope.is_family() {
-        t(loc, "nav.group_family")
+        t(loc, |m| m.nav.group_family)
     } else {
-        t(loc, "dashboard.personal_nav_title")
+        t(loc, |m| m.dashboard.personal_nav_title)
     };
 
     let remaining_text = format_display_money(
@@ -338,7 +338,7 @@ fn render_hero_card(
                             Button::new("loan-detail-repay-btn")
                                 .w_full()
                                 .icon_start(AppIcon::Add)
-                                .label(t(loc, "money_page.payment_btn"))
+                                .label(t(loc, |m| m.money_page.payment_btn))
                                 .theme(theme)
                                 .on_click(cx.listener(move |this, _, window, cx| {
                                     this.open_modal(
@@ -357,7 +357,7 @@ fn render_hero_card(
                                 .variant(ButtonVariant::Outline)
                                 .w_full()
                                 .icon_start(AppIcon::SyncPending)
-                                .label(t(loc, "money_page.schedule_monthly"))
+                                .label(t_dyn(loc, "money_page.schedule_monthly"))
                                 .theme(theme)
                                 .on_click(cx.listener(move |this, _, window, cx| {
                                     this.open_schedule_loan_recurring_modal(loan_id, window, cx);
@@ -459,7 +459,7 @@ fn render_kpi_grid(
                         .text_xs()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text_muted)
-                        .child(t(loc, "money_page.loan_principal")),
+                        .child(t(loc, |m| m.money_page.loan_principal)),
                 )
                 .child(render_rwf_inline(
                     &principal_str,
@@ -485,7 +485,7 @@ fn render_kpi_grid(
                         .text_xs()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text_muted)
-                        .child(t(loc, "money_page.loan_paid_so_far")),
+                        .child(t(loc, |m| m.money_page.loan_paid_so_far)),
                 )
                 .child(render_rwf_inline(
                     &paid_str,
@@ -543,7 +543,7 @@ fn render_history_card(
                         .text_sm()
                         .font_weight(FontWeight::BOLD)
                         .text_color(theme.text_primary)
-                        .child(t(loc, "money_page.loan_payment_history")),
+                        .child(t(loc, |m| m.money_page.loan_payment_history)),
                 )
                 .child(
                     div()
@@ -572,7 +572,7 @@ fn render_history_card(
                     _ => None,
                 })
                 .or_else(|| (!state.user_name.trim().is_empty()).then(|| state.user_name.clone()))
-                .unwrap_or_else(|| t(loc, "wallets.unassigned_custodian"));
+                .unwrap_or_else(|| t(loc, |m| m.wallets.unassigned_custodian));
 
             let fallback_item = LoanInstallmentEntry {
                 amount: paid_total,
@@ -607,7 +607,7 @@ fn render_history_card(
                             .child(EmptyMedia::new().icon(AppIcon::Loans).theme(theme))
                             .child(EmptyDescription::new(t(
                                 loc,
-                                "money_page.loan_payment_history_empty",
+                                |m| m.money_page.loan_payment_history_empty,
                             ))),
                     )
                     .children((remaining > Decimal::ZERO).then(|| {
@@ -615,7 +615,7 @@ fn render_history_card(
                             .outline()
                             .size(ButtonSize::Xs)
                             .icon_start(AppIcon::Add)
-                            .label(t(loc, "money_page.payment_btn"))
+                            .label(t(loc, |m| m.money_page.payment_btn))
                             .theme(theme)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.open_modal(
@@ -775,14 +775,14 @@ fn render_not_found(
             div()
                 .text_sm()
                 .text_color(theme.text_muted)
-                .child(t(loc, "common.no_results")),
+                .child(t(loc, |m| m.common.no_results)),
         )
         .child(
             Button::new("loan-not-found-back")
                 .variant(ButtonVariant::Outline)
                 .size(ButtonSize::Sm)
                 .icon_start(AppIcon::ArrowLeft)
-                .label(t(loc, "money_page.loan_back_to_list"))
+                .label(t(loc, |m| m.money_page.loan_back_to_list))
                 .theme(theme)
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.close_loan_detail(cx);

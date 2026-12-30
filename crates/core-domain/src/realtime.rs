@@ -192,7 +192,7 @@ impl RealtimeEvent {
                     ("wallet", wallet_name.as_str()),
                     ("source", source_description.as_str()),
                 ];
-                Translator::t(locale, terms::NOTIF_INCOME_ADDED, Some(&args))
+                Translator::t_dyn(locale, terms::NOTIF_INCOME_ADDED, Some(&args))
             }
             RealtimeEvent::ExpenseLogged {
                 wallet_name,
@@ -208,7 +208,7 @@ impl RealtimeEvent {
                     ("wallet", wallet_name.as_str()),
                     ("category", category.as_str()),
                 ];
-                Translator::t(locale, terms::NOTIF_EXPENSE_LOGGED, Some(&args))
+                Translator::t_dyn(locale, terms::NOTIF_EXPENSE_LOGGED, Some(&args))
             }
             RealtimeEvent::HandoverCompleted {
                 from_wallet_name,
@@ -224,7 +224,7 @@ impl RealtimeEvent {
                     ("from_wallet", from_wallet_name.as_str()),
                     ("to_wallet", to_wallet_name.as_str()),
                 ];
-                Translator::t(locale, terms::NOTIF_HANDOVER_COMPLETED, Some(&args))
+                Translator::t_dyn(locale, terms::NOTIF_HANDOVER_COMPLETED, Some(&args))
             }
             RealtimeEvent::ProjectOrLoanUpdated {
                 entity_type, title, ..
@@ -233,7 +233,7 @@ impl RealtimeEvent {
                     ("entity_type", entity_type.as_str()),
                     ("title", title.as_str()),
                 ];
-                Translator::t(locale, terms::NOTIF_PROJECT_LOAN_UPDATED, Some(&args))
+                Translator::t_dyn(locale, terms::NOTIF_PROJECT_LOAN_UPDATED, Some(&args))
             }
             RealtimeEvent::FamilyJoinRequested {
                 family_name,
@@ -244,7 +244,7 @@ impl RealtimeEvent {
                     ("name", requester_name.as_str()),
                     ("family", family_name.as_str()),
                 ];
-                Translator::t(locale, "notifications.family_join_requested", Some(&args))
+                Translator::t(locale, |m| m.notifications.family_join_requested, Some(&args))
             }
             RealtimeEvent::FamilyJoinApproved {
                 family_name,
@@ -255,7 +255,7 @@ impl RealtimeEvent {
                     ("actor", actor_name.as_str()),
                     ("family", family_name.as_str()),
                 ];
-                Translator::t(locale, "notifications.family_join_approved", Some(&args))
+                Translator::t(locale, |m| m.notifications.family_join_approved, Some(&args))
             }
             RealtimeEvent::FamilyJoinDeclined {
                 family_name,
@@ -266,7 +266,7 @@ impl RealtimeEvent {
                     ("actor", actor_name.as_str()),
                     ("family", family_name.as_str()),
                 ];
-                Translator::t(locale, "notifications.family_join_declined", Some(&args))
+                Translator::t(locale, |m| m.notifications.family_join_declined, Some(&args))
             }
             RealtimeEvent::FamilyActivity {
                 activity_kind,
@@ -294,7 +294,7 @@ impl RealtimeEvent {
                 } else {
                     terms::NOTIF_APP_UPDATE_AVAILABLE
                 };
-                Translator::t(locale, term, Some(&args))
+                Translator::t_dyn(locale, term, Some(&args))
             }
         }
     }
@@ -302,7 +302,7 @@ impl RealtimeEvent {
 
 fn format_birthday_date(locale: Locale, date: NaiveDate) -> String {
     let month_key = format!("auth.month_{}", date.month());
-    let month_str = Translator::t(locale, &month_key, None);
+    let month_str = Translator::t_dyn(locale, &month_key, None);
     format!("{month_str} {:02}", date.day())
 }
 
@@ -334,10 +334,10 @@ fn format_birthday_reminder(
             ("date", date_str.as_str()),
             ("age", age.as_str()),
         ];
-        Translator::t(locale, key, Some(&args))
+        Translator::t_dyn(locale, key, Some(&args))
     } else {
         let args = [("name", member_name), ("date", date_str.as_str())];
-        Translator::t(locale, key, Some(&args))
+        Translator::t_dyn(locale, key, Some(&args))
     }
 }
 
@@ -350,76 +350,76 @@ fn format_family_activity(
     let (key, kind) = match activity_kind {
         "project_created" => (
             "notifications.activity_created",
-            Translator::t(locale, "notifications.kind_project", None),
+            Translator::t(locale, |m| m.notifications.kind_project, None),
         ),
         "event_created" => (
             "notifications.activity_created",
-            Translator::t(locale, "notifications.kind_event", None),
+            Translator::t(locale, |m| m.notifications.kind_event, None),
         ),
         "task_created" => (
             "notifications.activity_created",
-            Translator::t(locale, "notifications.kind_task", None),
+            Translator::t(locale, |m| m.notifications.kind_task, None),
         ),
         "project_allocated" => (
             "notifications.activity_allocated",
-            Translator::t(locale, "notifications.kind_project", None),
+            Translator::t(locale, |m| m.notifications.kind_project, None),
         ),
         "project_completed" => (
             "notifications.activity_completed",
-            Translator::t(locale, "notifications.kind_task", None),
+            Translator::t(locale, |m| m.notifications.kind_task, None),
         ),
         "loan_created" => (
             "notifications.activity_created",
-            Translator::t(locale, "notifications.kind_loan", None),
+            Translator::t(locale, |m| m.notifications.kind_loan, None),
         ),
         "loan_repaid" => (
             "notifications.activity_repaid",
-            Translator::t(locale, "notifications.kind_loan", None),
+            Translator::t(locale, |m| m.notifications.kind_loan, None),
         ),
         "plan_created" => (
             "notifications.activity_created",
-            Translator::t(locale, "notifications.kind_plan", None),
+            Translator::t(locale, |m| m.notifications.kind_plan, None),
         ),
         "plan_allocated" => (
             "notifications.activity_allocated",
-            Translator::t(locale, "notifications.kind_plan", None),
+            Translator::t(locale, |m| m.notifications.kind_plan, None),
         ),
         "wallet_created" => (
             "notifications.activity_created",
-            Translator::t(locale, "common.wallet", None).to_lowercase(),
+            Translator::t(locale, |m| m.common.wallet, None).to_lowercase(),
         ),
         "category_created" => (
             "notifications.activity_created",
-            Translator::t(locale, "transactions.category", None).to_lowercase(),
+            Translator::t(locale, |m| m.transactions.category, None).to_lowercase(),
         ),
         "category_updated" => (
             "notifications.activity_updated",
-            Translator::t(locale, "transactions.category", None).to_lowercase(),
+            Translator::t(locale, |m| m.transactions.category, None).to_lowercase(),
         ),
         "category_deleted" => (
             "notifications.activity_removed",
-            Translator::t(locale, "transactions.category", None).to_lowercase(),
+            Translator::t(locale, |m| m.transactions.category, None).to_lowercase(),
         ),
         "transaction_updated" => (
             "notifications.activity_updated",
-            Translator::t(locale, "notifications.kind_transaction", None),
+            Translator::t(locale, |m| m.notifications.kind_transaction, None),
         ),
         "transaction_deleted" => (
             "notifications.activity_removed",
-            Translator::t(locale, "notifications.kind_transaction", None),
+            Translator::t(locale, |m| m.notifications.kind_transaction, None),
         ),
         "member_joined" => ("notifications.activity_joined", String::new()),
         "member_role_updated" => (
             "notifications.activity_updated",
-            Translator::t(locale, "notifications.kind_role", None),
+            Translator::t(locale, |m| m.notifications.kind_role, None),
         ),
         "member_removed" => (
             "notifications.activity_removed",
-            Translator::t(locale, "members.role_member_short", None).to_lowercase(),
+            Translator::t(locale, |m| m.members.role_member_short, None).to_lowercase(),
         ),
         "family_updated" => (
             "notifications.activity_updated",
-            Translator::t(locale, "nav.group_family", None).to_lowercase(),
+            Translator::t(locale, |m| m.nav.group_family, None).to_lowercase(),
         ),
         "join_declined" => ("notifications.activity_declined", String::new()),
         other => ("notifications.activity_updated", other.replace('_', " ")),
@@ -430,7 +430,7 @@ fn format_family_activity(
         ("kind", kind.as_str()),
         ("target", target_name),
     ];
-    Translator::t(locale, key, Some(&args))
+    Translator::t_dyn(locale, key, Some(&args))
 }
 
 #[cfg(test)]

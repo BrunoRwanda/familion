@@ -27,7 +27,7 @@ pub struct AuthInputs {
 
 impl AuthInputs {
     pub fn new(locale: Locale, window: &mut Window, cx: &mut Context<RootView>) -> Self {
-        let search_ph = umuryango_i18n::t(locale, "auth.search_country_region");
+        let search_ph = umuryango_i18n::t(locale, |m| m.auth.search_country_region);
         let full_name = cx.new(|cx| InputState::new(window, cx));
         let phone = cx.new(|cx| phone_input_state("788 000 000", window, cx));
         let country_search = cx.new(|cx| InputState::new(window, cx).placeholder(search_ph));

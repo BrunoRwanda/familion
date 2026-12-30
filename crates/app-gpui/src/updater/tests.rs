@@ -118,7 +118,7 @@ fn test_ota_json_hot_reload_updates_i18n_and_rules_in_memory() {
     assert!(parsed_rules.require_handover_note);
     assert!(parsed_rules.is_flag_enabled("enable_ota_banner"));
     assert_eq!(
-        t(Locale::En, "updater.ota_applied"),
+        t(Locale::En, |m| m.updater.ota_applied),
         "Hot-reloaded fixes applied cleanly!"
     );
 

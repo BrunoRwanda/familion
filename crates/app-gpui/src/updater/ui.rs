@@ -82,7 +82,7 @@ fn banner_cancel_button(locale: Locale, theme: &SemanticTheme, cx: &Context<Root
         .variant(ButtonVariant::Outline)
         .size(ButtonSize::Xs)
         .icon_start(AppIcon::Close)
-        .label(t(locale, "common.cancel"))
+        .label(t(locale, |m| m.common.cancel))
         .theme(theme)
         .on_click(cx.listener(|this, _, _, cx| {
             this.cancel_update(cx);
@@ -122,10 +122,10 @@ impl UpdateBanner {
             UpdateStatus::Available { version, .. } => {
                 let title = t_args(
                     locale,
-                    "updater.update_available",
+                    |m| m.updater.update_available,
                     &[("version", version.as_str())],
                 );
-                let install_lbl = t(locale, "updater.install_now");
+                let install_lbl = t(locale, |m| m.updater.install_now);
 
                 Alert::new()
                     .variant(AlertVariant::Default)
@@ -154,7 +154,7 @@ impl UpdateBanner {
                 let pct_text = format!("{:.0}", pct);
                 let msg = t_args(
                     locale,
-                    "updater.downloading_progress",
+                    |m| m.updater.downloading_progress,
                     &[("progress", pct_text.as_str())],
                 );
 
@@ -174,12 +174,12 @@ impl UpdateBanner {
                 .accent_bar(false)
                 .icon(AppIcon::SyncPending)
                 .theme(theme)
-                .child(AlertTitle::new(t(locale, "updater.verifying_checksum"))),
+                .child(AlertTitle::new(t(locale, |m| m.updater.verifying_checksum))),
             UpdateStatus::Installing { .. } => Alert::new()
                 .accent_bar(false)
                 .icon(AppIcon::SyncPending)
                 .theme(theme)
-                .child(AlertTitle::new(t(locale, "updater.installing_update"))),
+                .child(AlertTitle::new(t(locale, |m| m.updater.installing_update))),
             UpdateStatus::ReadyToRestart {
                 version,
                 is_android,
@@ -188,13 +188,13 @@ impl UpdateBanner {
                 let msg = if *is_android {
                     t_args(
                         locale,
-                        "updater.tap_to_install_android",
+                        |m| m.updater.tap_to_install_android,
                         &[("version", version.as_str())],
                     )
                 } else {
                     t_args(
                         locale,
-                        "updater.restart_to_apply",
+                        |m| m.updater.restart_to_apply,
                         &[("version", version.as_str())],
                     )
                 };
@@ -207,7 +207,7 @@ impl UpdateBanner {
                                 .variant(ButtonVariant::Default)
                                 .size(ButtonSize::Xs)
                                 .icon_start(AppIcon::Download)
-                                .label(t(locale, "updater.install_now"))
+                                .label(t(locale, |m| m.updater.install_now))
                                 .theme(theme)
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.start_binary_update(cx);
@@ -215,7 +215,7 @@ impl UpdateBanner {
                         )
                 } else {
                     AlertAction::new().child(
-                        Badge::new(t(locale, "updater.restart_now"))
+                        Badge::new(t(locale, |m| m.updater.restart_now))
                             .secondary()
                             .px(px(8.0))
                             .py(px(3.0))
@@ -233,7 +233,7 @@ impl UpdateBanner {
             UpdateStatus::Failed { error, .. } => {
                 let err_text = t_args(
                     locale,
-                    "updater.update_failed_retry",
+                    |m| m.updater.update_failed_retry,
                     &[("error", error.as_str())],
                 );
                 Alert::new()
@@ -247,7 +247,7 @@ impl UpdateBanner {
                                 Button::new("updater-banner-retry-btn")
                                     .variant(ButtonVariant::Outline)
                                     .size(ButtonSize::Xs)
-                                    .label(t(locale, "updater.retry"))
+                                    .label(t(locale, |m| m.updater.retry))
                                     .theme(theme)
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         this.check_for_updates(true, cx);
@@ -305,11 +305,11 @@ impl MandatoryUpdateDialog {
             } => {
                 let base = t_args(
                     locale,
-                    "updater.update_available",
+                    |m| m.updater.update_available,
                     &[("version", version.as_str())],
                 );
                 let body = if release_notes.trim().is_empty() {
-                    format!("{base} — {}", t(locale, "updater.mandatory_desc"))
+                    format!("{base} — {}", t(locale, |m| m.updater.mandatory_desc))
                 } else {
                     format!("{base}\n{release_notes}")
                 };
@@ -317,7 +317,7 @@ impl MandatoryUpdateDialog {
                     .variant(ButtonVariant::Default)
                     .size(ButtonSize::Default)
                     .icon_start(AppIcon::Download)
-                    .label(t(locale, "updater.install_now"))
+                    .label(t(locale, |m| m.updater.install_now))
                     .theme(theme)
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.start_binary_update(cx);
@@ -329,16 +329,16 @@ impl MandatoryUpdateDialog {
                 let pct_text = format!("{:.0}", pct);
                 let msg = t_args(
                     locale,
-                    "updater.downloading_progress",
+                    |m| m.updater.downloading_progress,
                     &[("progress", pct_text.as_str())],
                 );
                 (msg, Some(pct), None)
             }
             UpdateStatus::Verifying { .. } => {
-                (t(locale, "updater.verifying_checksum"), Some(100.0), None)
+                (t(locale, |m| m.updater.verifying_checksum), Some(100.0), None)
             }
             UpdateStatus::Installing { .. } => {
-                (t(locale, "updater.installing_update"), Some(100.0), None)
+                (t(locale, |m| m.updater.installing_update), Some(100.0), None)
             }
             UpdateStatus::ReadyToRestart {
                 version,
@@ -348,14 +348,14 @@ impl MandatoryUpdateDialog {
                 let (msg, btn) = if *is_android {
                     let msg = t_args(
                         locale,
-                        "updater.tap_to_install_android",
+                        |m| m.updater.tap_to_install_android,
                         &[("version", version.as_str())],
                     );
                     let btn = Button::new("mandatory-update-android-install-btn")
                         .variant(ButtonVariant::Default)
                         .size(ButtonSize::Default)
                         .icon_start(AppIcon::Download)
-                        .label(t(locale, "updater.install_now"))
+                        .label(t(locale, |m| m.updater.install_now))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.start_binary_update(cx);
@@ -364,7 +364,7 @@ impl MandatoryUpdateDialog {
                 } else {
                     let msg = t_args(
                         locale,
-                        "updater.restart_to_apply",
+                        |m| m.updater.restart_to_apply,
                         &[("version", version.as_str())],
                     );
                     (msg, None)
@@ -374,13 +374,13 @@ impl MandatoryUpdateDialog {
             UpdateStatus::Failed { error, .. } => {
                 let msg = t_args(
                     locale,
-                    "updater.update_failed_retry",
+                    |m| m.updater.update_failed_retry,
                     &[("error", error.as_str())],
                 );
                 let btn = Button::new("mandatory-update-retry-btn")
                     .variant(ButtonVariant::Destructive)
                     .size(ButtonSize::Default)
-                    .label(t(locale, "updater.retry"))
+                    .label(t(locale, |m| m.updater.retry))
                     .theme(theme)
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.start_binary_update(cx);
@@ -395,7 +395,7 @@ impl MandatoryUpdateDialog {
             .theme(theme)
             .child(
                 DialogHeader::new()
-                    .child(DialogTitle::new(t(locale, "updater.mandatory_title")).theme(theme))
+                    .child(DialogTitle::new(t(locale, |m| m.updater.mandatory_title)).theme(theme))
                     .child(DialogDescription::new(desc_text).theme(theme)),
             );
 

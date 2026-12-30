@@ -159,13 +159,13 @@ impl ReportViewScreen {
                             .text_xl()
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme.text_primary)
-                            .child(t(loc, "report.title")),
+                            .child(t(loc, |m| m.report.title)),
                     )
                     .child(
                         div()
                             .text_xs()
                             .text_color(theme.text_muted)
-                            .child(t(loc, "report.subtitle")),
+                            .child(t(loc, |m| m.report.subtitle)),
                     ),
             )
             .child(ReportNavControls::render_desktop_actions(

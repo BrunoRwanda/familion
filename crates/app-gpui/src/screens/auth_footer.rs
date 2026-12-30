@@ -59,7 +59,7 @@ pub(crate) fn render_prefs_popover(
                     } else {
                         theme.text_muted
                     })
-                    .child(umuryango_i18n::t(state.locale, current_lang_key)),
+                    .child(umuryango_i18n::t_dyn(state.locale, current_lang_key)),
             )
             .child(app_icon(
                 if is_open {
@@ -97,13 +97,13 @@ pub(crate) fn render_prefs_popover(
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(theme.text_muted)
                         .child(
-                            umuryango_i18n::t(state.locale, "auth.language_label").to_uppercase(),
+                            umuryango_i18n::t(state.locale, |m| m.auth.language_label).to_uppercase(),
                         ),
                 )
                 .child(render_popover_option_row(
                     format!("{popover_id}-lang-en"),
                     locale_flag(Locale::En, 16.0).into_any_element(),
-                    umuryango_i18n::t(state.locale, "auth.locale_english"),
+                    umuryango_i18n::t(state.locale, |m| m.auth.locale_english),
                     state.locale == Locale::En,
                     theme,
                     cx.listener(|this, _, _, cx| this.set_locale(Locale::En, cx)),
@@ -111,7 +111,7 @@ pub(crate) fn render_prefs_popover(
                 .child(render_popover_option_row(
                     format!("{popover_id}-lang-rw"),
                     locale_flag(Locale::Rw, 16.0).into_any_element(),
-                    umuryango_i18n::t(state.locale, "auth.locale_kinyarwanda"),
+                    umuryango_i18n::t(state.locale, |m| m.auth.locale_kinyarwanda),
                     state.locale == Locale::Rw,
                     theme,
                     cx.listener(|this, _, _, cx| this.set_locale(Locale::Rw, cx)),
@@ -176,7 +176,7 @@ pub(crate) fn render_auth_footer(
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.open_terms_screen(cx);
                                 }))
-                                .child(umuryango_i18n::t(state.locale, "legal.terms_short")),
+                                .child(umuryango_i18n::t(state.locale, |m| m.legal.terms_short)),
                         )
                         .child(div().text_xs().text_color(theme.text_muted).child("·"))
                         .child(
@@ -192,7 +192,7 @@ pub(crate) fn render_auth_footer(
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.open_terms_screen(cx);
                                 }))
-                                .child(umuryango_i18n::t(state.locale, "legal.privacy_short")),
+                                .child(umuryango_i18n::t(state.locale, |m| m.legal.privacy_short)),
                         ),
                 ),
         )

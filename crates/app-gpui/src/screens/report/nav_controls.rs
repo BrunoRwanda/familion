@@ -86,7 +86,7 @@ impl ReportNavControls {
                     Button::new("report-mothers-share-btn")
                         .size(ButtonSize::Sm)
                         .icon_start(AppIcon::Share)
-                        .label(t(loc, "report.share_mothers_report"))
+                        .label(t(loc, |m| m.report.share_mothers_report))
                         .bg(theme.income_color)
                         .theme(theme)
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -102,11 +102,11 @@ pub struct ReportTimeDropdown;
 impl ReportTimeDropdown {
     pub fn period_label(period: ReportPeriod, locale: Locale) -> String {
         match period {
-            ReportPeriod::Day => t(locale, "report.tab_day"),
-            ReportPeriod::Week => t(locale, "report.tab_week"),
-            ReportPeriod::Month => t(locale, "report.tab_month"),
-            ReportPeriod::Year => t(locale, "report.tab_year"),
-            ReportPeriod::All => t(locale, "report.tab_all"),
+            ReportPeriod::Day => t(locale, |m| m.report.tab_day),
+            ReportPeriod::Week => t(locale, |m| m.report.tab_week),
+            ReportPeriod::Month => t(locale, |m| m.report.tab_month),
+            ReportPeriod::Year => t(locale, |m| m.report.tab_year),
+            ReportPeriod::All => t(locale, |m| m.report.tab_all),
         }
     }
 
@@ -119,7 +119,7 @@ impl ReportTimeDropdown {
         match period {
             ReportPeriod::Day => {
                 if anchor == today {
-                    t(locale, "report.jump_today")
+                    t(locale, |m| m.report.jump_today)
                 } else {
                     format_short_month_day(locale, anchor)
                 }
@@ -129,7 +129,7 @@ impl ReportTimeDropdown {
                 let start = anchor - Duration::days(offset);
                 let end = start + Duration::days(6);
                 if start <= today && today <= end {
-                    t(locale, "report.this_week")
+                    t(locale, |m| m.report.this_week)
                 } else {
                     format!(
                         "{} - {}",
@@ -140,7 +140,7 @@ impl ReportTimeDropdown {
             }
             ReportPeriod::Month => {
                 if anchor.year() == today.year() && anchor.month() == today.month() {
-                    t(locale, "money_page.period_this_month")
+                    t(locale, |m| m.money_page.period_this_month)
                 } else {
                     format!(
                         "{} {}",
@@ -150,7 +150,7 @@ impl ReportTimeDropdown {
                 }
             }
             ReportPeriod::Year => anchor.year().to_string(),
-            ReportPeriod::All => t(locale, "dashboard.period_all_time"),
+            ReportPeriod::All => t(locale, |m| m.dashboard.period_all_time),
         }
     }
 
@@ -181,7 +181,7 @@ impl ReportTimeDropdown {
                 )
             }
             ReportPeriod::Year => anchor.year().to_string(),
-            ReportPeriod::All => t(locale, "dashboard.period_all_time"),
+            ReportPeriod::All => t(locale, |m| m.dashboard.period_all_time),
         }
     }
 
@@ -238,7 +238,7 @@ impl ReportTimeDropdown {
         );
 
         let mut group = DropdownMenuGroup::new()
-            .child(DropdownMenuLabel::new(t(locale, "report.period_section_label")).theme(theme));
+            .child(DropdownMenuLabel::new(t(locale, |m| m.report.period_section_label)).theme(theme));
 
         for period in ReportPeriod::ALL {
             let is_active = period == active_period;
@@ -292,7 +292,7 @@ impl ReportTimeDropdown {
                                 .size(ButtonSize::Xs)
                                 .flex_1()
                                 .icon_start(AppIcon::ChevronLeft)
-                                .label(t(locale, "report.prev_period"))
+                                .label(t(locale, |m| m.report.prev_period))
                                 .theme(theme)
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.step_report_anchor(-1, cx);
@@ -302,7 +302,7 @@ impl ReportTimeDropdown {
                             Button::new(format!("{id}-today"))
                                 .outline()
                                 .size(ButtonSize::Xs)
-                                .label(t(locale, "report.jump_today"))
+                                .label(t(locale, |m| m.report.jump_today))
                                 .theme(theme)
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.reset_report_anchor_today(cx);
@@ -314,7 +314,7 @@ impl ReportTimeDropdown {
                                 .size(ButtonSize::Xs)
                                 .flex_1()
                                 .icon_end(AppIcon::ChevronRight)
-                                .label(t(locale, "report.next_period"))
+                                .label(t(locale, |m| m.report.next_period))
                                 .theme(theme)
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.step_report_anchor(1, cx);
@@ -386,7 +386,7 @@ impl ReportDownloadDropdown {
                         } else {
                             theme.text_muted
                         })
-                        .child(t(locale, "common.download")),
+                        .child(t(locale, |m| m.common.download)),
                 )
                 .child(app_icon(
                     AppIcon::ChevronDown,
@@ -397,9 +397,9 @@ impl ReportDownloadDropdown {
         );
 
         let group = DropdownMenuGroup::new()
-            .child(DropdownMenuLabel::new(t(locale, "common.download")).theme(theme))
+            .child(DropdownMenuLabel::new(t(locale, |m| m.common.download)).theme(theme))
             .child(
-                DropdownMenuItem::new(format!("{id}-pdf"), t(locale, "report.export_pdf"))
+                DropdownMenuItem::new(format!("{id}-pdf"), t(locale, |m| m.report.export_pdf))
                     .icon(AppIcon::Download)
                     .uppercase(false)
                     .theme(theme)
@@ -409,7 +409,7 @@ impl ReportDownloadDropdown {
                     })),
             )
             .child(
-                DropdownMenuItem::new(format!("{id}-png"), t(locale, "report.export_png"))
+                DropdownMenuItem::new(format!("{id}-png"), t(locale, |m| m.report.export_png))
                     .icon(AppIcon::Download)
                     .uppercase(false)
                     .theme(theme)
@@ -419,7 +419,7 @@ impl ReportDownloadDropdown {
                     })),
             )
             .child(
-                DropdownMenuItem::new(format!("{id}-csv"), t(locale, "report.export_csv"))
+                DropdownMenuItem::new(format!("{id}-csv"), t(locale, |m| m.report.export_csv))
                     .icon(AppIcon::Download)
                     .uppercase(false)
                     .theme(theme)
@@ -443,7 +443,7 @@ impl ReportDownloadDropdown {
                 .child(
                     DropdownMenuItem::new(
                         format!("{id}-mothers-share"),
-                        t(locale, "report.share_mothers_report"),
+                        t(locale, |m| m.report.share_mothers_report),
                     )
                     .icon(AppIcon::Share)
                     .uppercase(false)

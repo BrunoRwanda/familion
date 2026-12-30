@@ -44,11 +44,11 @@ pub(super) fn render(
                         EmptyHeader::new()
                             .child(EmptyMedia::from_icon(AppIcon::SyncOffline).theme(theme))
                             .child(
-                                EmptyTitle::new(t(loc, "settings.currency_offline_title"))
+                                EmptyTitle::new(t(loc, |m| m.settings.currency_offline_title))
                                     .theme(theme),
                             )
                             .child(
-                                EmptyDescription::new(t(loc, "settings.currency_offline_desc"))
+                                EmptyDescription::new(t(loc, |m| m.settings.currency_offline_desc))
                                     .theme(theme),
                             ),
                     )
@@ -58,7 +58,7 @@ pub(super) fn render(
                                 .variant(ButtonVariant::Outline)
                                 .size(ButtonSize::Sm)
                                 .icon_start(AppIcon::SyncOnline)
-                                .label(t(loc, "updater.retry"))
+                                .label(t(loc, |m| m.updater.retry))
                                 .loading(state.currency_rate_loading)
                                 .theme(theme)
                                 .on_click(cx.listener(|this, _, _, cx| {
@@ -70,7 +70,7 @@ pub(super) fn render(
             .into_any_element();
     }
 
-    let loading_label = t(loc, "settings.currency_loading_rates");
+    let loading_label = t(loc, |m| m.settings.currency_loading_rates);
 
     // Initial live check before rates arrive: wait for confirmed internet + live 1$ data
     if state.currency_rate_loading && state.currency_usd_rates.is_empty() {
@@ -118,7 +118,7 @@ pub(super) fn render(
         })
         .collect();
 
-    let benchmark_hint = t(loc, "settings.currency_usd_base_hint");
+    let benchmark_hint = t(loc, |m| m.settings.currency_usd_base_hint);
 
     div()
         .id("settings-currency-view")
@@ -235,7 +235,7 @@ pub(super) fn render(
                 .justify_center()
                 .text_sm()
                 .text_color(theme.text_muted)
-                .child(t(loc, "common.no_results"))
+                .child(t(loc, |m| m.common.no_results))
                 .into_any_element()
         } else {
             div()

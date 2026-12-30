@@ -1,6 +1,7 @@
 use umuryango_core_domain::models::{
-    DeletePushTokenRequest, Family, PushTokenStatusResponse, RegisterDeviceRequest,
-    RegisterPushTokenRequest, UpdateFamilyRequest, UpdateProfileRequest, User, UserDeviceView,
+    ChangePasswordRequest, ChangePasswordResponse, DeletePushTokenRequest, Family,
+    PushTokenStatusResponse, RegisterDeviceRequest, RegisterPushTokenRequest, UpdateFamilyRequest,
+    UpdateProfileRequest, User, UserDeviceView,
 };
 use uuid::Uuid;
 
@@ -10,6 +11,21 @@ use crate::endpoints::ApiEndpoints;
 impl ApiClient {
     pub async fn update_profile(&self, req: &UpdateProfileRequest) -> Result<User, ApiClientError> {
         let url = format!("{}{}", self.base_url, ApiEndpoints::PROFILE);
+        let resp = self
+            .http
+            .patch(&url)
+            .headers(self.build_headers(None).await)
+            .json(req)
+            .send()
+            .await?;
+        Self::handle_response(resp).await
+    }
+
+    pub async fn change_password(
+        &self,
+        req: &ChangePasswordRequest,
+    ) -> Result<ChangePasswordResponse, ApiClientError> {
+        let url = format!("{}{}", self.base_url, ApiEndpoints::CHANGE_PASSWORD);
         let resp = self
             .http
             .patch(&url)

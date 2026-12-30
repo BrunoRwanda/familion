@@ -30,7 +30,7 @@ pub struct MoneyScreenInputs {
 
 impl MoneyScreenInputs {
     pub fn new(locale: Locale, window: &mut Window, cx: &mut Context<RootView>) -> Self {
-        let placeholder = t(locale, "money_page.search_placeholder");
+        let placeholder = t(locale, |m| m.money_page.search_placeholder);
         let cashflow_search = cx.new(|cx| InputState::new(window, cx).placeholder(&placeholder));
         let categories_search = cx.new(|cx| InputState::new(window, cx).placeholder(&placeholder));
         let cashflow_min_amount = cx.new(|cx| InputState::new(window, cx).placeholder("0"));
@@ -252,7 +252,7 @@ impl MoneyScreenInputs {
             return;
         }
         self.last_locale.set(locale);
-        let placeholder = t(locale, "money_page.search_placeholder");
+        let placeholder = t(locale, |m| m.money_page.search_placeholder);
         for entity in [
             &self.cashflow_search,
             &self.categories_search,

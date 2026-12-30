@@ -61,7 +61,7 @@ impl AppFooterModel {
         let tabs = [
             FooterTabSpec {
                 id: "footer-tab-home",
-                label: t(loc, "nav.home"),
+                label: t(loc, |m| m.nav.home),
                 icon: AppIcon::Dashboard,
                 is_active: !sidebar_open && in_home_group,
                 badge_count: 0,
@@ -69,7 +69,7 @@ impl AppFooterModel {
             },
             FooterTabSpec {
                 id: "footer-tab-projects",
-                label: t(loc, "nav.projects"),
+                label: t(loc, |m| m.nav.projects),
                 icon: AppIcon::Projects,
                 is_active: !sidebar_open && current == Screen::Projects,
                 badge_count: 0,
@@ -77,7 +77,7 @@ impl AppFooterModel {
             },
             FooterTabSpec {
                 id: "footer-tab-reports",
-                label: t(loc, "nav.reports"),
+                label: t(loc, |m| m.nav.reports),
                 icon: AppIcon::Reports,
                 is_active: !sidebar_open && current == Screen::Reports,
                 badge_count: 0,
@@ -85,7 +85,7 @@ impl AppFooterModel {
             },
             FooterTabSpec {
                 id: "footer-tab-settings",
-                label: t(loc, "nav.settings"),
+                label: t(loc, |m| m.nav.settings),
                 icon: AppIcon::Settings,
                 is_active: !sidebar_open && current == Screen::Settings,
                 badge_count: 0,
@@ -166,19 +166,19 @@ impl AppFooter {
                 "footer-money-txs",
                 Screen::Transactions,
                 AppIcon::Transactions,
-                t(loc, "nav.transactions"),
+                t(loc, |m| m.nav.transactions),
             ),
             (
                 "footer-money-loans",
                 Screen::Loans,
                 AppIcon::Loans,
-                t(loc, "nav.loans"),
+                t(loc, |m| m.nav.loans),
             ),
             (
                 "footer-money-plans",
                 Screen::Plans,
                 AppIcon::FuturePlans,
-                t(loc, "nav.plans"),
+                t(loc, |m| m.nav.plans),
             ),
         ];
 

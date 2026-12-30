@@ -94,7 +94,7 @@ impl CommonButtonAction {
     }
 
     pub fn label(self, locale: Locale) -> String {
-        umuryango_i18n::t(locale, self.i18n_key())
+        umuryango_i18n::t_dyn(locale, self.i18n_key())
     }
 }
 

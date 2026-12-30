@@ -21,7 +21,7 @@ impl LoansScreen {
         theme: &SemanticTheme,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
-        let title = Translator::t(state.locale, terms::LOANS_SUMMARY, None);
+        let title = Translator::t_dyn(state.locale, terms::LOANS_SUMMARY, None);
 
         let lent_loans: Vec<&Loan> = state
             .loans
@@ -78,7 +78,7 @@ impl LoansScreen {
                         Button::new("loans-add-btn")
                             .size(ButtonSize::Sm)
                             .icon_start(AppIcon::Add)
-                            .label(umuryango_i18n::t(state.locale, "loans.record_loan_btn"))
+                            .label(umuryango_i18n::t(state.locale, |m| m.loans.record_loan_btn))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.open_modal(ActiveModal::AddLoan, window, cx);
@@ -95,7 +95,7 @@ impl LoansScreen {
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme.text_primary)
                             .mb(px(12.0))
-                            .child(umuryango_i18n::t(state.locale, "loans.lent_out_title")),
+                            .child(umuryango_i18n::t(state.locale, |m| m.loans.lent_out_title)),
                     )
                     .child(div().flex().flex_col().gap(px(10.0)).children(
                         if lent_loans.is_empty() {
@@ -113,7 +113,7 @@ impl LoansScreen {
                                             .child(
                                                 EmptyDescription::new(umuryango_i18n::t(
                                                     state.locale,
-                                                    "loans.no_lent_out",
+                                                    |m| m.loans.no_lent_out,
                                                 ))
                                                 .theme(theme),
                                             ),
@@ -140,7 +140,7 @@ impl LoansScreen {
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme.text_primary)
                             .mb(px(12.0))
-                            .child(umuryango_i18n::t(state.locale, "loans.borrowed_title")),
+                            .child(umuryango_i18n::t(state.locale, |m| m.loans.borrowed_title)),
                     )
                     .child(div().flex().flex_col().gap(px(10.0)).children(
                         if borrowed_loans.is_empty() {
@@ -158,7 +158,7 @@ impl LoansScreen {
                                             .child(
                                                 EmptyDescription::new(umuryango_i18n::t(
                                                     state.locale,
-                                                    "loans.no_borrowed",
+                                                    |m| m.loans.no_borrowed,
                                                 ))
                                                 .theme(theme),
                                             ),
@@ -251,12 +251,12 @@ impl LoansScreen {
                             )
                             .child(div().text_xs().text_color(theme.text_muted).child(format!(
                                 "{}: {} RWF",
-                                umuryango_i18n::t(locale, "loans.principal"),
+                                umuryango_i18n::t(locale, |m| m.loans.principal),
                                 loan.principal_amount
                             ))),
                     )
                     .child(if is_repaid {
-                        Badge::new(umuryango_i18n::t(locale, "loans.status_repaid"))
+                        Badge::new(umuryango_i18n::t(locale, |m| m.loans.status_repaid))
                             .outline()
                             .px(px(10.0))
                             .py(px(4.0))
@@ -268,7 +268,7 @@ impl LoansScreen {
                         Button::new(format!("loan-repay-btn-{}", loan_id))
                             .outline()
                             .size(ButtonSize::Xs)
-                            .label(umuryango_i18n::t(locale, "loans.repay_btn"))
+                            .label(umuryango_i18n::t(locale, |m| m.loans.repay_btn))
                             .theme(theme)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 cx.stop_propagation();

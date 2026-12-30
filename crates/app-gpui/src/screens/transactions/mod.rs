@@ -185,13 +185,13 @@ impl TransactionsScreen {
         let locale = state.locale;
         let surface = DashboardSurface::from_theme(theme);
 
-        let cashflow_sub = t(locale, "dashboard.weekly_cash_flow_sub")
+        let cashflow_sub = t(locale, |m| m.dashboard.weekly_cash_flow_sub)
             .replace("{month}", &snap.cashflow_month_name);
         let weekly_chart = WeeklyCashflowCard::render(
-            &t(locale, "dashboard.income_vs_expense_title"),
+            &t(locale, |m| m.dashboard.income_vs_expense_title),
             &cashflow_sub,
-            &t(locale, "dashboard.legend_in"),
-            &t(locale, "dashboard.legend_out"),
+            &t(locale, |m| m.dashboard.legend_in),
+            &t(locale, |m| m.dashboard.legend_out),
             &snap.cashflow_y_ticks,
             &snap.cashflow_bars,
             is_mobile,
@@ -201,7 +201,7 @@ impl TransactionsScreen {
         let cashflow_summary = format!(
             "{} {}",
             snap.cashflow_rows.len(),
-            t(locale, "transactions.title")
+            t(locale, |m| m.transactions.title)
         );
 
         // 1. Cash Flow Section (2-column grid: Cash Flow | Categories)
@@ -210,7 +210,7 @@ impl TransactionsScreen {
             .flex()
             .flex_col()
             .gap(px(10.0))
-            .child(section_label(t(locale, "money_page.tab_cashflow"), theme))
+            .child(section_label(t(locale, |m| m.money_page.tab_cashflow), theme))
             .child(
                 div()
                     .w_full()
@@ -220,7 +220,7 @@ impl TransactionsScreen {
                     .child(render_hub_grid_card(
                         "money-hub-cashflow",
                         AppIcon::Transactions,
-                        t(locale, "money_page.subtab_cashflow"),
+                        t(locale, |m| m.money_page.subtab_cashflow),
                         cashflow_summary,
                         surface.emerald_tint,
                         surface.emerald,
@@ -233,8 +233,8 @@ impl TransactionsScreen {
                     .child(render_hub_grid_card(
                         "money-hub-categories",
                         AppIcon::Filter,
-                        t(locale, "money_page.subtab_categories"),
-                        t(locale, "money_page.manage_categories_btn"),
+                        t(locale, |m| m.money_page.subtab_categories),
+                        t(locale, |m| m.money_page.manage_categories_btn),
                         surface.tonal_bg,
                         theme.accent_primary,
                         theme,
@@ -258,7 +258,7 @@ impl TransactionsScreen {
             .child(render_hub_nav_row(
                 "money-hub-loans",
                 AppIcon::Loans,
-                t(locale, "money_page.subtab_loans"),
+                t(locale, |m| m.money_page.subtab_loans),
                 snap.commit_loans.len().to_string(),
                 surface.coral_tint,
                 surface.coral,
@@ -275,7 +275,7 @@ impl TransactionsScreen {
             commit_list = commit_list.child(render_hub_nav_row(
                 "money-hub-handovers",
                 AppIcon::Handover,
-                t(locale, "money_page.subtab_handovers"),
+                t(locale, |m| m.money_page.subtab_handovers),
                 format!(
                     "{} · {}",
                     snap.commit_handovers.len(),
@@ -299,7 +299,7 @@ impl TransactionsScreen {
         commit_list = commit_list.child(render_hub_nav_row(
             "money-hub-recurring",
             AppIcon::SyncPending,
-            t(locale, "money_page.subtab_recurring"),
+            t(locale, |m| m.money_page.subtab_recurring),
             snap.recurring_items.len().to_string(),
             surface.tonal_bg,
             theme.accent_primary,
@@ -317,7 +317,7 @@ impl TransactionsScreen {
             .flex()
             .flex_col()
             .gap(px(10.0))
-            .child(section_label(t(locale, "money_page.tab_commit"), theme))
+            .child(section_label(t(locale, |m| m.money_page.tab_commit), theme))
             .child(commit_list);
 
         // 3. Savings & Goals Section
@@ -331,7 +331,7 @@ impl TransactionsScreen {
             .child(render_hub_nav_row(
                 "money-hub-savings",
                 AppIcon::FuturePlans,
-                t(locale, "money_page.tab_savings"),
+                t(locale, |m| m.money_page.tab_savings),
                 snap.savings_goals.len().to_string(),
                 surface.emerald_tint,
                 surface.emerald,
@@ -362,14 +362,14 @@ impl TransactionsScreen {
     ) -> impl IntoElement {
         let locale = state.locale;
         let page_title = if snap.is_family {
-            t(locale, "money_page.family_title")
+            t(locale, |m| m.money_page.family_title)
         } else {
-            t(locale, "money_page.personal_title")
+            t(locale, |m| m.money_page.personal_title)
         };
         let page_subtitle = if snap.is_family {
-            t(locale, "money_page.family_subtitle")
+            t(locale, |m| m.money_page.family_subtitle)
         } else {
-            t(locale, "money_page.personal_subtitle")
+            t(locale, |m| m.money_page.personal_subtitle)
         };
 
         div()
@@ -418,7 +418,7 @@ impl TransactionsScreen {
                             .outline()
                             .size(ButtonSize::Sm)
                             .icon_start(AppIcon::Income)
-                            .label(t(locale, "money_page.add_income_btn"))
+                            .label(t(locale, |m| m.money_page.add_income_btn))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.open_money_entry(QuickEntryMode::Income, window, cx);
@@ -428,7 +428,7 @@ impl TransactionsScreen {
                         Button::new("money-desktop-log-expense")
                             .size(ButtonSize::Sm)
                             .icon_start(AppIcon::Add)
-                            .label(t(locale, "money_page.log_expense_btn"))
+                            .label(t(locale, |m| m.money_page.log_expense_btn))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.open_money_entry(QuickEntryMode::Expense, window, cx);
@@ -513,7 +513,7 @@ impl TransactionsScreen {
                                     .variant(ButtonVariant::Outline)
                                     .size(ButtonSize::Sm)
                                     .icon_start(AppIcon::Filter)
-                                    .label(t(locale, "money_page.subtab_categories"))
+                                    .label(t(locale, |m| m.money_page.subtab_categories))
                                     .theme(theme)
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         this.open_money_categories_tab(cx);
@@ -534,17 +534,17 @@ fn section_label(label: String, theme: &SemanticTheme) -> impl IntoElement {
 
 fn subpage_title(state: &AppState, locale: Locale) -> String {
     match state.money_tab {
-        MoneyTab::Overview => t(locale, "nav.money"),
+        MoneyTab::Overview => t(locale, |m| m.nav.money),
         MoneyTab::CashFlow => match state.cashflow_sub_tab {
-            CashFlowSubTab::CashFlow => t(locale, "money_page.subtab_cashflow"),
-            CashFlowSubTab::Categories => t(locale, "money_page.subtab_categories"),
+            CashFlowSubTab::CashFlow => t(locale, |m| m.money_page.subtab_cashflow),
+            CashFlowSubTab::Categories => t(locale, |m| m.money_page.subtab_categories),
         },
         MoneyTab::Commit => match state.commit_sub_tab {
-            CommitSubTab::Loans => t(locale, "money_page.subtab_loans"),
-            CommitSubTab::Handovers => t(locale, "money_page.subtab_handovers"),
-            CommitSubTab::Recurring => t(locale, "money_page.subtab_recurring"),
+            CommitSubTab::Loans => t(locale, |m| m.money_page.subtab_loans),
+            CommitSubTab::Handovers => t(locale, |m| m.money_page.subtab_handovers),
+            CommitSubTab::Recurring => t(locale, |m| m.money_page.subtab_recurring),
         },
-        MoneyTab::Savings => t(locale, "money_page.tab_savings"),
+        MoneyTab::Savings => t(locale, |m| m.money_page.tab_savings),
     }
 }
 

@@ -1,10 +1,16 @@
 use actix_multipart::Multipart;
 use actix_web::{HttpResponse, web};
+use argon2::{
+    Argon2,
+    password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng},
+};
 use chrono::{Datelike, Utc};
 use futures_util::TryStreamExt;
 use sqlx::PgPool;
 use std::str::FromStr;
-use umuryango_core_domain::models::{UpdateProfileRequest, User};
+use umuryango_core_domain::models::{
+    ChangePasswordRequest, ChangePasswordResponse, UpdateProfileRequest, User,
+};
 use umuryango_i18n::{Locale, Translator, t, terms};
 use uuid::Uuid;
 
@@ -230,7 +236,7 @@ pub async fn update_profile(
     .map_err(|e| ApiError::database(e, loc))?
     .ok_or_else(|| {
         ApiError::unauthorized(
-            Translator::t(loc, terms::ERR_INVALID_CREDENTIALS, None),
+            Translator::t_dyn(loc, terms::ERR_INVALID_CREDENTIALS, None),
             loc,
         )
     })?;
@@ -240,7 +246,7 @@ pub async fn update_profile(
             let trimmed = raw.trim();
             if trimmed.is_empty() {
                 return Err(ApiError::conflict(
-                    umuryango_i18n::t(loc, "auth.full_name_required"),
+                    umuryango_i18n::t(loc, |m| m.auth.full_name_required),
                     loc,
                 ));
             }
@@ -253,7 +259,7 @@ pub async fn update_profile(
         Some(dob) => {
             if !is_valid_birth_date(dob, Utc::now().date_naive()) {
                 return Err(ApiError::conflict(
-                    umuryango_i18n::t(loc, "auth.dob_invalid"),
+                    umuryango_i18n::t(loc, |m| m.auth.dob_invalid),
                     loc,
                 ));
             }
@@ -272,7 +278,7 @@ pub async fn update_profile(
             let trimmed = raw.trim();
             if trimmed.is_empty() {
                 return Err(ApiError::conflict(
-                    umuryango_i18n::t(loc, "auth.phone_required"),
+                    umuryango_i18n::t(loc, |m| m.auth.phone_required),
                     loc,
                 ));
             }
@@ -280,7 +286,7 @@ pub async fn update_profile(
             let digits_count = normalized.chars().filter(|c| c.is_ascii_digit()).count();
             if !(9..=15).contains(&digits_count) {
                 return Err(ApiError::conflict(
-                    umuryango_i18n::t(loc, "auth.phone_invalid"),
+                    umuryango_i18n::t(loc, |m| m.auth.phone_invalid),
                     loc,
                 ));
             }
@@ -294,7 +300,7 @@ pub async fn update_profile(
             .map_err(|e| ApiError::database(e, loc))?;
             if existing > 0 {
                 return Err(ApiError::conflict(
-                    Translator::t(loc, terms::ERR_PHONE_ALREADY_EXISTS, None),
+                    Translator::t_dyn(loc, terms::ERR_PHONE_ALREADY_EXISTS, None),
                     loc,
                 ));
             }
@@ -378,7 +384,7 @@ pub async fn upload_profile_avatar(
             .map_err(|e| ApiError::conflict(format!("Failed reading upload: {e}"), loc))?
         {
             if buf.len() + chunk.len() > MAX_AVATAR_BYTES {
-                return Err(ApiError::conflict(t(loc, "settings.avatar_too_large"), loc));
+                return Err(ApiError::conflict(t(loc, |m| m.settings.avatar_too_large), loc));
             }
             buf.extend_from_slice(&chunk);
         }
@@ -389,9 +395,9 @@ pub async fn upload_profile_avatar(
     }
 
     let bytes = image_bytes
-        .ok_or_else(|| ApiError::conflict(t(loc, "settings.avatar_invalid_file"), loc))?;
+        .ok_or_else(|| ApiError::conflict(t(loc, |m| m.settings.avatar_invalid_file), loc))?;
     let mime = detect_image_mime(&bytes, declared_mime.as_deref())
-        .ok_or_else(|| ApiError::conflict(t(loc, "settings.avatar_invalid_file"), loc))?;
+        .ok_or_else(|| ApiError::conflict(t(loc, |m| m.settings.avatar_invalid_file), loc))?;
 
     let secure_url = upload_avatar_to_cloudinary(user.user_id, mime, &bytes, loc).await?;
 
@@ -412,7 +418,7 @@ pub async fn upload_profile_avatar(
     .map_err(|e| ApiError::database(e, loc))?
     .ok_or_else(|| {
         ApiError::unauthorized(
-            Translator::t(loc, terms::ERR_INVALID_CREDENTIALS, None),
+            Translator::t_dyn(loc, terms::ERR_INVALID_CREDENTIALS, None),
             loc,
         )
     })?;
@@ -446,7 +452,7 @@ pub async fn google_link_start(
 
     let Some(ref config) = data.google_oauth else {
         return Err(ApiError::conflict(
-            umuryango_i18n::t(loc, "auth.google_auth_not_configured"),
+            umuryango_i18n::t(loc, |m| m.auth.google_auth_not_configured),
             loc,
         ));
     };
@@ -479,7 +485,7 @@ pub(crate) async fn link_google_email_to_user(
         .filter(|s| !s.is_empty())
         .map(str::to_string)
         .ok_or_else(|| {
-            ApiError::conflict(umuryango_i18n::t(loc, "auth.google_auth_failed"), loc)
+            ApiError::conflict(umuryango_i18n::t(loc, |m| m.auth.google_auth_failed), loc)
         })?;
 
     let conflict_id = sqlx::query_scalar::<_, Uuid>(
@@ -500,7 +506,7 @@ pub(crate) async fn link_google_email_to_user(
 
     if conflict_id.is_some() {
         return Err(ApiError::conflict(
-            umuryango_i18n::t(loc, "auth.email_already_exists"),
+            umuryango_i18n::t(loc, |m| m.auth.email_already_exists),
             loc,
         ));
     }
@@ -539,6 +545,110 @@ pub(crate) async fn link_google_email_to_user(
     Ok(user_from_record(updated, loc))
 }
 
+/// Change the authenticated user's password.
+#[utoipa::path(
+    patch,
+    path = "/api/v1/auth/password",
+    tag = "Auth",
+    security(("bearer_auth" = [])),
+    request_body = ChangePasswordRequest,
+    params(
+        ("Accept-Language" = Option<String>, Header, description = "Language preference (rw or en)")
+    ),
+    responses(
+        (status = 200, description = "Password updated", body = ChangePasswordResponse),
+        (status = 401, description = "Unauthorized", body = LocalizedErrorResponse),
+        (status = 409, description = "Validation error or incorrect current password", body = LocalizedErrorResponse),
+        (status = 500, description = "Internal server error", body = LocalizedErrorResponse)
+    )
+)]
+pub async fn change_password(
+    data: web::Data<AppState>,
+    user: AuthenticatedUser,
+    payload: web::Json<ChangePasswordRequest>,
+) -> Result<HttpResponse, ApiError> {
+    let loc = user.locale;
+
+    if payload.new_password.len() < 6 {
+        return Err(ApiError::conflict(
+            umuryango_i18n::t(loc, |m| m.auth.password_too_short),
+            loc,
+        ));
+    }
+
+    if let Some(confirm) = payload.confirm_password.as_deref()
+        && confirm != payload.new_password
+    {
+        return Err(ApiError::conflict(
+            Translator::t_dyn(loc, terms::ERR_PASSWORD_MISMATCH, None),
+            loc,
+        ));
+    }
+
+    let existing_hash: Option<Option<String>> =
+        sqlx::query_scalar("SELECT password_hash FROM users WHERE id = $1")
+            .bind(user.user_id)
+            .fetch_optional(&data.db)
+            .await
+            .map_err(|e| ApiError::database(e, loc))?;
+
+    let Some(existing_hash) = existing_hash else {
+        return Err(ApiError::unauthorized(
+            Translator::t_dyn(loc, terms::ERR_INVALID_CREDENTIALS, None),
+            loc,
+        ));
+    };
+
+    if let Some(stored_hash) = existing_hash.as_deref() {
+        let current = payload
+            .current_password
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| {
+                ApiError::conflict(
+                    umuryango_i18n::t(loc, |m| m.settings.current_password_required),
+                    loc,
+                )
+            })?;
+
+        let parsed_hash = PasswordHash::new(stored_hash)
+            .map_err(|e| ApiError::internal(format!("Invalid stored password hash: {}", e), loc))?;
+        if Argon2::default()
+            .verify_password(current.as_bytes(), &parsed_hash)
+            .is_err()
+        {
+            return Err(ApiError::conflict(
+                umuryango_i18n::t(loc, |m| m.settings.current_password_incorrect),
+                loc,
+            ));
+        }
+
+        if current == payload.new_password {
+            return Err(ApiError::conflict(
+                umuryango_i18n::t(loc, |m| m.settings.new_password_same),
+                loc,
+            ));
+        }
+    }
+
+    let salt = SaltString::generate(&mut OsRng);
+    let new_hash = Argon2::default()
+        .hash_password(payload.new_password.as_bytes(), &salt)
+        .map_err(|e| ApiError::internal(format!("Password hashing error: {}", e), loc))?
+        .to_string();
+
+    sqlx::query("UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2")
+        .bind(&new_hash)
+        .bind(user.user_id)
+        .execute(&data.db)
+        .await
+        .map_err(|e| ApiError::database(e, loc))?;
+
+    Ok(HttpResponse::Ok().json(ChangePasswordResponse {
+        status: "ok".to_string(),
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -575,5 +685,33 @@ mod tests {
         assert_eq!(resp.status(), 200);
         let resp_rw = oauth_html_page(Locale::Rw, OAuthHtmlOutcome::EmailLinkedSuccess, "");
         assert_eq!(resp_rw.status(), 200);
+    }
+
+    #[actix_web::test]
+    async fn change_password_requires_auth() {
+        let pool = PgPoolOptions::new()
+            .connect_lazy("postgres://postgres:postgres@localhost:5432/umuryango_test")
+            .expect("lazy pool");
+        let state = web::Data::new(AppState::new(
+            pool,
+            "test_secret".to_string(),
+            "http://localhost:3000".to_string(),
+        ));
+        let app = actix_test::init_service(
+            App::new()
+                .app_data(state)
+                .route("/api/v1/auth/password", web::patch().to(change_password)),
+        )
+        .await;
+
+        let req = actix_test::TestRequest::patch()
+            .uri("/api/v1/auth/password")
+            .set_json(serde_json::json!({
+                "current_password": "old",
+                "new_password": "new_password_123"
+            }))
+            .to_request();
+        let resp = actix_test::call_service(&app, req).await;
+        assert_eq!(resp.status(), 401);
     }
 }

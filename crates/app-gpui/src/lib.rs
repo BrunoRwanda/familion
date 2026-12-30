@@ -15,6 +15,7 @@ mod actions_recurring;
 mod actions_report;
 mod actions_settings;
 mod actions_settings_extra;
+mod actions_settings_password;
 mod actions_updater;
 pub mod api_bridge;
 pub mod assets;
@@ -682,9 +683,9 @@ impl RootView {
         let is_denied = false;
 
         let desc = if is_denied {
-            umuryango_i18n::t(loc, "notifications.web_prompt_denied_desc")
+            umuryango_i18n::t(loc, |m| m.notifications.web_prompt_denied_desc)
         } else {
-            umuryango_i18n::t(loc, "notifications.web_prompt_desc")
+            umuryango_i18n::t(loc, |m| m.notifications.web_prompt_desc)
         };
 
         Some(
@@ -725,7 +726,7 @@ impl RootView {
                                 .text_sm()
                                 .font_weight(FontWeight::BOLD)
                                 .text_color(theme.text_primary)
-                                .child(umuryango_i18n::t(loc, "notifications.web_prompt_title")),
+                                .child(umuryango_i18n::t(loc, |m| m.notifications.web_prompt_title)),
                         ),
                 )
                 .child(div().text_xs().text_color(theme.text_muted).child(desc))
@@ -739,7 +740,7 @@ impl RootView {
                             Button::new("web-notif-later-btn")
                                 .variant(ButtonVariant::Ghost)
                                 .size(ButtonSize::Xs)
-                                .label(umuryango_i18n::t(loc, "notifications.web_prompt_later"))
+                                .label(umuryango_i18n::t(loc, |m| m.notifications.web_prompt_later))
                                 .theme(theme)
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.web_notif_prompt_open = false;
@@ -750,7 +751,7 @@ impl RootView {
                             Button::new("web-notif-allow-btn")
                                 .variant(ButtonVariant::Default)
                                 .size(ButtonSize::Xs)
-                                .label(umuryango_i18n::t(loc, "notifications.web_prompt_allow"))
+                                .label(umuryango_i18n::t(loc, |m| m.notifications.web_prompt_allow))
                                 .theme(theme)
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     #[cfg(target_arch = "wasm32")]

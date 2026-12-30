@@ -116,7 +116,7 @@ impl RootView {
                         this.state.set_toast(
                             umuryango_i18n::t_args(
                                 locale,
-                                "onboarding.family_created_code",
+                                |m| m.onboarding.family_created_code,
                                 &[("code", &code)],
                             ),
                             false,
@@ -205,7 +205,7 @@ impl RootView {
                             this.state.set_toast(
                                 umuryango_i18n::t_args(
                                     locale,
-                                    "onboarding.join_request_sent",
+                                    |m| m.onboarding.join_request_sent,
                                     &[("family_name", &joined.family_name)],
                                 ),
                                 false,
@@ -243,14 +243,14 @@ impl RootView {
                                 this.state.settings_family_setup_open = false;
                                 this.state.settings_inputs_dirty = true;
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "onboarding.joined_family_success"),
+                                    umuryango_i18n::t(locale, |m| m.onboarding.joined_family_success),
                                     false,
                                 );
                             } else {
                                 this.state.onboarding_step = OnboardingStep::Choose;
                                 this.state.current_screen = Screen::Dashboard;
                                 this.state.set_toast(
-                                    Translator::t(locale, terms::CONTINUE_TO_DASHBOARD, None),
+                                    Translator::t_dyn(locale, terms::CONTINUE_TO_DASHBOARD, None),
                                     false,
                                 );
                             }
@@ -331,7 +331,7 @@ impl RootView {
                             .settings_family_join_requests
                             .retain(|r| r.id != request_id);
                         this.state.set_toast(
-                            umuryango_i18n::t_args(
+                            umuryango_i18n::t_dyn_args(
                                 locale,
                                 toast_key,
                                 &[("name", &requester_name)],

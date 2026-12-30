@@ -80,14 +80,14 @@ impl WalletStrip {
         let surface = DashboardSurface::from_theme(theme);
         let is_mobile = tier.is_mobile();
         let title = match variant {
-            WalletStripVariant::FamilyCustody => t(locale, "dashboard.custody_breakdown_title"),
-            WalletStripVariant::PersonalWallets => t(locale, "dashboard.my_wallets_title"),
+            WalletStripVariant::FamilyCustody => t(locale, |m| m.dashboard.custody_breakdown_title),
+            WalletStripVariant::PersonalWallets => t(locale, |m| m.dashboard.my_wallets_title),
         };
         let channels_label = matches!(variant, WalletStripVariant::PersonalWallets).then(|| {
             if wallets.len() == 1 {
-                t(locale, "dashboard.private_channels_single")
+                t(locale, |m| m.dashboard.private_channels_single)
             } else {
-                t(locale, "dashboard.private_channels_count")
+                t(locale, |m| m.dashboard.private_channels_count)
                     .replace("{count}", &wallets.len().to_string())
             }
         });
@@ -97,7 +97,7 @@ impl WalletStrip {
                 .variant(ButtonVariant::Outline)
                 .size(ButtonSize::Xs)
                 .icon_start(AppIcon::Add)
-                .label(t(locale, "wallets.add_wallet"))
+                .label(t(locale, |m| m.wallets.add_wallet))
                 .theme(theme)
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.open_modal(ActiveModal::AddWallet, window, cx);
@@ -168,7 +168,7 @@ impl WalletStrip {
                                 .min_w_0()
                                 .text_xs()
                                 .text_color(theme.text_muted)
-                                .child(t(locale, "wallets.no_wallets")),
+                                .child(t(locale, |m| m.wallets.no_wallets)),
                         ),
                 )
                 .into_any_element()
@@ -393,7 +393,7 @@ fn render_wallet_tile(
     let hover_bg = surface.tonal_hover_bg;
     let hover_border = theme.primary_hover.opacity(0.45);
     let share_ratio = (item.share_pct.clamp(0, 100) as f32) / 100.0;
-    let share_label = t(locale, "dashboard.custody_share_pct")
+    let share_label = t(locale, |m| m.dashboard.custody_share_pct)
         .replace("{pct}", &item.share_pct.clamp(0, 100).to_string());
 
     let mut card = div()
@@ -633,7 +633,7 @@ fn render_add_wallet_slot(
                 .text_xs()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.text_secondary)
-                .child(t(locale, "wallets.add_wallet")),
+                .child(t(locale, |m| m.wallets.add_wallet)),
         )
         .into_any_element()
 }

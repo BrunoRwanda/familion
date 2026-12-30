@@ -22,12 +22,12 @@ pub(super) fn render(
         (
             Locale::En,
             "settings-lang-en",
-            t(loc, "auth.locale_english"),
+            t(loc, |m| m.auth.locale_english),
         ),
         (
             Locale::Rw,
             "settings-lang-rw",
-            t(loc, "auth.locale_kinyarwanda"),
+            t(loc, |m| m.auth.locale_kinyarwanda),
         ),
     ];
 
@@ -41,7 +41,7 @@ pub(super) fn render(
             .theme(theme)
             .child(
                 CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                    CardTitle::new(t(loc, "settings.language"))
+                    CardTitle::new(t(loc, |m| m.settings.language))
                         .text_base()
                         .theme(theme),
                 ),

@@ -19,8 +19,8 @@ impl ScopeSwitcher {
         cx: &Context<RootView>,
     ) -> impl IntoElement {
         let is_family = current_scope.is_family();
-        let personal_label = Translator::t(locale, terms::PERSONAL_SCOPE, None);
-        let family_label = Translator::t(locale, terms::FAMILY_SCOPE, None);
+        let personal_label = Translator::t_dyn(locale, terms::PERSONAL_SCOPE, None);
+        let family_label = Translator::t_dyn(locale, terms::FAMILY_SCOPE, None);
 
         div().id(id).w_full().child(
             ButtonGroup::horizontal()

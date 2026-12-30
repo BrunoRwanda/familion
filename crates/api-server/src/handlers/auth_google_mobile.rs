@@ -85,7 +85,7 @@ pub(crate) enum VerifyTokenFailure {
 
 fn invalid_token_error(loc: Locale) -> ApiError {
     ApiError::unauthorized(
-        umuryango_i18n::t(loc, "auth.google_auth_invalid_token"),
+        umuryango_i18n::t(loc, |m| m.auth.google_auth_invalid_token),
         loc,
     )
 }
@@ -235,7 +235,7 @@ pub async fn google_mobile_config(
     let loc = locale.0;
     let Some(web_client_id) = data.effective_google_web_client_id() else {
         return Err(ApiError::conflict(
-            umuryango_i18n::t(loc, "auth.google_auth_not_configured"),
+            umuryango_i18n::t(loc, |m| m.auth.google_auth_not_configured),
             loc,
         ));
     };
@@ -271,7 +271,7 @@ pub async fn google_mobile_auth(
 
     let Some(expected_client_id) = data.effective_google_web_client_id() else {
         return Err(ApiError::conflict(
-            umuryango_i18n::t(loc, "auth.google_auth_not_configured"),
+            umuryango_i18n::t(loc, |m| m.auth.google_auth_not_configured),
             loc,
         ));
     };
@@ -489,7 +489,7 @@ pub async fn google_mobile_link(
 
     let Some(expected_client_id) = data.effective_google_web_client_id() else {
         return Err(ApiError::conflict(
-            umuryango_i18n::t(loc, "auth.google_auth_not_configured"),
+            umuryango_i18n::t(loc, |m| m.auth.google_auth_not_configured),
             loc,
         ));
     };

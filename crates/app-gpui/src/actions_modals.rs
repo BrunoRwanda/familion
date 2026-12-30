@@ -31,7 +31,7 @@ impl RootView {
     pub fn open_modal(&mut self, modal: ActiveModal, window: &mut Window, cx: &mut Context<Self>) {
         if matches!(modal, ActiveModal::AddWallet) && !self.state.can_create_wallet() {
             self.state.set_toast(
-                umuryango_i18n::t(self.state.locale, "wallets.admin_only_create_wallet"),
+                umuryango_i18n::t(self.state.locale, |m| m.wallets.admin_only_create_wallet),
                 true,
             );
             cx.notify();
@@ -40,7 +40,7 @@ impl RootView {
         if let ActiveModal::EditWallet { wallet_id } = modal {
             if !self.state.can_create_wallet() {
                 self.state.set_toast(
-                    umuryango_i18n::t(self.state.locale, "wallets.admin_only_manage_wallet"),
+                    umuryango_i18n::t_dyn(self.state.locale, "wallets.admin_only_manage_wallet"),
                     true,
                 );
                 cx.notify();
@@ -365,7 +365,7 @@ impl RootView {
             ActiveModal::AddWallet => {
                 if !self.state.can_create_wallet() {
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "wallets.admin_only_create_wallet"),
+                        umuryango_i18n::t(locale, |m| m.wallets.admin_only_create_wallet),
                         true,
                     );
                     cx.notify();
@@ -373,7 +373,7 @@ impl RootView {
                 }
                 if primary.is_empty() {
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "wallets.wallet_name_required"),
+                        umuryango_i18n::t(locale, |m| m.wallets.wallet_name_required),
                         true,
                     );
                     cx.notify();
@@ -426,7 +426,7 @@ impl RootView {
                                 this.insert_and_persist_wallet(&created_wallet);
                                 this.state.active_modal = None;
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "wallets.wallet_created"),
+                                    umuryango_i18n::t(locale, |m| m.wallets.wallet_created),
                                     false,
                                 );
                                 cx.notify();
@@ -453,7 +453,7 @@ impl RootView {
             ActiveModal::AddLoan => {
                 if primary.is_empty() {
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "loans.counterparty_required"),
+                        umuryango_i18n::t(locale, |m| m.loans.counterparty_required),
                         true,
                     );
                     cx.notify();
@@ -461,7 +461,7 @@ impl RootView {
                 }
                 let Ok(principal_amount) = parse_positive_amount(&form.amount_text) else {
                     self.state
-                        .set_toast(umuryango_i18n::t(locale, "errors.invalid_amount"), true);
+                        .set_toast(umuryango_i18n::t(locale, |m| m.errors.invalid_amount), true);
                     cx.notify();
                     return;
                 };
@@ -512,7 +512,7 @@ impl RootView {
                                 this.sync_android_local_reminders();
                                 this.state.active_modal = None;
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "loans.loan_created"),
+                                    umuryango_i18n::t(locale, |m| m.loans.loan_created),
                                     false,
                                 );
                                 cx.notify();
@@ -535,7 +535,7 @@ impl RootView {
             ActiveModal::RepayLoan { loan_id, .. } => {
                 let Ok(amount) = parse_positive_amount(&form.amount_text) else {
                     self.state
-                        .set_toast(umuryango_i18n::t(locale, "errors.invalid_amount"), true);
+                        .set_toast(umuryango_i18n::t(locale, |m| m.errors.invalid_amount), true);
                     cx.notify();
                     return;
                 };
@@ -566,7 +566,7 @@ impl RootView {
                                 );
                                 this.state.active_modal = None;
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "loans.repayment_recorded"),
+                                    umuryango_i18n::t(locale, |m| m.loans.repayment_recorded),
                                     false,
                                 );
                                 cx.notify();
@@ -589,7 +589,7 @@ impl RootView {
             ActiveModal::AddPlan => {
                 if primary.is_empty() {
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "future_plans.title_required"),
+                        umuryango_i18n::t(locale, |m| m.future_plans.title_required),
                         true,
                     );
                     cx.notify();
@@ -597,7 +597,7 @@ impl RootView {
                 }
                 let Ok(estimated_cost) = parse_positive_amount(&form.amount_text) else {
                     self.state
-                        .set_toast(umuryango_i18n::t(locale, "errors.invalid_amount"), true);
+                        .set_toast(umuryango_i18n::t(locale, |m| m.errors.invalid_amount), true);
                     cx.notify();
                     return;
                 };
@@ -642,7 +642,7 @@ impl RootView {
                                 }
                                 this.state.active_modal = None;
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "future_plans.plan_created"),
+                                    umuryango_i18n::t(locale, |m| m.future_plans.plan_created),
                                     false,
                                 );
                                 cx.notify();
@@ -665,7 +665,7 @@ impl RootView {
             ActiveModal::AllocatePlan { plan_id, .. } => {
                 let Ok(amount) = parse_positive_amount(&form.amount_text) else {
                     self.state
-                        .set_toast(umuryango_i18n::t(locale, "errors.invalid_amount"), true);
+                        .set_toast(umuryango_i18n::t(locale, |m| m.errors.invalid_amount), true);
                     cx.notify();
                     return;
                 };
@@ -687,7 +687,7 @@ impl RootView {
                             Ok(_) => {
                                 this.state.active_modal = None;
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "future_plans.funds_allocated"),
+                                    umuryango_i18n::t(locale, |m| m.future_plans.funds_allocated),
                                     false,
                                 );
                                 cx.notify();
@@ -710,7 +710,7 @@ impl RootView {
             ActiveModal::InviteMember => {
                 let Some(family_id) = scope.family_id() else {
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "members.no_family_selected"),
+                        umuryango_i18n::t(locale, |m| m.members.no_family_selected),
                         true,
                     );
                     cx.notify();
@@ -720,12 +720,12 @@ impl RootView {
                     Ok(p) => p,
                     Err("auth.phone_required") => {
                         self.state
-                            .set_toast(umuryango_i18n::t(locale, "members.phone_required"), true);
+                            .set_toast(umuryango_i18n::t(locale, |m| m.members.phone_required), true);
                         cx.notify();
                         return;
                     }
                     Err(key) => {
-                        self.state.set_toast(umuryango_i18n::t(locale, key), true);
+                        self.state.set_toast(umuryango_i18n::t_dyn(locale, key), true);
                         cx.notify();
                         return;
                     }
@@ -761,7 +761,7 @@ impl RootView {
         {
             let _ = (modal, primary, secondary, scope, form);
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             cx.notify();
         }
     }
@@ -785,7 +785,7 @@ impl RootView {
                     Ok(()) => {
                         this.state.active_modal = None;
                         this.state
-                            .set_toast(umuryango_i18n::t(locale, success_key), false);
+                            .set_toast(umuryango_i18n::t_dyn(locale, success_key), false);
                         cx.notify();
                         this.refresh_active_scope(cx);
                     }
@@ -830,7 +830,7 @@ impl RootView {
                 let _ = this.update(cx, |this, cx| match res {
                     Ok(()) => {
                         this.state
-                            .set_toast(umuryango_i18n::t(locale, "members.role_updated"), false);
+                            .set_toast(umuryango_i18n::t(locale, |m| m.members.role_updated), false);
                         cx.notify();
                         this.refresh_active_scope(cx);
                     }
@@ -850,7 +850,7 @@ impl RootView {
         {
             let _ = (family_id, member_id, next_role);
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             cx.notify();
         }
     }
@@ -890,7 +890,7 @@ impl RootView {
             self.state.save_settings_to_db(&db);
         }
         self.state.set_toast(
-            umuryango_i18n::t(self.state.locale, "members.permissions_updated_toast"),
+            umuryango_i18n::t(self.state.locale, |m| m.members.permissions_updated_toast),
             false,
         );
         cx.notify();
@@ -922,7 +922,7 @@ impl RootView {
             self.state.save_settings_to_db(&db);
         }
         self.state
-            .set_toast(umuryango_i18n::t(self.state.locale, toast_key), false);
+            .set_toast(umuryango_i18n::t_dyn(self.state.locale, toast_key), false);
         cx.notify();
     }
 
@@ -949,7 +949,7 @@ impl RootView {
         let locale = self.state.locale;
         let Some(family_id) = self.state.active_scope.family_id() else {
             self.state.set_toast(
-                umuryango_i18n::t(locale, "report.family_required_for_link"),
+                umuryango_i18n::t(locale, |m| m.report.family_required_for_link),
                 true,
             );
             cx.notify();
@@ -968,7 +968,7 @@ impl RootView {
                 let _ = this.update(cx, |this, cx| match res {
                     Ok(link) => {
                         this.state.last_report_share_url = Some(link.share_url.clone());
-                        let feedback = umuryango_i18n::t(locale, "report.link_copied");
+                        let feedback = umuryango_i18n::t(locale, |m| m.report.link_copied);
                         this.copy_to_clipboard(link.share_url, feedback, cx);
                     }
                     Err(err) => {
@@ -987,7 +987,7 @@ impl RootView {
         {
             let Some(token) = self.state.auth_token.clone() else {
                 self.state
-                    .set_toast(umuryango_i18n::t(locale, "auth.session_expired"), true);
+                    .set_toast(umuryango_i18n::t(locale, |m| m.auth.session_expired), true);
                 cx.notify();
                 return;
             };
@@ -1019,7 +1019,7 @@ impl RootView {
                 let _ = this.update(cx, |this, cx| match res {
                     Ok(link) => {
                         this.state.last_report_share_url = Some(link.share_url.clone());
-                        let feedback = umuryango_i18n::t(locale, "report.link_copied");
+                        let feedback = umuryango_i18n::t(locale, |m| m.report.link_copied);
                         this.copy_to_clipboard(link.share_url, feedback, cx);
                     }
                     Err((status, msg)) => {
@@ -1046,7 +1046,7 @@ impl RootView {
         let locale = self.state.locale;
         if !self.state.can_create_wallet() {
             self.state.set_toast(
-                umuryango_i18n::t(locale, "wallets.admin_only_manage_wallet"),
+                umuryango_i18n::t_dyn(locale, "wallets.admin_only_manage_wallet"),
                 true,
             );
             cx.notify();
@@ -1057,7 +1057,7 @@ impl RootView {
                 let trimmed = raw.trim().to_string();
                 if trimmed.is_empty() {
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "wallets.wallet_name_required"),
+                        umuryango_i18n::t(locale, |m| m.wallets.wallet_name_required),
                         true,
                     );
                     cx.notify();
@@ -1093,11 +1093,11 @@ impl RootView {
                             this.apply_wallet_update_locally(&updated);
                             this.state.active_modal = None;
                             let msg = if !updated.is_active {
-                                umuryango_i18n::t(locale, "wallets.wallet_disabled")
+                                umuryango_i18n::t_dyn(locale, "wallets.wallet_disabled")
                             } else if is_active == Some(true) {
-                                umuryango_i18n::t(locale, "wallets.wallet_enabled")
+                                umuryango_i18n::t_dyn(locale, "wallets.wallet_enabled")
                             } else {
-                                umuryango_i18n::t(locale, "wallets.wallet_updated")
+                                umuryango_i18n::t_dyn(locale, "wallets.wallet_updated")
                             };
                             this.state.set_toast(msg, false);
                             cx.notify();
@@ -1135,11 +1135,11 @@ impl RootView {
             self.apply_wallet_update_locally(&wallet);
             self.state.active_modal = None;
             let msg = if !wallet.is_active {
-                umuryango_i18n::t(locale, "wallets.wallet_disabled")
+                umuryango_i18n::t_dyn(locale, "wallets.wallet_disabled")
             } else if is_active == Some(true) {
-                umuryango_i18n::t(locale, "wallets.wallet_enabled")
+                umuryango_i18n::t_dyn(locale, "wallets.wallet_enabled")
             } else {
-                umuryango_i18n::t(locale, "wallets.wallet_updated")
+                umuryango_i18n::t_dyn(locale, "wallets.wallet_updated")
             };
             self.state.set_toast(msg, false);
             cx.notify();

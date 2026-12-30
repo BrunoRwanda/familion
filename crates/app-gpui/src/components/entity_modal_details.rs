@@ -24,25 +24,25 @@ pub(super) fn render_transaction_detail(
             .py(px(12.0))
             .text_xs()
             .text_color(theme.text_muted)
-            .child(umuryango_i18n::t(locale, "common.no_results"))
+            .child(umuryango_i18n::t(locale, |m| m.common.no_results))
             .into_any_element();
     };
 
     let (type_label, type_color, type_bg, type_icon) = match tx.tx_type {
         TransactionType::Income => (
-            umuryango_i18n::t(locale, "transactions.income"),
+            umuryango_i18n::t(locale, |m| m.transactions.income),
             surface.emerald,
             surface.emerald_tint,
             AppIcon::Income,
         ),
         TransactionType::Expense => (
-            umuryango_i18n::t(locale, "transactions.expense"),
+            umuryango_i18n::t(locale, |m| m.transactions.expense),
             surface.coral,
             surface.coral_tint,
             AppIcon::Expense,
         ),
         TransactionType::Handover => (
-            umuryango_i18n::t(locale, "transactions.handover"),
+            umuryango_i18n::t(locale, |m| m.transactions.handover),
             if surface.is_dark {
                 theme.accent_secondary
             } else {
@@ -60,7 +60,7 @@ pub(super) fn render_transaction_detail(
         state.currency_rate_from_rwf,
     );
     let category_str = if tx.category.trim().is_empty() {
-        umuryango_i18n::t(locale, "transactions.general")
+        umuryango_i18n::t(locale, |m| m.transactions.general)
     } else {
         tx.category.clone()
     };
@@ -68,7 +68,7 @@ pub(super) fn render_transaction_detail(
     let dest_wallet = tx.destination_wallet_id.map(|id| state.wallet_name(id));
     let actor = state
         .actor_name(tx.authorized_by)
-        .unwrap_or_else(|| umuryango_i18n::t(locale, "wallets.unassigned_custodian"));
+        .unwrap_or_else(|| umuryango_i18n::t(locale, |m| m.wallets.unassigned_custodian));
     let date_str = tx.tx_date.format("%Y-%m-%d · %H:%M").to_string();
 
     let detail_row = |label: String, value: String, with_divider: bool| {
@@ -104,9 +104,9 @@ pub(super) fn render_transaction_detail(
     };
 
     let source_wallet_label = if tx.tx_type == TransactionType::Income {
-        umuryango_i18n::t(locale, "transactions.to_wallet")
+        umuryango_i18n::t(locale, |m| m.transactions.to_wallet)
     } else {
-        umuryango_i18n::t(locale, "transactions.from_wallet")
+        umuryango_i18n::t(locale, |m| m.transactions.from_wallet)
     };
 
     div()
@@ -160,7 +160,7 @@ pub(super) fn render_transaction_detail(
                 .flex()
                 .flex_col()
                 .child(detail_row(
-                    umuryango_i18n::t(locale, "transactions.category"),
+                    umuryango_i18n::t(locale, |m| m.transactions.category),
                     category_str,
                     true,
                 ))
@@ -170,7 +170,7 @@ pub(super) fn render_transaction_detail(
                         .filter(|s| !s.trim().is_empty())
                         .map(|desc| {
                             detail_row(
-                                umuryango_i18n::t(locale, "transactions.description"),
+                                umuryango_i18n::t(locale, |m| m.transactions.description),
                                 desc.to_string(),
                                 true,
                             )
@@ -179,7 +179,7 @@ pub(super) fn render_transaction_detail(
                 .child(detail_row(source_wallet_label, source_wallet, true))
                 .children(dest_wallet.map(|to_w| {
                     detail_row(
-                        umuryango_i18n::t(locale, "transactions.to_wallet"),
+                        umuryango_i18n::t(locale, |m| m.transactions.to_wallet),
                         to_w,
                         true,
                     )
@@ -190,14 +190,14 @@ pub(super) fn render_transaction_detail(
                         .filter(|s| !s.trim().is_empty())
                         .map(|paid| {
                             detail_row(
-                                umuryango_i18n::t(locale, "transactions.paid_to"),
+                                umuryango_i18n::t(locale, |m| m.transactions.paid_to),
                                 paid.to_string(),
                                 true,
                             )
                         }),
                 )
                 .child(detail_row(
-                    umuryango_i18n::t(locale, "transactions.authorized_by"),
+                    umuryango_i18n::t(locale, |m| m.transactions.authorized_by),
                     actor,
                     false,
                 )),
@@ -224,12 +224,12 @@ pub(super) fn render_loan_payment_detail(
 
     let (dir_label, accent, tint) = match direction {
         LoanDirection::Lent => (
-            umuryango_i18n::t(locale, "loans.lent_out_title"),
+            umuryango_i18n::t(locale, |m| m.loans.lent_out_title),
             surface.emerald,
             surface.emerald_tint,
         ),
         LoanDirection::Borrowed => (
-            umuryango_i18n::t(locale, "loans.borrowed_title"),
+            umuryango_i18n::t(locale, |m| m.loans.borrowed_title),
             surface.coral,
             surface.coral_tint,
         ),
@@ -238,12 +238,12 @@ pub(super) fn render_loan_payment_detail(
     let (paid_by, received_label, received_val) = match direction {
         LoanDirection::Lent => (
             counterparty.to_string(),
-            umuryango_i18n::t(locale, "money_page.loan_received_by"),
+            umuryango_i18n::t(locale, |m| m.money_page.loan_received_by),
             actor_name.to_string(),
         ),
         LoanDirection::Borrowed => (
             actor_name.to_string(),
-            umuryango_i18n::t(locale, "money_page.loan_paid_to"),
+            umuryango_i18n::t(locale, |m| m.money_page.loan_paid_to),
             counterparty.to_string(),
         ),
     };
@@ -335,19 +335,19 @@ pub(super) fn render_loan_payment_detail(
                 .flex()
                 .flex_col()
                 .child(detail_row(
-                    umuryango_i18n::t(locale, "money_page.loan_paid_by"),
+                    umuryango_i18n::t(locale, |m| m.money_page.loan_paid_by),
                     paid_by,
                 ))
                 .child(detail_row(received_label, received_val))
                 .children(wallet_name.map(|w| {
                     detail_row(
-                        umuryango_i18n::t(locale, "transactions.from_wallet"),
+                        umuryango_i18n::t(locale, |m| m.transactions.from_wallet),
                         w.to_string(),
                     )
                 }))
                 .children(notes.filter(|n| !n.trim().is_empty()).map(|n| {
                     detail_row(
-                        umuryango_i18n::t(locale, "transactions.description"),
+                        umuryango_i18n::t(locale, |m| m.transactions.description),
                         n.to_string(),
                     )
                 })),
@@ -367,7 +367,7 @@ pub(super) fn render_project_detail(
             .py(px(12.0))
             .text_xs()
             .text_color(theme.text_muted)
-            .child(umuryango_i18n::t(locale, "common.no_results"))
+            .child(umuryango_i18n::t(locale, |m| m.common.no_results))
             .into_any_element();
     };
 
@@ -446,9 +446,9 @@ pub(super) fn render_project_detail(
                         .justify_between()
                         .child(
                             Badge::new(if is_completed {
-                                umuryango_i18n::t(locale, "projects.status_completed")
+                                umuryango_i18n::t(locale, |m| m.projects.status_completed)
                             } else {
-                                umuryango_i18n::t(locale, "projects.tab_savings")
+                                umuryango_i18n::t(locale, |m| m.projects.tab_savings)
                             })
                             .variant(BadgeVariant::Outline)
                             .icon_start(AppIcon::FuturePlans)
@@ -486,24 +486,24 @@ pub(super) fn render_project_detail(
                 .flex()
                 .flex_col()
                 .child(detail_row(
-                    umuryango_i18n::t(locale, "projects.target_amount"),
+                    umuryango_i18n::t(locale, |m| m.projects.target_amount),
                     target_str,
                 ))
                 .child(detail_row(
-                    umuryango_i18n::t(locale, "projects.remaining_short"),
+                    umuryango_i18n::t_dyn(locale, "projects.remaining_short"),
                     remaining_str,
                 ))
                 .child(detail_row(
-                    umuryango_i18n::t(locale, "projects.target_date"),
+                    umuryango_i18n::t_dyn(locale, "projects.target_date"),
                     target_date_str,
                 ))
                 .children(
                     wallet_name.map(|w| {
-                        detail_row(umuryango_i18n::t(locale, "projects.linked_wallet"), w)
+                        detail_row(umuryango_i18n::t_dyn(locale, "projects.linked_wallet"), w)
                     }),
                 )
                 .child(detail_row(
-                    umuryango_i18n::t(locale, "money_page.loan_created_at"),
+                    umuryango_i18n::t(locale, |m| m.money_page.loan_created_at),
                     updated_str,
                 ))
                 .children(
@@ -513,7 +513,7 @@ pub(super) fn render_project_detail(
                         .filter(|d| !d.trim().is_empty())
                         .map(|desc| {
                             detail_row(
-                                umuryango_i18n::t(locale, "projects.project_description"),
+                                umuryango_i18n::t(locale, |m| m.projects.project_description),
                                 desc.to_string(),
                             )
                         }),
@@ -534,18 +534,18 @@ pub(super) fn render_wallet_detail(
             .py(px(12.0))
             .text_xs()
             .text_color(theme.text_muted)
-            .child(umuryango_i18n::t(locale, "common.no_results"))
+            .child(umuryango_i18n::t(locale, |m| m.common.no_results))
             .into_any_element();
     };
 
     let channel_label = match wallet.channel {
-        WalletChannel::Bank => umuryango_i18n::t(locale, "wallets.channel_bank"),
-        WalletChannel::MobileMoney => umuryango_i18n::t(locale, "wallets.channel_momo"),
-        WalletChannel::CashInHand => umuryango_i18n::t(locale, "wallets.channel_cash"),
+        WalletChannel::Bank => umuryango_i18n::t(locale, |m| m.wallets.channel_bank),
+        WalletChannel::MobileMoney => umuryango_i18n::t(locale, |m| m.wallets.channel_momo),
+        WalletChannel::CashInHand => umuryango_i18n::t(locale, |m| m.wallets.channel_cash),
     };
     let custodian = state
         .custodian_name_for_wallet(wallet)
-        .unwrap_or_else(|| umuryango_i18n::t(locale, "wallets.unassigned_custodian"));
+        .unwrap_or_else(|| umuryango_i18n::t(locale, |m| m.wallets.unassigned_custodian));
     let balance_str = format_display_money(
         wallet.balance,
         &state.display_currency,
@@ -611,7 +611,7 @@ pub(super) fn render_wallet_detail(
                 .px(px(12.0))
                 .text_xs()
                 .text_color(theme.text_muted)
-                .child(umuryango_i18n::t(locale, "transactions.empty")),
+                .child(umuryango_i18n::t_dyn(locale, "transactions.empty")),
         );
     } else {
         let total = wallet_txs.len();
@@ -650,19 +650,19 @@ pub(super) fn render_wallet_detail(
                 .map(str::to_string)
                 .unwrap_or_else(|| {
                     if tx.category.trim().is_empty() {
-                        umuryango_i18n::t(locale, "transactions.general")
+                        umuryango_i18n::t(locale, |m| m.transactions.general)
                     } else {
                         tx.category.clone()
                     }
                 });
             let actor = state
                 .actor_name(tx.authorized_by)
-                .unwrap_or_else(|| umuryango_i18n::t(locale, "wallets.unassigned_custodian"));
+                .unwrap_or_else(|| umuryango_i18n::t(locale, |m| m.wallets.unassigned_custodian));
             let date_str = tx.tx_date.format("%b %d, %Y").to_string();
             let cat_str = if tx.tx_type == TransactionType::Handover {
-                umuryango_i18n::t(locale, "transactions.handover")
+                umuryango_i18n::t(locale, |m| m.transactions.handover)
             } else if tx.category.trim().is_empty() {
-                umuryango_i18n::t(locale, "transactions.general")
+                umuryango_i18n::t(locale, |m| m.transactions.general)
             } else {
                 tx.category.clone()
             };
@@ -758,7 +758,7 @@ pub(super) fn render_wallet_detail(
                 .child(
                     Badge::new(format!(
                         "{handover_count} {}",
-                        umuryango_i18n::t(locale, "transactions.handover")
+                        umuryango_i18n::t(locale, |m| m.transactions.handover)
                     ))
                     .variant(BadgeVariant::Outline)
                     .theme(theme),
@@ -783,7 +783,7 @@ pub(super) fn render_wallet_detail(
                             div()
                                 .text_size(px(11.0))
                                 .text_color(surface.emerald)
-                                .child(umuryango_i18n::t(locale, "transactions.income")),
+                                .child(umuryango_i18n::t(locale, |m| m.transactions.income)),
                         )
                         .child(
                             div()
@@ -805,7 +805,7 @@ pub(super) fn render_wallet_detail(
                             div()
                                 .text_size(px(11.0))
                                 .text_color(surface.coral)
-                                .child(umuryango_i18n::t(locale, "transactions.expense")),
+                                .child(umuryango_i18n::t(locale, |m| m.transactions.expense)),
                         )
                         .child(
                             div()

@@ -18,7 +18,7 @@ pub fn render_savings_tab(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let locale = state.locale;
-    let empty_msg = (!snap.is_family).then(|| t(locale, "money_page.personal_goals_empty"));
+    let empty_msg = (!snap.is_family).then(|| t(locale, |m| m.money_page.personal_goals_empty));
 
     GoalsProgressCard::render_with_actions(
         "money-savings-goals",

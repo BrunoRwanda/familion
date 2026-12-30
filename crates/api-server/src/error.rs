@@ -113,7 +113,7 @@ impl ApiError {
         match err {
             sqlx::Error::RowNotFound => Self::not_found(locale),
             sqlx::Error::Database(ref db_err) if db_err.code().as_deref() == Some("23505") => {
-                let msg = t(locale, "errors.record_already_exists");
+                let msg = t(locale, |m| m.errors.record_already_exists);
                 Self::conflict(msg, locale)
             }
             other => {
@@ -155,12 +155,12 @@ impl ResponseError for ApiError {
             ApiErrorKind::Unauthorized(msg) => ("UNAUTHORIZED".to_string(), msg.clone()),
             ApiErrorKind::Forbidden(msg) => ("FORBIDDEN".to_string(), msg.clone()),
             ApiErrorKind::NotFound => {
-                let msg = t(self.locale, "errors.not_found");
+                let msg = t(self.locale, |m| m.errors.not_found);
                 ("NOT_FOUND".to_string(), msg)
             }
             ApiErrorKind::Conflict(msg) => ("CONFLICT".to_string(), msg.clone()),
             ApiErrorKind::Database(_) => {
-                let msg = t(self.locale, "errors.database_error");
+                let msg = t(self.locale, |m| m.errors.database_error);
                 ("DATABASE_ERROR".to_string(), msg)
             }
             ApiErrorKind::Internal(msg) => ("INTERNAL_ERROR".to_string(), msg.clone()),

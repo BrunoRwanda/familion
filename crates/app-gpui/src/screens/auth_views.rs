@@ -50,10 +50,10 @@ pub(crate) fn render_welcome_view(
     } else {
         BrandMark::TextLogoBlack
     };
-    let google_label = umuryango_i18n::t(state.locale, "auth.continue_with_google");
-    let continue_label = umuryango_i18n::t(state.locale, "auth.continue_btn");
-    let tagline = umuryango_i18n::t(state.locale, "auth.welcome_tagline");
-    let otp_helper = umuryango_i18n::t(state.locale, "auth.welcome_otp_helper");
+    let google_label = umuryango_i18n::t(state.locale, |m| m.auth.continue_with_google);
+    let continue_label = umuryango_i18n::t(state.locale, |m| m.auth.continue_btn);
+    let tagline = umuryango_i18n::t(state.locale, |m| m.auth.welcome_tagline);
+    let otp_helper = umuryango_i18n::t(state.locale, |m| m.auth.welcome_otp_helper);
     let divider_color = divider_stroke(theme);
     let phone_ready = is_phone_ready(
         &state.auth_phone_country_iso,
@@ -122,7 +122,7 @@ pub(crate) fn render_welcome_view(
                                 .text_xs()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.text_muted)
-                                .child(umuryango_i18n::t(state.locale, "auth.or")),
+                                .child(umuryango_i18n::t(state.locale, |m| m.auth.or)),
                         )
                         .child(
                             div()
@@ -183,11 +183,11 @@ pub(crate) fn render_login_view(
     _window: &Window,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
-    let title = umuryango_i18n::t(state.locale, "auth.welcome_back").to_uppercase();
+    let title = umuryango_i18n::t(state.locale, |m| m.auth.welcome_back).to_uppercase();
     let submit_label = if state.is_busy {
-        umuryango_i18n::t(state.locale, "auth.logging_in")
+        umuryango_i18n::t(state.locale, |m| m.auth.logging_in)
     } else {
-        umuryango_i18n::t(state.locale, "auth.login_btn")
+        umuryango_i18n::t(state.locale, |m| m.auth.login_btn)
     };
     let header_gap = layout.section_gap + 22.0;
 
@@ -252,7 +252,7 @@ pub(crate) fn render_login_view(
                         .child(
                             render_floating_password_input(
                                 "auth-login-password",
-                                umuryango_i18n::t(state.locale, "auth.password"),
+                                umuryango_i18n::t(state.locale, |m| m.auth.password),
                                 &inputs.password,
                                 state.is_busy,
                                 state.locale,
@@ -504,8 +504,8 @@ pub(super) fn render_floating_password_input(
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> FloatingInput {
-    let show_lbl = umuryango_i18n::t(locale, "auth.show_password");
-    let hide_lbl = umuryango_i18n::t(locale, "auth.hide_password");
+    let show_lbl = umuryango_i18n::t(locale, |m| m.auth.show_password);
+    let hide_lbl = umuryango_i18n::t(locale, |m| m.auth.hide_password);
 
     render_floating_text_input(id, label, state, disabled, theme)
         .suffix(text_mask_toggle(id, state, show_lbl, hide_lbl, theme, cx))

@@ -6,7 +6,7 @@ use gpui_kit::{
     StatefulInteractiveElement, Styled, div, px,
 };
 use umuryango_core_domain::models::ThemePreferenceMode;
-use umuryango_i18n::t;
+use umuryango_i18n::{t, t_dyn};
 
 use crate::RootView;
 use crate::common::{
@@ -32,19 +32,19 @@ pub(crate) fn render_auth_theme_dialog(
         (
             ThemePreferenceMode::System,
             AppIcon::Device,
-            t(loc, "settings.appearance_system"),
+            t(loc, |m| m.settings.appearance_system),
             "auth-theme-mode-system",
         ),
         (
             ThemePreferenceMode::Light,
             AppIcon::Sun,
-            t(loc, "common.light_mode"),
+            t(loc, |m| m.common.light_mode),
             "auth-theme-mode-light",
         ),
         (
             ThemePreferenceMode::Dark,
             AppIcon::Moon,
-            t(loc, "common.dark_mode"),
+            t(loc, |m| m.common.dark_mode),
             "auth-theme-mode-dark",
         ),
     ];
@@ -87,7 +87,7 @@ pub(crate) fn render_auth_theme_dialog(
                                             theme,
                                         ))
                                         .child(
-                                            DialogTitle::new(t(loc, "settings.appearance_title"))
+                                            DialogTitle::new(t(loc, |m| m.settings.appearance_title))
                                                 .theme(theme),
                                         ),
                                 )
@@ -129,7 +129,7 @@ pub(crate) fn render_auth_theme_dialog(
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .text_color(theme.text_muted)
                                             .child(
-                                                t(loc, "settings.appearance_mode").to_uppercase(),
+                                                t(loc, |m| m.settings.appearance_mode).to_uppercase(),
                                             ),
                                     )
                                     .child(
@@ -200,7 +200,7 @@ pub(crate) fn render_auth_theme_dialog(
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .text_color(theme.text_muted)
                                             .child(
-                                                t(loc, "settings.theme_presets_title")
+                                                t(loc, |m| m.settings.theme_presets_title)
                                                     .to_uppercase(),
                                             ),
                                     )
@@ -292,7 +292,7 @@ pub(crate) fn render_auth_theme_dialog(
                                                                         FontWeight::MEDIUM
                                                                     })
                                                                     .text_color(theme.text_primary)
-                                                                    .child(t(loc, preset.label_key)),
+                                                                    .child(t_dyn(loc, preset.label_key)),
                                                             ),
                                                     )
                                                     .children(active.then(|| {

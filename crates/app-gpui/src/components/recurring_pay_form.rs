@@ -46,7 +46,7 @@ impl RecurringPayForm {
                 .icon(AppIcon::Info)
                 .theme(theme)
                 .child(
-                    AlertDescription::new(t(locale, "money_page.recurring_not_found")).theme(theme),
+                    AlertDescription::new(t(locale, |m| m.money_page.recurring_not_found)).theme(theme),
                 )
                 .into_any_element();
         };
@@ -124,7 +124,7 @@ impl RecurringPayForm {
                         div()
                             .text_xs()
                             .text_color(theme.text_muted)
-                            .child(t(locale, "money_page.recurring_scheduled_due_label")),
+                            .child(t(locale, |m| m.money_page.recurring_scheduled_due_label)),
                     )
                     .child(
                         div()
@@ -136,9 +136,9 @@ impl RecurringPayForm {
             );
 
         let wallet_label = if rule.tx_type == TransactionType::Expense {
-            t(locale, "money_page.recurring_source_wallet_label")
+            t(locale, |m| m.money_page.recurring_source_wallet_label)
         } else {
-            t(locale, "money_page.recurring_income_wallet_label")
+            t(locale, |m| m.money_page.recurring_income_wallet_label)
         };
 
         let mut body = div()
@@ -158,7 +158,7 @@ impl RecurringPayForm {
             ))
             .child(EntityModalDialog::render_money_input(
                 "modal-recurring-pay-amount",
-                t(locale, "common.amount"),
+                t(locale, |m| m.common.amount),
                 &inputs.amount,
                 theme,
             ))
@@ -166,7 +166,7 @@ impl RecurringPayForm {
                 div()
                     .text_xs()
                     .text_color(theme.text_muted)
-                    .child(t(locale, "money_page.recurring_adjust_amount_hint")),
+                    .child(t(locale, |m| m.money_page.recurring_adjust_amount_hint)),
             )
             .child(Self::render_wallet_select(
                 state,
@@ -184,8 +184,8 @@ impl RecurringPayForm {
 
         let note_label = format!(
             "{} ({})",
-            t(locale, "money_page.recurring_note_label"),
-            t(locale, "common.optional")
+            t(locale, |m| m.money_page.recurring_note_label),
+            t(locale, |m| m.common.optional)
         );
         body = body.child(EntityModalDialog::render_floating_input(
             "modal-recurring-pay-note",
@@ -218,13 +218,13 @@ impl RecurringPayForm {
         let month_names: [SharedString; 12] =
             std::array::from_fn(|i| SharedString::from(month_full_name(locale, (i + 1) as u32)));
         let weekday_labels: [SharedString; 7] = [
-            t(locale, "projects.wk_sun").into(),
-            t(locale, "projects.wk_mon").into(),
-            t(locale, "projects.wk_tue").into(),
-            t(locale, "projects.wk_wed").into(),
-            t(locale, "projects.wk_thu").into(),
-            t(locale, "projects.wk_fri").into(),
-            t(locale, "projects.wk_sat").into(),
+            t(locale, |m| m.projects.wk_sun).into(),
+            t(locale, |m| m.projects.wk_mon).into(),
+            t(locale, |m| m.projects.wk_tue).into(),
+            t(locale, |m| m.projects.wk_wed).into(),
+            t(locale, |m| m.projects.wk_thu).into(),
+            t(locale, |m| m.projects.wk_fri).into(),
+            t(locale, |m| m.projects.wk_sat).into(),
         ];
 
         let view_cal = cx.entity().clone();
@@ -323,13 +323,13 @@ impl RecurringPayForm {
         let presets = [
             (
                 "due",
-                t(locale, "money_page.recurring_due_preset_due"),
+                t(locale, |m| m.money_page.recurring_due_preset_due),
                 scheduled_due,
             ),
-            ("today", t(locale, "dashboard.today_label"), today),
+            ("today", t(locale, |m| m.dashboard.today_label), today),
             (
                 "yesterday",
-                t(locale, "dashboard.yesterday_label"),
+                t(locale, |m| m.dashboard.yesterday_label),
                 yesterday,
             ),
         ];
@@ -337,7 +337,7 @@ impl RecurringPayForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "money_page.recurring_actual_pay_date_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.money_page.recurring_actual_pay_date_label)).theme(theme))
             .child(popover)
             .child(
                 div()
@@ -396,9 +396,9 @@ impl RecurringPayForm {
             .theme(theme)
             .disabled(wallets.is_empty())
             .placeholder(if wallets.is_empty() {
-                t(locale, "money_page.recurring_no_wallets_available")
+                t(locale, |m| m.money_page.recurring_no_wallets_available)
             } else {
-                t(locale, "money_page.recurring_select_wallet_placeholder")
+                t(locale, |m| m.money_page.recurring_select_wallet_placeholder)
             })
             .items(wallets.iter().map(|w| {
                 SelectItem::new(

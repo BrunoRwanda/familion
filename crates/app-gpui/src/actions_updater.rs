@@ -280,7 +280,7 @@ impl RootView {
                                         } else {
                                             "notifications.app_update_available"
                                         };
-                                        let notif_msg = umuryango_i18n::t_args(
+                                        let notif_msg = umuryango_i18n::t_dyn_args(
                                             locale,
                                             key,
                                             &[("version", rel.version_name.as_str())],
@@ -314,7 +314,7 @@ impl RootView {
                                 }
                                 if ota_applied && manual {
                                     this.state
-                                        .set_toast(t(locale, "updater.ota_applied"), false);
+                                        .set_toast(t(locale, |m| m.updater.ota_applied), false);
                                 }
                             } else if ota_applied {
                                 this.state.updater.status = UpdateStatus::UpToDate {
@@ -322,13 +322,13 @@ impl RootView {
                                 };
                                 if manual {
                                     this.state
-                                        .set_toast(t(locale, "updater.ota_applied"), false);
+                                        .set_toast(t(locale, |m| m.updater.ota_applied), false);
                                 }
                             } else if manual {
                                 this.state.updater.status = UpdateStatus::UpToDate {
                                     checked_at: Utc::now(),
                                 };
-                                this.state.set_toast(t(locale, "updater.up_to_date"), false);
+                                this.state.set_toast(t(locale, |m| m.updater.up_to_date), false);
                             } else if matches!(this.state.updater.status, UpdateStatus::Checking) {
                                 this.state.updater.status = UpdateStatus::Idle;
                             }
@@ -588,7 +588,7 @@ impl RootView {
                                 release_notes: release_notes.clone(),
                             };
                             this.state.set_toast(
-                                t(locale, "updater.android_permission_required"),
+                                t(locale, |m| m.updater.android_permission_required),
                                 true,
                             );
                         }

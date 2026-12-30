@@ -256,9 +256,9 @@ impl DashboardScreen {
         cx: &Context<RootView>,
     ) -> impl IntoElement {
         let subtitle = if is_family {
-            t(locale, "dashboard.overview_subtitle")
+            t(locale, |m| m.dashboard.overview_subtitle)
         } else {
-            t(locale, "dashboard.personal_subtitle")
+            t(locale, |m| m.dashboard.personal_subtitle)
         };
 
         div()
@@ -280,7 +280,7 @@ impl DashboardScreen {
                             .text_lg()
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme.text_primary)
-                            .child(t(locale, "dashboard.title")),
+                            .child(t(locale, |m| m.dashboard.title)),
                     )
                     .child(div().text_xs().text_color(theme.text_muted).child(subtitle)),
             )
@@ -344,12 +344,12 @@ impl DashboardScreen {
                             .text_xs()
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme.text_muted)
-                            .child(t(locale, "dashboard.get_started_title")),
+                            .child(t(locale, |m| m.dashboard.get_started_title)),
                     )
                     .child(
                         step_style(
                             "dash-onboard-step-wallet",
-                            t(locale, "dashboard.get_started_step_wallet"),
+                            t(locale, |m| m.dashboard.get_started_step_wallet),
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_modal(crate::state::ActiveModal::AddWallet, window, cx);
@@ -359,7 +359,7 @@ impl DashboardScreen {
                     .child(
                         step_style(
                             "dash-onboard-step-entry",
-                            t(locale, "dashboard.get_started_step_entry"),
+                            t(locale, |m| m.dashboard.get_started_step_entry),
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_quick_entry(window, cx);
@@ -369,7 +369,7 @@ impl DashboardScreen {
                     .child(
                         step_style(
                             "dash-onboard-step-invite",
-                            t(locale, "dashboard.get_started_step_invite"),
+                            t(locale, |m| m.dashboard.get_started_step_invite),
                         )
                         .on_click(cx.listener(
                             move |this, _, window, cx| {
@@ -479,13 +479,13 @@ impl DashboardScreen {
             let member_uid = m.user_id;
             let role_label = match m.role {
                 umuryango_core_domain::models::FamilyRole::Head => {
-                    t(locale, "members.role_head_short")
+                    t(locale, |m| m.members.role_head_short)
                 }
                 umuryango_core_domain::models::FamilyRole::Custodian => {
-                    t(locale, "members.role_custodian_short")
+                    t(locale, |m| m.members.role_custodian_short)
                 }
                 umuryango_core_domain::models::FamilyRole::Member => {
-                    t(locale, "members.role_member_short")
+                    t(locale, |m| m.members.role_member_short)
                 }
             };
             let is_head = matches!(m.role, umuryango_core_domain::models::FamilyRole::Head);
@@ -588,7 +588,7 @@ impl DashboardScreen {
                             .text_sm()
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme.text_primary)
-                            .child(t(locale, "nav.members")),
+                            .child(t(locale, |m| m.nav.members)),
                     )
                     .child(
                         div()
@@ -604,7 +604,7 @@ impl DashboardScreen {
                             .text_xs()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.accent_primary)
-                            .child(t(locale, "dashboard.view_all"))
+                            .child(t(locale, |m| m.dashboard.view_all))
                             .child(
                                 svg()
                                     .path(AppIcon::ChevronRight.asset_path())
@@ -625,7 +625,7 @@ impl DashboardScreen {
         let surface = DashboardSurface::from_theme(theme);
         let msg = t_args(
             locale,
-            "money_page.recurring_banner_pending",
+            |m| m.money_page.recurring_banner_pending,
             &[("count", &due_count.to_string())],
         );
         div()
@@ -680,7 +680,7 @@ impl DashboardScreen {
                     .text_xs()
                     .font_weight(FontWeight::BOLD)
                     .text_color(gpui_kit::white())
-                    .child(t(locale, "money_page.recurring_banner_review")),
+                    .child(t(locale, |m| m.money_page.recurring_banner_review)),
             )
     }
 }

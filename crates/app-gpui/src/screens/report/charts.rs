@@ -68,14 +68,14 @@ pub fn render_cashflow_bars_card(
                                 .items_center()
                                 .gap(px(8.0))
                                 .child(
-                                    Badge::new(t(locale, "money_page.legend_income"))
+                                    Badge::new(t(locale, |m| m.money_page.legend_income))
                                         .variant(BadgeVariant::Outline)
                                         .text_color(theme.income_color)
                                         .border_color(theme.income_color)
                                         .theme(theme),
                                 )
                                 .child(
-                                    Badge::new(t(locale, "money_page.legend_expenses"))
+                                    Badge::new(t(locale, |m| m.money_page.legend_expenses))
                                         .variant(BadgeVariant::Outline)
                                         .text_color(theme.primary)
                                         .border_color(theme.primary)
@@ -231,14 +231,14 @@ pub fn render_category_breakdown_card(
         } else {
             format!("{pct}%")
         };
-        t_args(locale, "report.vs_prev_month", &[("delta", &signed)])
+        t_args(locale, |m| m.report.vs_prev_month, &[("delta", &signed)])
     } else {
-        t(locale, "report.vs_prev_na")
+        t(locale, |m| m.report.vs_prev_na)
     };
 
     let center_caption = match kind {
-        CategoryKind::Expense => t(locale, "report.toggle_expenses"),
-        CategoryKind::Income => t(locale, "report.toggle_income"),
+        CategoryKind::Expense => t(locale, |m| m.report.toggle_expenses),
+        CategoryKind::Income => t(locale, |m| m.report.toggle_income),
     };
 
     let pie_data: Vec<DonutDatum> = if slices.is_empty() {
@@ -280,7 +280,7 @@ pub fn render_category_breakdown_card(
                                 ButtonVariant::Outline
                             })
                             .size(ButtonSize::Xs)
-                            .label(t(locale, "report.toggle_expenses"))
+                            .label(t(locale, |m| m.report.toggle_expenses))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.set_report_category_kind(CategoryKind::Expense, cx);
@@ -294,7 +294,7 @@ pub fn render_category_breakdown_card(
                                 ButtonVariant::Outline
                             })
                             .size(ButtonSize::Xs)
-                            .label(t(locale, "report.toggle_income"))
+                            .label(t(locale, |m| m.report.toggle_income))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.set_report_category_kind(CategoryKind::Income, cx);
@@ -340,7 +340,7 @@ pub fn render_category_breakdown_card(
                                     .child(
                                         EmptyDescription::new(t(
                                             locale,
-                                            "report.no_categories_in_period",
+                                            |m| m.report.no_categories_in_period,
                                         ))
                                         .theme(theme),
                                     ),

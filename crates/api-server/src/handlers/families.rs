@@ -323,7 +323,7 @@ pub async fn invite_member_by_phone(
 
     if already_active {
         return Err(ApiError::conflict(
-            umuryango_i18n::t(user.locale, "settings.already_member"),
+            umuryango_i18n::t(user.locale, |m| m.settings.already_member),
             user.locale,
         ));
     }
@@ -653,7 +653,7 @@ pub async fn join_family(
     if let Some(code) = &payload.invite_code {
         let clean_code = code.trim().to_uppercase();
         if clean_code.len() != 4 {
-            let msg = Translator::t(user.locale, terms::ERR_INVALID_INVITE_CODE, None);
+            let msg = Translator::t_dyn(user.locale, terms::ERR_INVALID_INVITE_CODE, None);
             return Err(ApiError::conflict(msg, user.locale));
         }
 
@@ -670,7 +670,7 @@ pub async fn join_family(
         .map_err(|e| ApiError::database(e, user.locale))?;
 
         let Some(f) = fam else {
-            let msg = Translator::t(user.locale, terms::ERR_INVALID_INVITE_CODE, None);
+            let msg = Translator::t_dyn(user.locale, terms::ERR_INVALID_INVITE_CODE, None);
             return Err(ApiError::conflict(msg, user.locale));
         };
 
@@ -684,7 +684,7 @@ pub async fn join_family(
     }
 
     let Some(invite_id) = payload.invite_id else {
-        let msg = Translator::t(user.locale, terms::ERR_INVALID_INVITE_CODE, None);
+        let msg = Translator::t_dyn(user.locale, terms::ERR_INVALID_INVITE_CODE, None);
         return Err(ApiError::conflict(msg, user.locale));
     };
 

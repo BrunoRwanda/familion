@@ -160,7 +160,7 @@ impl RootView {
 
         if popup_win.is_none() {
             self.state
-                .set_toast(umuryango_i18n::t(locale, "auth.google_auth_failed"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.auth.google_auth_failed), true);
             cx.notify();
             return;
         }
@@ -204,7 +204,7 @@ impl RootView {
                         }
 
                         this.state.set_toast(
-                            umuryango_i18n::t(locale, "auth.google_auth_opening"),
+                            umuryango_i18n::t(locale, |m| m.auth.google_auth_opening),
                             false,
                         );
                         this.spawn_web_google_auth_poll(api_base, start.state, locale, cx);
@@ -215,7 +215,7 @@ impl RootView {
                         }
                         this.state.google_oauth_pending = false;
                         this.state.set_toast(
-                            umuryango_i18n::t(locale, "auth.google_auth_not_configured"),
+                            umuryango_i18n::t(locale, |m| m.auth.google_auth_not_configured),
                             true,
                         );
                     }
@@ -272,7 +272,7 @@ impl RootView {
                             let _ = this.update(cx, |this, cx| {
                                 this.state.google_oauth_pending = false;
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "auth.google_auth_failed"),
+                                    umuryango_i18n::t(locale, |m| m.auth.google_auth_failed),
                                     true,
                                 );
                                 cx.notify();
@@ -313,12 +313,12 @@ impl RootView {
                                 this.state.auth_register_step = 1;
                                 this.set_auth_view_mode(AuthViewMode::Register, cx);
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "auth.google_complete_registration"),
+                                    umuryango_i18n::t(locale, |m| m.auth.google_complete_registration),
                                     false,
                                 );
                             } else {
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "auth.google_auth_failed"),
+                                    umuryango_i18n::t(locale, |m| m.auth.google_auth_failed),
                                     true,
                                 );
                             }
@@ -330,7 +330,7 @@ impl RootView {
                         let _ = this.update(cx, |this, cx| {
                             this.state.google_oauth_pending = false;
                             let msg = poll.error.unwrap_or_else(|| {
-                                umuryango_i18n::t(locale, "auth.google_auth_failed")
+                                umuryango_i18n::t(locale, |m| m.auth.google_auth_failed)
                             });
                             this.state.set_toast(msg, true);
                             cx.notify();
@@ -353,7 +353,7 @@ impl RootView {
                 if this.state.google_oauth_pending {
                     this.state.google_oauth_pending = false;
                     this.state.set_toast(
-                        umuryango_i18n::t(locale, "auth.google_auth_cancelled"),
+                        umuryango_i18n::t(locale, |m| m.auth.google_auth_cancelled),
                         true,
                     );
                     cx.notify();
@@ -484,7 +484,7 @@ impl RootView {
             "auth.login_success"
         };
         self.state
-            .set_toast(umuryango_i18n::t(self.state.locale, toast_key), false);
+            .set_toast(umuryango_i18n::t_dyn(self.state.locale, toast_key), false);
         cx.notify();
         self.refresh_web_active_scope(cx);
     }
@@ -588,7 +588,7 @@ impl RootView {
                         clear_web_session();
                         this.state.reset_session();
                         this.state
-                            .set_toast(umuryango_i18n::t(locale, "auth.session_expired"), true);
+                            .set_toast(umuryango_i18n::t(locale, |m| m.auth.session_expired), true);
                         cx.notify();
                     });
                 }
@@ -695,7 +695,7 @@ impl RootView {
         clear_web_session();
         self.state.reset_session();
         self.state
-            .set_toast(umuryango_i18n::t(locale, "auth.session_expired"), true);
+            .set_toast(umuryango_i18n::t(locale, |m| m.auth.session_expired), true);
         cx.notify();
     }
 
@@ -723,7 +723,7 @@ impl RootView {
                     clear_web_session();
                     this.state.reset_session();
                     this.state
-                        .set_toast(umuryango_i18n::t(locale, "auth.session_expired"), true);
+                        .set_toast(umuryango_i18n::t(locale, |m| m.auth.session_expired), true);
                     cx.notify();
                 });
                 return;
@@ -743,7 +743,7 @@ impl RootView {
                     clear_web_session();
                     this.state.reset_session();
                     this.state
-                        .set_toast(umuryango_i18n::t(locale, "auth.session_expired"), true);
+                        .set_toast(umuryango_i18n::t(locale, |m| m.auth.session_expired), true);
                     cx.notify();
                 });
                 return;

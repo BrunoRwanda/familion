@@ -10,7 +10,7 @@ use umuryango_core_domain::models::{
     RecurringRule, Transaction, TransactionType, Wallet, WalletChannel,
 };
 use umuryango_core_domain::scope::LedgerScope;
-use umuryango_i18n::{Locale, t, t_args};
+use umuryango_i18n::{Locale, t, t_args, t_dyn};
 use uuid::Uuid;
 
 use crate::screens::dashboard::formatters::{
@@ -49,9 +49,9 @@ pub(super) fn liquid_wallet_total(wallets: &[Wallet]) -> Decimal {
 
 pub(super) fn channel_label(channel: WalletChannel, locale: Locale) -> String {
     match channel {
-        WalletChannel::Bank => t(locale, "wallets.channel_bank"),
-        WalletChannel::MobileMoney => t(locale, "wallets.channel_momo"),
-        WalletChannel::CashInHand => t(locale, "wallets.channel_cash"),
+        WalletChannel::Bank => t(locale, |m| m.wallets.channel_bank),
+        WalletChannel::MobileMoney => t(locale, |m| m.wallets.channel_momo),
+        WalletChannel::CashInHand => t(locale, |m| m.wallets.channel_cash),
     }
 }
 
@@ -302,7 +302,7 @@ pub(super) fn build_day_data(
         let actor_name = actor_map
             .get(&tx.authorized_by)
             .cloned()
-            .unwrap_or_else(|| t(locale, "report.unassigned"));
+            .unwrap_or_else(|| t(locale, |m| m.report.unassigned));
 
         touched_ids.insert(tx.source_wallet_id);
         if let Some(dst) = tx.destination_wallet_id {
@@ -321,7 +321,7 @@ pub(super) fn build_day_data(
                 description: tx
                     .description
                     .clone()
-                    .unwrap_or_else(|| t(locale, "transactions.handover")),
+                    .unwrap_or_else(|| t(locale, |m| m.transactions.handover)),
             });
         } else {
             if tx.tx_type == TransactionType::Expense {
@@ -440,7 +440,7 @@ pub(super) fn build_week_data(
 
     let raw_bars: Vec<(String, Decimal, Decimal)> = (0..7)
         .map(|i| {
-            let lbl = t(locale, &format!("report.wk_{}", i + 1));
+            let lbl = t_dyn(locale, &format!("report.wk_{}", i + 1));
             (lbl, day_in[i], day_out[i])
         })
         .collect();
@@ -534,7 +534,7 @@ pub(super) fn build_month_data(
                     let actor_name = actor_map
                         .get(&tx.authorized_by)
                         .cloned()
-                        .unwrap_or_else(|| t(locale, "report.unassigned"));
+                        .unwrap_or_else(|| t(locale, |m| m.report.unassigned));
                     handovers.push(HandoverAuditRow {
                         id: tx.id,
                         tx_date: tx.tx_date,
@@ -546,7 +546,7 @@ pub(super) fn build_month_data(
                         description: tx
                             .description
                             .clone()
-                            .unwrap_or_else(|| t(locale, "transactions.handover")),
+                            .unwrap_or_else(|| t(locale, |m| m.transactions.handover)),
                     });
                 }
             }
@@ -557,7 +557,7 @@ pub(super) fn build_month_data(
         .map(|i| {
             let lbl = t_args(
                 locale,
-                "report.week_n_short",
+                |m| m.report.week_n_short,
                 &[("n", &(i + 1).to_string())],
             );
             (lbl, wk_in[i], wk_out[i])
@@ -842,7 +842,7 @@ pub(super) fn build_all_time_data(
         let actor_name = actor_map
             .get(&tx.authorized_by)
             .cloned()
-            .unwrap_or_else(|| t(locale, "report.unassigned"));
+            .unwrap_or_else(|| t(locale, |m| m.report.unassigned));
 
         if tx.tx_type == TransactionType::Handover {
             handovers.push(HandoverAuditRow {
@@ -856,7 +856,7 @@ pub(super) fn build_all_time_data(
                 description: tx
                     .description
                     .clone()
-                    .unwrap_or_else(|| t(locale, "transactions.handover")),
+                    .unwrap_or_else(|| t(locale, |m| m.transactions.handover)),
             });
         }
         full_ledger.push(build_tx_ledger_row(

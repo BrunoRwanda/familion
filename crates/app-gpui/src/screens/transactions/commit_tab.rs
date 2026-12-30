@@ -135,22 +135,22 @@ fn render_loans_subtab(
         (
             MoneyLoanFilter::All,
             "loans-pill-all",
-            t(locale, "money_page.filter_all"),
+            t(locale, |m| m.money_page.filter_all),
         ),
         (
             MoneyLoanFilter::Lent,
             "loans-pill-lent",
-            t(locale, "loans.lent_out"),
+            t(locale, |m| m.loans.lent_out),
         ),
         (
             MoneyLoanFilter::Borrowed,
             "loans-pill-borrowed",
-            t(locale, "loans.borrowed"),
+            t(locale, |m| m.loans.borrowed),
         ),
         (
             MoneyLoanFilter::Repaid,
             "loans-pill-repaid",
-            t(locale, "money_page.filter_repaid"),
+            t(locale, |m| m.money_page.filter_repaid),
         ),
     ];
     let mut pill_row = div()
@@ -239,7 +239,7 @@ fn render_loans_subtab(
                     Button::new("money-loans-add-btn")
                         .size(ButtonSize::Sm)
                         .icon_start(AppIcon::Add)
-                        .label(t(locale, "money_page.add_short_btn"))
+                        .label(t(locale, |m| m.money_page.add_short_btn))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_modal(ActiveModal::AddLoan, window, cx);
@@ -261,14 +261,14 @@ fn render_loans_subtab(
                     div()
                         .text_xs()
                         .text_color(theme.text_muted)
-                        .child(t(locale, "money_page.loans_empty")),
+                        .child(t(locale, |m| m.money_page.loans_empty)),
                 )
                 .child(
                     Button::new("money-loans-empty-add")
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Xs)
                         .icon_start(AppIcon::Add)
-                        .label(t(locale, "loans.record_loan_btn"))
+                        .label(t(locale, |m| m.loans.record_loan_btn))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_modal(ActiveModal::AddLoan, window, cx);
@@ -330,7 +330,7 @@ fn render_loans_subtab(
                                 .text_xs()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.text_muted)
-                                .child(t(locale, "loans.lent_out")),
+                                .child(t(locale, |m| m.loans.lent_out)),
                         )
                         .child(render_rwf_inline(
                             &lent_str,
@@ -362,7 +362,7 @@ fn render_loans_subtab(
                                 .text_xs()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.text_muted)
-                                .child(t(locale, "loans.borrowed")),
+                                .child(t(locale, |m| m.loans.borrowed)),
                         )
                         .child(render_rwf_inline(
                             &borrowed_str,
@@ -465,16 +465,16 @@ fn render_handovers_subtab(
     let pad = if is_mobile { 16.0 } else { 20.0 };
 
     let banner = SummaryHighlightBanner::render(
-        &t(locale, "money_page.internal_handovers_caps"),
+        &t(locale, |m| m.money_page.internal_handovers_caps),
         &snap.handovers_total_text,
-        &t(locale, "money_page.excl_income_exp_badge"),
+        &t(locale, |m| m.money_page.excl_income_exp_badge),
         is_mobile,
         theme,
     );
 
     let mut menu_items = vec![SearchFilterMenuItem {
         id: "handovers-all".to_string(),
-        label: t(locale, "money_page.filter_all"),
+        label: t(locale, |m| m.money_page.filter_all),
         checked: true,
         icon: None,
         separator_before: false,
@@ -485,7 +485,7 @@ fn render_handovers_subtab(
     if snap.is_family {
         menu_items.push(SearchFilterMenuItem {
             id: "handovers-add-action".to_string(),
-            label: t(locale, "dashboard.handover_btn"),
+            label: t(locale, |m| m.dashboard.handover_btn),
             checked: false,
             icon: Some(AppIcon::Handover),
             separator_before: true,
@@ -522,12 +522,12 @@ fn render_handovers_subtab(
                         .text_sm()
                         .font_weight(FontWeight::BOLD)
                         .text_color(theme.text_primary)
-                        .child(t(locale, "money_page.subtab_handovers")),
+                        .child(t(locale, |m| m.money_page.subtab_handovers)),
                 )
                 .children(snap.is_family.then(|| {
                     render_card_add_pill(
                         "money-handovers-add-btn",
-                        t(locale, "money_page.add_short_btn"),
+                        t(locale, |m| m.money_page.add_short_btn),
                         theme,
                         cx,
                         |this, window, cx| {
@@ -548,7 +548,7 @@ fn render_handovers_subtab(
                 .text_center()
                 .text_xs()
                 .text_color(theme.text_muted)
-                .child(t(locale, "money_page.handovers_personal_hint")),
+                .child(t(locale, |m| m.money_page.handovers_personal_hint)),
         );
     } else {
         card = card.child(SearchFilterBar::render(
@@ -570,7 +570,7 @@ fn render_handovers_subtab(
                     .justify_center()
                     .text_xs()
                     .text_color(theme.text_muted)
-                    .child(t(locale, "money_page.handovers_empty")),
+                    .child(t(locale, |m| m.money_page.handovers_empty)),
             );
         } else {
             let mut list = div().w_full().flex().flex_col();
@@ -697,7 +697,7 @@ fn render_active_loan_filter_chips(
         row = row.child(
             chip(
                 "loan-chip-date-from",
-                format!("{}: {from}", t(locale, "money_page.filter_from_date")),
+                format!("{}: {from}", t(locale, |m| m.money_page.filter_from_date)),
             )
             .on_click(cx.listener(|this, _, _, cx| {
                 this.state.loan_date_from = None;
@@ -710,7 +710,7 @@ fn render_active_loan_filter_chips(
         row = row.child(
             chip(
                 "loan-chip-date-to",
-                format!("{}: {to}", t(locale, "money_page.filter_to_date")),
+                format!("{}: {to}", t(locale, |m| m.money_page.filter_to_date)),
             )
             .on_click(cx.listener(|this, _, _, cx| {
                 this.state.loan_date_to = None;
@@ -756,7 +756,7 @@ fn render_active_loan_filter_chips(
             .text_xs()
             .font_weight(FontWeight::MEDIUM)
             .text_color(theme.accent_primary)
-            .child(t(locale, "money_page.clear_filters"))
+            .child(t(locale, |m| m.money_page.clear_filters))
             .on_click(cx.listener(|this, _, window, cx| {
                 this.money_inputs.clear_loan_filter_inputs(window, cx);
                 this.clear_loan_filters(cx);

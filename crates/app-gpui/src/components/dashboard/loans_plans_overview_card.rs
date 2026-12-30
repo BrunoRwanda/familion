@@ -86,7 +86,7 @@ impl LoansPlansOverviewCard {
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.open_money_loans_tab(MoneyLoanFilter::All, cx);
                             }))
-                            .child(t(locale, "dashboard.view_all"))
+                            .child(t(locale, |m| m.dashboard.view_all))
                             .child(app_icon(
                                 AppIcon::ArrowRight,
                                 IconSize::Xs,

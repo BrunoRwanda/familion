@@ -49,7 +49,7 @@ pub async fn register_push_token(
     let token = payload.token.trim();
     if token.is_empty() {
         return Err(ApiError::conflict(
-            umuryango_i18n::t(user.locale, "settings.devices_error_invalid"),
+            umuryango_i18n::t(user.locale, |m| m.settings.devices_error_invalid),
             user.locale,
         ));
     }

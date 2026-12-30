@@ -46,11 +46,11 @@ impl EntityModalDialog {
         let locale = state.locale;
         let (title, icon) = match modal {
             ActiveModal::AddWallet => (
-                umuryango_i18n::t(locale, "wallets.add_wallet"),
+                umuryango_i18n::t(locale, |m| m.wallets.add_wallet),
                 AppIcon::PersonalWallet,
             ),
             ActiveModal::EditWallet { .. } => (
-                umuryango_i18n::t(locale, "wallets.edit_wallet"),
+                umuryango_i18n::t(locale, |m| m.wallets.edit_wallet),
                 AppIcon::PersonalWallet,
             ),
             ActiveModal::AddProject => {
@@ -63,67 +63,67 @@ impl EntityModalDialog {
                         "projects.new_project"
                     }
                 };
-                (umuryango_i18n::t(locale, key), AppIcon::Projects)
+                (umuryango_i18n::t_dyn(locale, key), AppIcon::Projects)
             }
             ActiveModal::EditProject { .. } => (
-                umuryango_i18n::t(locale, "projects.edit_project"),
+                umuryango_i18n::t(locale, |m| m.projects.edit_project),
                 AppIcon::Projects,
             ),
             ActiveModal::ConfirmDeleteProject { .. } => (
-                umuryango_i18n::t(locale, "projects.confirm_delete_title"),
+                umuryango_i18n::t(locale, |m| m.projects.confirm_delete_title),
                 AppIcon::Projects,
             ),
             ActiveModal::AllocateProject { title, .. } => (
-                umuryango_i18n::t(locale, "projects.allocate_modal_title")
+                umuryango_i18n::t(locale, |m| m.projects.allocate_modal_title)
                     .replace("{title}", title),
                 AppIcon::Projects,
             ),
             ActiveModal::AddLoan => (
-                umuryango_i18n::t(locale, "loans.record_loan_btn"),
+                umuryango_i18n::t(locale, |m| m.loans.record_loan_btn),
                 AppIcon::Loans,
             ),
             ActiveModal::RepayLoan { counterparty, .. } => (
                 format!(
                     "{}: {}",
-                    umuryango_i18n::t(locale, "loans.repay_btn"),
+                    umuryango_i18n::t(locale, |m| m.loans.repay_btn),
                     counterparty
                 ),
                 AppIcon::Loans,
             ),
             ActiveModal::AddPlan => (
-                umuryango_i18n::t(locale, "future_plans.new_plan"),
+                umuryango_i18n::t(locale, |m| m.future_plans.new_plan),
                 AppIcon::FuturePlans,
             ),
             ActiveModal::AllocatePlan { title, .. } => (
                 format!(
                     "{}: {}",
-                    umuryango_i18n::t(locale, "future_plans.allocate_funds"),
+                    umuryango_i18n::t(locale, |m| m.future_plans.allocate_funds),
                     title
                 ),
                 AppIcon::FuturePlans,
             ),
             ActiveModal::InviteMember => (
-                umuryango_i18n::t(locale, "members.invite_member"),
+                umuryango_i18n::t(locale, |m| m.members.invite_member),
                 AppIcon::Members,
             ),
             ActiveModal::AddRecurring => (
-                umuryango_i18n::t(locale, "money_page.new_recurring_title"),
+                umuryango_i18n::t(locale, |m| m.money_page.new_recurring_title),
                 AppIcon::SyncPending,
             ),
             ActiveModal::EditRecurring { .. } => (
-                umuryango_i18n::t(locale, "money_page.edit_recurring_title"),
+                umuryango_i18n::t(locale, |m| m.money_page.edit_recurring_title),
                 AppIcon::SyncPending,
             ),
             ActiveModal::PayRecurring { .. } => (
-                umuryango_i18n::t(locale, "money_page.recurring_pay_modal_title"),
+                umuryango_i18n::t(locale, |m| m.money_page.recurring_pay_modal_title),
                 AppIcon::Check,
             ),
             ActiveModal::ViewTransaction { .. } => (
-                umuryango_i18n::t(locale, "transactions.detail_title"),
+                umuryango_i18n::t(locale, |m| m.transactions.detail_title),
                 AppIcon::Transactions,
             ),
             ActiveModal::ViewLoanPayment { .. } => (
-                umuryango_i18n::t(locale, "money_page.loan_payment_history"),
+                umuryango_i18n::t(locale, |m| m.money_page.loan_payment_history),
                 AppIcon::Loans,
             ),
             ActiveModal::ViewProject { project_id } => {
@@ -132,7 +132,7 @@ impl EntityModalDialog {
                     .iter()
                     .find(|p| p.id == *project_id)
                     .map(|p| p.name.clone())
-                    .unwrap_or_else(|| umuryango_i18n::t(locale, "projects.tab_savings"));
+                    .unwrap_or_else(|| umuryango_i18n::t(locale, |m| m.projects.tab_savings));
                 (name, AppIcon::FuturePlans)
             }
             ActiveModal::ViewWallet { wallet_id } => {
@@ -141,7 +141,7 @@ impl EntityModalDialog {
                     .iter()
                     .find(|w| w.id == *wallet_id)
                     .map(|w| w.name.clone())
-                    .unwrap_or_else(|| umuryango_i18n::t(locale, "wallets.title"));
+                    .unwrap_or_else(|| umuryango_i18n::t(locale, |m| m.wallets.title));
                 (name, AppIcon::PersonalWallet)
             }
         };
@@ -182,13 +182,13 @@ impl EntityModalDialog {
         });
 
         let submit_label = if state.is_busy {
-            umuryango_i18n::t(locale, "common.loading")
+            umuryango_i18n::t(locale, |m| m.common.loading)
         } else if matches!(modal, ActiveModal::PayRecurring { .. }) {
-            umuryango_i18n::t(locale, "money_page.recurring_record_payment_btn")
+            umuryango_i18n::t(locale, |m| m.money_page.recurring_record_payment_btn)
         } else if matches!(modal, ActiveModal::ConfirmDeleteProject { .. }) {
-            umuryango_i18n::t(locale, "money_page.action_remove")
+            umuryango_i18n::t(locale, |m| m.money_page.action_remove)
         } else {
-            umuryango_i18n::t(locale, "common.save")
+            umuryango_i18n::t(locale, |m| m.common.save)
         };
 
         let view_for_close = cx.entity().clone();
@@ -225,7 +225,7 @@ impl EntityModalDialog {
                         .child(
                             Button::new("entity-modal-delete-tx-btn")
                                 .destructive()
-                                .label(umuryango_i18n::t(locale, "money_page.action_remove"))
+                                .label(umuryango_i18n::t(locale, |m| m.money_page.action_remove))
                                 .w_full()
                                 .theme(theme)
                                 .on_click(cx.listener(move |this, _, _, cx| {
@@ -235,7 +235,7 @@ impl EntityModalDialog {
                         )
                         .child(
                             Button::new("entity-modal-edit-tx-btn")
-                                .label(umuryango_i18n::t(locale, "money_page.action_update"))
+                                .label(umuryango_i18n::t(locale, |m| m.money_page.action_update))
                                 .w_full()
                                 .theme(theme)
                                 .on_click(cx.listener(move |this, _, window, cx| {
@@ -251,7 +251,7 @@ impl EntityModalDialog {
                     .child(
                         Button::new("entity-modal-close-btn")
                             .outline()
-                            .label(umuryango_i18n::t(locale, "common.close"))
+                            .label(umuryango_i18n::t(locale, |m| m.common.close))
                             .flex_1()
                             .theme(theme)
                             .on_click(cx.listener(|this, _, _, cx| {
@@ -261,7 +261,7 @@ impl EntityModalDialog {
                     .child(
                         Button::new("entity-modal-project-alloc-btn")
                             .icon_start(AppIcon::Add)
-                            .label(umuryango_i18n::t(locale, "projects.allocate_short_btn"))
+                            .label(umuryango_i18n::t(locale, |m| m.projects.allocate_short_btn))
                             .flex_1()
                             .theme(theme)
                             .on_click(cx.listener(move |this, _, window, cx| {
@@ -285,7 +285,7 @@ impl EntityModalDialog {
                         Button::new("entity-modal-wallet-expense-btn")
                             .outline()
                             .icon_start(AppIcon::Expense)
-                            .label(umuryango_i18n::t(locale, "transactions.expense"))
+                            .label(umuryango_i18n::t(locale, |m| m.transactions.expense))
                             .flex_1()
                             .theme(theme)
                             .on_click(cx.listener(move |this, _, window, cx| {
@@ -302,7 +302,7 @@ impl EntityModalDialog {
                     .child(
                         Button::new("entity-modal-wallet-income-btn")
                             .icon_start(AppIcon::Income)
-                            .label(umuryango_i18n::t(locale, "transactions.income"))
+                            .label(umuryango_i18n::t(locale, |m| m.transactions.income))
                             .flex_1()
                             .theme(theme)
                             .on_click(cx.listener(move |this, _, window, cx| {
@@ -320,7 +320,7 @@ impl EntityModalDialog {
                 DialogFooter::new().mt(px(4.0)).theme(theme).child(
                     Button::new("entity-modal-close-btn")
                         .outline()
-                        .label(umuryango_i18n::t(locale, "common.close"))
+                        .label(umuryango_i18n::t(locale, |m| m.common.close))
                         .w_full()
                         .theme(theme)
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -335,7 +335,7 @@ impl EntityModalDialog {
                 .child(
                     Button::new("entity-modal-cancel-btn")
                         .outline()
-                        .label(umuryango_i18n::t(locale, "common.cancel"))
+                        .label(umuryango_i18n::t(locale, |m| m.common.cancel))
                         .flex_1()
                         .theme(theme)
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -451,7 +451,7 @@ impl EntityModalDialog {
                 container = container
                     .child(Self::render_floating_input(
                         "modal-edit-wallet-name",
-                        umuryango_i18n::t(locale, "wallets.wallet_name"),
+                        umuryango_i18n::t(locale, |m| m.wallets.wallet_name),
                         &inputs.primary,
                         theme,
                     ))
@@ -471,9 +471,9 @@ impl EntityModalDialog {
                                     })
                                     .size(ButtonSize::Sm)
                                     .label(if is_active {
-                                        umuryango_i18n::t(locale, "wallets.disable_wallet")
+                                        umuryango_i18n::t_dyn(locale, "wallets.disable_wallet")
                                     } else {
-                                        umuryango_i18n::t(locale, "wallets.enable_wallet")
+                                        umuryango_i18n::t_dyn(locale, "wallets.enable_wallet")
                                     })
                                     .disabled(state.is_busy)
                                     .theme(theme)
@@ -490,7 +490,7 @@ impl EntityModalDialog {
             ActiveModal::ConfirmDeleteProject { title, .. } => {
                 let msg = umuryango_i18n::t_args(
                     locale,
-                    "projects.confirm_delete_body",
+                    |m| m.projects.confirm_delete_body,
                     &[("name", title)],
                 );
                 container = container.child(
@@ -510,7 +510,7 @@ impl EntityModalDialog {
                 let wallets = state.active_wallets();
                 let mut wallet_opts = vec![NativeSelectOption::new(
                     "__none__",
-                    umuryango_i18n::t(locale, "projects.allocate_wallet_none"),
+                    umuryango_i18n::t(locale, |m| m.projects.allocate_wallet_none),
                 )];
                 wallet_opts.extend(wallets.iter().map(|w| {
                     let bal = format_grouped_i128(w.balance.round().to_i128().unwrap_or(0));
@@ -543,7 +543,7 @@ impl EntityModalDialog {
                     .child(
                         Alert::new().icon(AppIcon::Projects).theme(theme).child(
                             AlertDescription::new(
-                                umuryango_i18n::t(locale, "projects.remaining_hint")
+                                umuryango_i18n::t(locale, |m| m.projects.remaining_hint)
                                     .replace("{amount}", &remaining_grouped),
                             )
                             .theme(theme),
@@ -551,7 +551,7 @@ impl EntityModalDialog {
                     )
                     .children(wallet_name.as_ref().map(|w| {
                         div().text_xs().text_color(theme.text_muted).child(
-                            umuryango_i18n::t(locale, "projects.wallet_source_hint")
+                            umuryango_i18n::t(locale, |m| m.projects.wallet_source_hint)
                                 .replace("{wallet}", w),
                         )
                     }))
@@ -563,7 +563,7 @@ impl EntityModalDialog {
                             .child(
                                 Label::new(umuryango_i18n::t(
                                     locale,
-                                    "projects.allocate_from_wallet",
+                                    |m| m.projects.allocate_from_wallet,
                                 ))
                                 .theme(theme),
                             )
@@ -571,7 +571,7 @@ impl EntityModalDialog {
                     )
                     .child(Self::render_money_input(
                         "modal-project-allocate-amount",
-                        umuryango_i18n::t(locale, "projects.allocate_amount_label"),
+                        umuryango_i18n::t(locale, |m| m.projects.allocate_amount_label),
                         &inputs.amount,
                         theme,
                     ));
@@ -586,21 +586,21 @@ impl EntityModalDialog {
                     ))
                     .child(Self::render_floating_input(
                         "modal-loan-counterparty",
-                        umuryango_i18n::t(locale, "loans.counterparty"),
+                        umuryango_i18n::t(locale, |m| m.loans.counterparty),
                         &inputs.primary,
                         theme,
                     ))
                     .child(Self::render_money_input(
                         "modal-loan-amount",
-                        umuryango_i18n::t(locale, "loans.principal"),
+                        umuryango_i18n::t(locale, |m| m.loans.principal),
                         &inputs.amount,
                         theme,
                     ))
                     .child(Self::render_textarea_input(
                         format!(
                             "{} ({})",
-                            umuryango_i18n::t(locale, "common.notes"),
-                            umuryango_i18n::t(locale, "common.optional")
+                            umuryango_i18n::t(locale, |m| m.common.notes),
+                            umuryango_i18n::t(locale, |m| m.common.optional)
                         ),
                         &inputs.description,
                         theme,
@@ -612,7 +612,7 @@ impl EntityModalDialog {
                         Alert::new().icon(AppIcon::Loans).theme(theme).child(
                             AlertDescription::new(format!(
                                 "{}: {} RWF",
-                                umuryango_i18n::t(locale, "loans.remaining"),
+                                umuryango_i18n::t(locale, |m| m.loans.remaining),
                                 remaining
                             ))
                             .theme(theme),
@@ -620,7 +620,7 @@ impl EntityModalDialog {
                     )
                     .child(Self::render_money_input(
                         "modal-repay-amount",
-                        umuryango_i18n::t(locale, "loans.repay_amount"),
+                        umuryango_i18n::t(locale, |m| m.loans.repay_amount),
                         &inputs.amount,
                         theme,
                     ));
@@ -629,18 +629,18 @@ impl EntityModalDialog {
                 container = container
                     .child(Self::render_floating_input(
                         "modal-plan-title",
-                        umuryango_i18n::t(locale, "future_plans.plan_title"),
+                        umuryango_i18n::t(locale, |m| m.future_plans.plan_title),
                         &inputs.primary,
                         theme,
                     ))
                     .child(Self::render_money_input(
                         "modal-plan-cost",
-                        umuryango_i18n::t(locale, "future_plans.estimated_cost"),
+                        umuryango_i18n::t(locale, |m| m.future_plans.estimated_cost),
                         &inputs.amount,
                         theme,
                     ))
                     .child(Self::render_textarea_input(
-                        umuryango_i18n::t(locale, "projects.project_description"),
+                        umuryango_i18n::t(locale, |m| m.projects.project_description),
                         &inputs.description,
                         theme,
                     ));
@@ -648,7 +648,7 @@ impl EntityModalDialog {
             ActiveModal::AllocatePlan { .. } => {
                 container = container.child(Self::render_money_input(
                     "modal-plan-allocate-amount",
-                    umuryango_i18n::t(locale, "future_plans.allocate_amount"),
+                    umuryango_i18n::t(locale, |m| m.future_plans.allocate_amount),
                     &inputs.amount,
                     theme,
                 ));
@@ -657,7 +657,7 @@ impl EntityModalDialog {
                 container = container
                     .child(
                         PhoneInput::new("modal-invite-phone", &inputs.invite_phone)
-                            .label(Translator::t(locale, terms::PHONE_NUMBER, None))
+                            .label(Translator::t_dyn(locale, terms::PHONE_NUMBER, None))
                             .height(px(44.0))
                             .radius(px(10.0))
                             .disabled(state.is_busy)
@@ -667,7 +667,7 @@ impl EntityModalDialog {
                         div()
                             .text_xs()
                             .text_color(theme.text_muted)
-                            .child(umuryango_i18n::t(locale, "settings.add_member_hint")),
+                            .child(umuryango_i18n::t(locale, |m| m.settings.add_member_hint)),
                     );
             }
             ActiveModal::AddRecurring => {
@@ -790,19 +790,19 @@ impl EntityModalDialog {
         Field::new()
             .gap(px(8.0))
             .theme(theme)
-            .child(Label::new(umuryango_i18n::t(locale, "loans.direction")).theme(theme))
+            .child(Label::new(umuryango_i18n::t(locale, |m| m.loans.direction)).theme(theme))
             .child(
                 RadioGroupContainer::new("modal-loan-direction-radio")
                     .gap(px(10.0))
                     .selected_index(selected_idx)
                     .item(
                         RadioGroupItem::new("modal-loan-dir-lent")
-                            .label(umuryango_i18n::t(locale, "loans.lent_out_title"))
+                            .label(umuryango_i18n::t(locale, |m| m.loans.lent_out_title))
                             .primary_accent(true),
                     )
                     .item(
                         RadioGroupItem::new("modal-loan-dir-borrowed")
-                            .label(umuryango_i18n::t(locale, "loans.borrowed_title"))
+                            .label(umuryango_i18n::t(locale, |m| m.loans.borrowed_title))
                             .primary_accent(true),
                     )
                     .theme(theme)

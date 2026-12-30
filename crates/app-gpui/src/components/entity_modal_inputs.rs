@@ -52,11 +52,11 @@ impl EntityModalInputs {
         let secondary = cx.new(|cx| InputState::new(window, cx));
         let description = cx.new(|cx| TextareaState::new(window, cx).auto_grow(2, 5));
         let amount = cx.new(|cx| money_input_state("0", window, cx));
-        let hour_ph = umuryango_i18n::t(locale, "projects.hour_placeholder");
-        let minute_ph = umuryango_i18n::t(locale, "projects.minute_placeholder");
+        let hour_ph = umuryango_i18n::t(locale, |m| m.projects.hour_placeholder);
+        let minute_ph = umuryango_i18n::t(locale, |m| m.projects.minute_placeholder);
         let task_hour = cx.new(|cx| two_digit_ascii_state(hour_ph, window, cx));
         let task_minute = cx.new(|cx| minute_ascii_state(minute_ph, window, cx));
-        let phone_ph = umuryango_i18n::t(locale, "onboarding.phone_placeholder");
+        let phone_ph = umuryango_i18n::t(locale, |m| m.onboarding.phone_placeholder);
         let invite_phone = cx.new(|cx| phone_input_state(phone_ph, window, cx));
         let recurring_recipient_name = cx.new(|cx| InputState::new(window, cx));
         let recurring_recipient_wallet = cx.new(|cx| InputState::new(window, cx));

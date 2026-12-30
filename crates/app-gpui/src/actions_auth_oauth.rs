@@ -317,7 +317,7 @@ impl RootView {
                 p
             }
             Err(key) => {
-                let msg = umuryango_i18n::t(locale, key);
+                let msg = umuryango_i18n::t_dyn(locale, key);
                 self.state.auth_phone_error = Some(msg.clone());
                 self.state.set_toast(msg, true);
                 cx.notify();
@@ -393,7 +393,7 @@ impl RootView {
 
                 if self.state.auth_full_name.trim().is_empty() {
                     self.state.auth_full_name_error =
-                        Some(umuryango_i18n::t(locale, "auth.full_name_required"));
+                        Some(umuryango_i18n::t(locale, |m| m.auth.full_name_required));
                     cx.notify();
                     return;
                 }
@@ -401,13 +401,13 @@ impl RootView {
                     &self.state.auth_phone_country_code,
                     &self.state.auth_phone,
                 ) {
-                    self.state.auth_phone_error = Some(umuryango_i18n::t(locale, key));
+                    self.state.auth_phone_error = Some(umuryango_i18n::t_dyn(locale, key));
                     cx.notify();
                     return;
                 }
                 if !self.state.auth_terms_accepted {
                     self.state.auth_terms_error =
-                        Some(umuryango_i18n::t(locale, "legal.consent_required"));
+                        Some(umuryango_i18n::t(locale, |m| m.legal.consent_required));
                     cx.notify();
                     return;
                 }
@@ -425,7 +425,7 @@ impl RootView {
                     self.state.auth_birth_year,
                     Utc::now().date_naive(),
                 ) {
-                    self.state.auth_birth_date_error = Some(umuryango_i18n::t(locale, key));
+                    self.state.auth_birth_date_error = Some(umuryango_i18n::t_dyn(locale, key));
                     cx.notify();
                     return;
                 }
@@ -486,7 +486,7 @@ impl RootView {
                             let _ = this.update(cx, |this, cx| {
                                 this.state.google_oauth_pending = false;
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "auth.google_auth_failed"),
+                                    umuryango_i18n::t(locale, |m| m.auth.google_auth_failed),
                                     true,
                                 );
                                 cx.notify();
@@ -527,12 +527,12 @@ impl RootView {
                                 this.state.auth_register_step = 1;
                                 this.set_auth_view_mode(AuthViewMode::Register, cx);
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "auth.google_complete_registration"),
+                                    umuryango_i18n::t(locale, |m| m.auth.google_complete_registration),
                                     false,
                                 );
                             } else {
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "auth.google_auth_failed"),
+                                    umuryango_i18n::t(locale, |m| m.auth.google_auth_failed),
                                     true,
                                 );
                             }
@@ -544,7 +544,7 @@ impl RootView {
                         let _ = this.update(cx, |this, cx| {
                             this.state.google_oauth_pending = false;
                             let msg = poll.error.unwrap_or_else(|| {
-                                umuryango_i18n::t(locale, "auth.google_auth_failed")
+                                umuryango_i18n::t(locale, |m| m.auth.google_auth_failed)
                             });
                             this.state.set_toast(msg, true);
                             cx.notify();
@@ -567,7 +567,7 @@ impl RootView {
                 if this.state.google_oauth_pending {
                     this.state.google_oauth_pending = false;
                     this.state.set_toast(
-                        umuryango_i18n::t(locale, "auth.google_auth_cancelled"),
+                        umuryango_i18n::t(locale, |m| m.auth.google_auth_cancelled),
                         true,
                     );
                     cx.notify();
@@ -616,7 +616,7 @@ impl RootView {
                                 this.state.set_toast(err, true);
                             } else {
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "auth.google_auth_opening"),
+                                    umuryango_i18n::t(locale, |m| m.auth.google_auth_opening),
                                     false,
                                 );
                                 this.spawn_google_browser_auth_poll(start.state, locale, cx);
@@ -625,7 +625,7 @@ impl RootView {
                         Ok(_) => {
                             this.state.google_oauth_pending = false;
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "auth.google_auth_not_configured"),
+                                umuryango_i18n::t(locale, |m| m.auth.google_auth_not_configured),
                                 true,
                             );
                         }
@@ -635,7 +635,7 @@ impl RootView {
                                 umuryango_api_client::ApiClientError::ServerError {
                                     status: 409,
                                     ..
-                                } => umuryango_i18n::t(locale, "auth.google_auth_not_configured"),
+                                } => umuryango_i18n::t(locale, |m| m.auth.google_auth_not_configured),
                                 _ => err.user_message(locale),
                             };
                             this.state.set_toast(msg, true);
@@ -666,7 +666,7 @@ impl RootView {
         self.state.is_busy = true;
         self.state.google_oauth_pending = true;
         self.state.set_toast(
-            umuryango_i18n::t(locale, "auth.google_auth_signing_in"),
+            umuryango_i18n::t(locale, |m| m.auth.google_auth_signing_in),
             false,
         );
         cx.notify();
@@ -699,7 +699,7 @@ impl RootView {
                                 this.state.is_busy = false;
                                 this.state.google_oauth_pending = false;
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "auth.google_auth_not_configured"),
+                                    umuryango_i18n::t(locale, |m| m.auth.google_auth_not_configured),
                                     true,
                                 );
                                 cx.notify();
@@ -749,14 +749,14 @@ impl RootView {
                                             ..
                                         } => umuryango_i18n::t(
                                             locale,
-                                            "auth.google_auth_not_configured",
+                                            |m| m.auth.google_auth_not_configured,
                                         ),
                                         umuryango_api_client::ApiClientError::ServerError {
                                             status: 401,
                                             ..
                                         } => umuryango_i18n::t(
                                             locale,
-                                            "auth.google_auth_invalid_token",
+                                            |m| m.auth.google_auth_invalid_token,
                                         ),
                                         _ => err.user_message(locale),
                                     };
@@ -772,7 +772,7 @@ impl RootView {
                             this.state.is_busy = false;
                             this.state.google_oauth_pending = false;
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "auth.google_auth_cancelled_native"),
+                                umuryango_i18n::t(locale, |m| m.auth.google_auth_cancelled_native),
                                 false,
                             );
                             cx.notify();
@@ -809,20 +809,20 @@ impl RootView {
                         if open_oauth_browser_url(&start.auth_url, cx).is_ok() {
                             this.state.google_oauth_pending = true;
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "auth.google_auth_opening"),
+                                umuryango_i18n::t(locale, |m| m.auth.google_auth_opening),
                                 false,
                             );
                             this.spawn_google_browser_auth_poll(start.state, locale, cx);
                         } else {
                             this.state.google_oauth_pending = false;
                             this.state
-                                .set_toast(umuryango_i18n::t(locale, fallback_key), true);
+                                .set_toast(umuryango_i18n::t_dyn(locale, fallback_key), true);
                         }
                     }
                     Ok(_) => {
                         this.state.google_oauth_pending = false;
                         this.state
-                            .set_toast(umuryango_i18n::t(locale, fallback_key), true);
+                            .set_toast(umuryango_i18n::t_dyn(locale, fallback_key), true);
                     }
                     Err(umuryango_api_client::ApiClientError::ServerError {
                         status: 409,
@@ -830,7 +830,7 @@ impl RootView {
                     }) => {
                         this.state.google_oauth_pending = false;
                         this.state.set_toast(
-                            umuryango_i18n::t(
+                            umuryango_i18n::t_dyn(
                                 locale,
                                 if web_client_id.is_some() {
                                     fallback_key
@@ -844,7 +844,7 @@ impl RootView {
                     Err(err) => {
                         this.state.google_oauth_pending = false;
                         let msg = if web_client_id.is_some() {
-                            umuryango_i18n::t(locale, fallback_key)
+                            umuryango_i18n::t_dyn(locale, fallback_key)
                         } else {
                             err.user_message(locale)
                         };

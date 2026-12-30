@@ -26,12 +26,12 @@ pub(super) fn render(
     let busy = state.is_busy;
     let active_tab = state.settings_family_setup_tab.min(1);
     let tab_labels = [
-        Translator::t(loc, terms::CREATE_FAMILY, None),
-        Translator::t(loc, terms::JOIN_FAMILY, None),
+        Translator::t_dyn(loc, terms::CREATE_FAMILY, None),
+        Translator::t_dyn(loc, terms::JOIN_FAMILY, None),
     ];
 
     let mut header = CardHeader::new().size(CardSize::Sm).theme(theme).child(
-        CardTitle::new(t(loc, "members.setup_family_btn"))
+        CardTitle::new(t(loc, |m| m.members.setup_family_btn))
             .text_base()
             .theme(theme),
     );
@@ -55,9 +55,9 @@ pub(super) fn render(
 
     let tab_body = if active_tab == 0 {
         let submit_label = if busy {
-            t(loc, "onboarding.creating_family")
+            t(loc, |m| m.onboarding.creating_family)
         } else {
-            t(loc, "onboarding.create_btn")
+            t(loc, |m| m.onboarding.create_btn)
         };
 
         div()
@@ -70,12 +70,12 @@ pub(super) fn render(
                 div()
                     .text_xs()
                     .text_color(theme.text_muted)
-                    .child(t(loc, "onboarding.create_family_desc")),
+                    .child(t(loc, |m| m.onboarding.create_family_desc)),
             )
             .child(
                 render_floating_text_input(
                     "settings-create-family-name-input",
-                    Translator::t(loc, terms::FAMILY_NAME, None),
+                    Translator::t_dyn(loc, terms::FAMILY_NAME, None),
                     &onboarding_inputs.family_name,
                     busy,
                     theme,
@@ -104,9 +104,9 @@ pub(super) fn render(
             .into_any_element()
     } else {
         let submit_label = if busy {
-            t(loc, "onboarding.sending_request")
+            t(loc, |m| m.onboarding.sending_request)
         } else {
-            t(loc, "onboarding.request_join_btn")
+            t(loc, |m| m.onboarding.request_join_btn)
         };
 
         div()
@@ -120,7 +120,7 @@ pub(super) fn render(
                     .text_xs()
                     .text_color(theme.text_muted)
                     .text_center()
-                    .child(Translator::t(loc, terms::ENTER_4_CHAR_CODE, None)),
+                    .child(Translator::t_dyn(loc, terms::ENTER_4_CHAR_CODE, None)),
             )
             .child(
                 div().w_full().flex().justify_center().child(
@@ -151,7 +151,7 @@ pub(super) fn render(
                     .text_xs()
                     .text_color(theme.text_muted)
                     .text_center()
-                    .child(t(loc, "onboarding.join_request_hint")),
+                    .child(t(loc, |m| m.onboarding.join_request_hint)),
             )
             .child(
                 Button::new("settings-join-family-submit-btn")
@@ -186,7 +186,7 @@ pub(super) fn render(
                     div()
                         .text_xs()
                         .text_color(theme.text_muted)
-                        .child(t(loc, "members.no_family_selected"))
+                        .child(t(loc, |m| m.members.no_family_selected))
                 }))
                 .child(SegmentedTabBar::render(
                     "settings-family-setup-tabs",

@@ -19,7 +19,7 @@ pub struct OnboardingInputs {
 
 impl OnboardingInputs {
     pub fn new(locale: Locale, window: &mut Window, cx: &mut Context<RootView>) -> Self {
-        let phone_ph = umuryango_i18n::t(locale, "onboarding.phone_placeholder");
+        let phone_ph = umuryango_i18n::t(locale, |m| m.onboarding.phone_placeholder);
 
         // `family_name` omits a static placeholder because it is paired with
         // `FloatingInput`, whose spring-animated label acts as the resting prompt.

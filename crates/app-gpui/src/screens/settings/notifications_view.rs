@@ -30,43 +30,43 @@ pub(super) fn render(
             "phone_notifications_enabled",
             "settings-notif-phone",
             prefs.phone_notifications_enabled,
-            t(loc, "notifications_settings.enable_phone_notifications"),
+            t(loc, |m| m.notifications_settings.enable_phone_notifications),
         ),
         (
             "transaction_alerts",
             "settings-notif-tx",
             prefs.transaction_alerts,
-            t(loc, "notifications_settings.family_activity_alerts"),
+            t(loc, |m| m.notifications_settings.family_activity_alerts),
         ),
         (
             "reminders_enabled",
             "settings-notif-reminders",
             prefs.reminders_enabled,
-            t(loc, "notifications_settings.upcoming_reminders"),
+            t(loc, |m| m.notifications_settings.upcoming_reminders),
         ),
         (
             "hide_balances_on_lock_screen",
             "settings-notif-hide-balances",
             prefs.hide_balances_on_lock_screen,
-            t(loc, "notifications_settings.hide_balances_on_lock_screen"),
+            t(loc, |m| m.notifications_settings.hide_balances_on_lock_screen),
         ),
         (
             "update_alerts",
             "settings-notif-updates",
             prefs.update_alerts,
-            t(loc, "settings.notif_updates"),
+            t(loc, |m| m.settings.notif_updates),
         ),
         (
             "sound_enabled",
             "settings-notif-sound",
             prefs.sound_enabled,
-            t(loc, "settings.notif_sound"),
+            t(loc, |m| m.settings.notif_sound),
         ),
     ];
 
     let tab_labels = vec![
-        t(loc, "settings.notif_tab_permissions"),
-        t(loc, "settings.notif_tab_messages"),
+        t(loc, |m| m.settings.notif_tab_permissions),
+        t(loc, |m| m.settings.notif_tab_messages),
     ];
     let active_tab = state.settings_notifications_tab.min(1);
     let tab_bar = SegmentedTabBar::render(
@@ -98,7 +98,7 @@ pub(super) fn render(
                     .justify_between()
                     .gap(px(12.0))
                     .child(
-                        CardTitle::new(t(loc, "notifications_settings.title"))
+                        CardTitle::new(t(loc, |m| m.notifications_settings.title))
                             .text_base()
                             .theme(theme),
                     )
@@ -107,7 +107,7 @@ pub(super) fn render(
                             .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Xs)
                             .icon_start(AppIcon::Bell)
-                            .label(t(loc, "notifications_settings.send_test_btn"))
+                            .label(t(loc, |m| m.notifications_settings.send_test_btn))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.send_test_notification(cx);
@@ -137,7 +137,7 @@ pub(super) fn render(
                             div()
                                 .text_xs()
                                 .text_color(theme.text_primary)
-                                .child(t(loc, "notifications_settings.permission_required_banner")),
+                                .child(t(loc, |m| m.notifications_settings.permission_required_banner)),
                         )
                         .child(
                             div().flex().flex_row().justify_end().child(
@@ -145,7 +145,7 @@ pub(super) fn render(
                                     .size(ButtonSize::Xs)
                                     .label(t(
                                         loc,
-                                        "notifications_settings.enable_phone_notifications",
+                                        |m| m.notifications_settings.enable_phone_notifications,
                                     ))
                                     .theme(theme)
                                     .on_click(cx.listener(|this, _, _, cx| {

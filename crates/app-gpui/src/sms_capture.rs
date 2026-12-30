@@ -550,7 +550,7 @@ impl RootView {
                     "sms_capture.permission_denied_toast"
                 };
                 self.state
-                    .set_toast(umuryango_i18n::t(self.state.locale, key), !granted);
+                    .set_toast(umuryango_i18n::t_dyn(self.state.locale, key), !granted);
                 cx.notify();
             }
             AndroidSmsSignal::OpenAction { fingerprint, scope } => {

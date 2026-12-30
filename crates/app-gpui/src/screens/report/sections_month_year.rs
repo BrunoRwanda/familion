@@ -54,7 +54,7 @@ pub fn render_month_tab(
                         .min_w(px(300.0))
                         .child(render_cashflow_bars_card(
                             "report-month-cashflow",
-                            t(loc, "report.week_1_4_cashflow_title"),
+                            t(loc, |m| m.report.week_1_4_cashflow_title),
                             snap.window.range_label.clone(),
                             &snap.month.y_ticks,
                             &snap.month.week_bars,
@@ -69,7 +69,7 @@ pub fn render_month_tab(
                         .min_w(px(300.0))
                         .child(render_category_breakdown_card(
                             "report-month-cats",
-                            t(loc, "report.category_breakdown_title"),
+                            t(loc, |m| m.report.category_breakdown_title),
                             kind,
                             slices,
                             true,
@@ -107,7 +107,7 @@ pub fn render_month_tab(
                 .theme(theme)
                 .child(
                     CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                        CardTitle::new(t(loc, "report.projects_events_tasks_wrapup"))
+                        CardTitle::new(t(loc, |m| m.report.projects_events_tasks_wrapup))
                             .text_sm()
                             .theme(theme),
                     ),
@@ -120,7 +120,7 @@ pub fn render_month_tab(
                             div()
                                 .text_xs()
                                 .text_color(theme.text_muted)
-                                .child(t(loc, "report.no_projects_recorded"))
+                                .child(t(loc, |m| m.report.no_projects_recorded))
                                 .into_any_element()
                         } else {
                             div()
@@ -225,7 +225,7 @@ pub fn render_year_tab(
                 .theme(theme)
                 .child(
                     CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                        CardTitle::new(t(loc, "report.annual_exec_summary"))
+                        CardTitle::new(t(loc, |m| m.report.annual_exec_summary))
                             .text_sm()
                             .theme(theme),
                     ),
@@ -239,33 +239,33 @@ pub fn render_year_tab(
                             .flex_wrap()
                             .gap(px(if is_mobile { 10.0 } else { 14.0 }))
                             .child(kpi_box(
-                                t(loc, "report.yearly_income"),
+                                t(loc, |m| m.report.yearly_income),
                                 format_rwf(snap.metrics.external_income),
                                 format!(
                                     "{}: {}",
-                                    t(loc, "report.monthly_avg_income"),
+                                    t(loc, |m| m.report.monthly_avg_income),
                                     format_rwf(snap.year.monthly_avg_income)
                                 ),
                                 theme.income_color,
                                 theme,
                             ))
                             .child(kpi_box(
-                                t(loc, "report.yearly_expenses"),
+                                t(loc, |m| m.report.yearly_expenses),
                                 format_rwf(snap.metrics.expenses),
                                 format!(
                                     "{}: {}",
-                                    t(loc, "report.monthly_avg_expense"),
+                                    t(loc, |m| m.report.monthly_avg_expense),
                                     format_rwf(snap.year.monthly_avg_expense)
                                 ),
                                 theme.expense_color,
                                 theme,
                             ))
                             .child(kpi_box(
-                                t(loc, "report.yearly_net_saved"),
+                                t(loc, |m| m.report.yearly_net_saved),
                                 format_rwf(snap.metrics.net_cash_flow),
                                 format!(
                                     "{}: {:.1}%",
-                                    t(loc, "report.savings_rate"),
+                                    t(loc, |m| m.report.savings_rate),
                                     snap.metrics.savings_rate_pct
                                 ),
                                 if snap.metrics.net_cash_flow.is_sign_negative() {
@@ -276,7 +276,7 @@ pub fn render_year_tab(
                                 theme,
                             ))
                             .child(kpi_box(
-                                t(loc, "report.year_growth"),
+                                t(loc, |m| m.report.year_growth),
                                 format_rwf(snap.year.year_growth),
                                 format!(
                                     "{} -> {}",
@@ -292,7 +292,7 @@ pub fn render_year_tab(
         .child(render_velocity_strip(snap, is_mobile, theme))
         .child(render_cashflow_bars_card(
             "report-year-cashflow",
-            t(loc, "report.twelve_month_trend_title"),
+            t(loc, |m| m.report.twelve_month_trend_title),
             snap.window.range_label.clone(),
             &snap.year.y_ticks,
             &snap.year.month_bars,
@@ -310,8 +310,8 @@ pub fn render_year_tab(
                 .child(kpi_box(
                     format!(
                         "{} ({})",
-                        t(loc, "report.peak_month_label"),
-                        t(loc, "report.toggle_income")
+                        t(loc, |m| m.report.peak_month_label),
+                        t(loc, |m| m.report.toggle_income)
                     ),
                     peak_income_text,
                     snap.window.title.clone(),
@@ -321,8 +321,8 @@ pub fn render_year_tab(
                 .child(kpi_box(
                     format!(
                         "{} ({})",
-                        t(loc, "report.peak_month_label"),
-                        t(loc, "report.toggle_expenses")
+                        t(loc, |m| m.report.peak_month_label),
+                        t(loc, |m| m.report.toggle_expenses)
                     ),
                     peak_spend_text,
                     snap.window.title.clone(),
@@ -332,8 +332,8 @@ pub fn render_year_tab(
                 .child(kpi_box(
                     format!(
                         "{} ({})",
-                        t(loc, "report.low_month_label"),
-                        t(loc, "report.toggle_expenses")
+                        t(loc, |m| m.report.low_month_label),
+                        t(loc, |m| m.report.toggle_expenses)
                     ),
                     low_spend_text,
                     snap.window.title.clone(),
@@ -343,7 +343,7 @@ pub fn render_year_tab(
         )
         .child(render_category_breakdown_card(
             "report-year-cats",
-            t(loc, "report.annual_category_totals"),
+            t(loc, |m| m.report.annual_category_totals),
             kind,
             slices,
             true,
@@ -369,7 +369,7 @@ pub fn render_year_tab(
                         .theme(theme)
                         .child(
                             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                                CardTitle::new(t(loc, "report.completed_active_projects"))
+                                CardTitle::new(t(loc, |m| m.report.completed_active_projects))
                                     .text_sm()
                                     .theme(theme),
                             ),
@@ -381,7 +381,7 @@ pub fn render_year_tab(
                                 div()
                                     .text_xs()
                                     .text_color(theme.text_muted)
-                                    .child(t(loc, "report.no_projects_recorded"))
+                                    .child(t(loc, |m| m.report.no_projects_recorded))
                                     .into_any_element()
                             } else {
                                 let all_proj = snap
@@ -412,9 +412,9 @@ pub fn render_year_tab(
                                                     )
                                                     .child(
                                                         Badge::new(if p.is_completed {
-                                                            t(loc, "report.status_completed")
+                                                            t(loc, |m| m.report.status_completed)
                                                         } else {
-                                                            t(loc, "report.status_active")
+                                                            t(loc, |m| m.report.status_active)
                                                         })
                                                         .variant(BadgeVariant::Outline)
                                                         .theme(theme),
@@ -440,7 +440,7 @@ pub fn render_year_tab(
                         .theme(theme)
                         .child(
                             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                                CardTitle::new(t(loc, "report.annual_debt_progress"))
+                                CardTitle::new(t(loc, |m| m.report.annual_debt_progress))
                                     .text_sm()
                                     .theme(theme),
                             ),
@@ -450,7 +450,7 @@ pub fn render_year_tab(
                                 div()
                                     .text_xs()
                                     .text_color(theme.text_muted)
-                                    .child(t(loc, "report.no_loans_recorded"))
+                                    .child(t(loc, |m| m.report.no_loans_recorded))
                                     .into_any_element()
                             } else {
                                 div()
@@ -459,17 +459,17 @@ pub fn render_year_tab(
                                     .gap(px(10.0))
                                     .children(snap.year.loans.iter().take(6).map(|l| {
                                         let dir = match l.direction {
-                                            LoanDirection::Lent => t(loc, "report.direction_lent"),
+                                            LoanDirection::Lent => t(loc, |m| m.report.direction_lent),
                                             LoanDirection::Borrowed => {
-                                                t(loc, "report.direction_borrowed")
+                                                t(loc, |m| m.report.direction_borrowed)
                                             }
                                         };
                                         let st = match l.status {
-                                            LoanStatus::Repaid => t(loc, "report.status_repaid"),
+                                            LoanStatus::Repaid => t(loc, |m| m.report.status_repaid),
                                             LoanStatus::Defaulted => {
-                                                t(loc, "report.status_defaulted")
+                                                t(loc, |m| m.report.status_defaulted)
                                             }
-                                            LoanStatus::Active => t(loc, "report.status_active"),
+                                            LoanStatus::Active => t(loc, |m| m.report.status_active),
                                         };
                                         div()
                                             .flex()
@@ -523,7 +523,7 @@ pub fn render_year_tab(
                         .theme(theme)
                         .child(
                             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                                CardTitle::new(t(loc, "report.family_contributions_custody"))
+                                CardTitle::new(t(loc, |m| m.report.family_contributions_custody))
                                     .text_sm()
                                     .theme(theme),
                             ),
@@ -538,29 +538,29 @@ pub fn render_year_tab(
                                                 .theme(theme)
                                                 .child(
                                                     TableHead::new()
-                                                        .label(t(loc, "report.col_member"))
+                                                        .label(t(loc, |m| m.report.col_member))
                                                         .theme(theme),
                                                 )
                                                 .child(
                                                     TableHead::new()
-                                                        .label(t(loc, "report.col_role"))
+                                                        .label(t(loc, |m| m.report.col_role))
                                                         .theme(theme),
                                                 )
                                                 .child(
                                                     TableHead::new()
-                                                        .label(t(loc, "report.col_contributed"))
+                                                        .label(t(loc, |m| m.report.col_contributed))
                                                         .align_right()
                                                         .theme(theme),
                                                 )
                                                 .child(
                                                     TableHead::new()
-                                                        .label(t(loc, "report.col_spent"))
+                                                        .label(t(loc, |m| m.report.col_spent))
                                                         .align_right()
                                                         .theme(theme),
                                                 )
                                                 .child(
                                                     TableHead::new()
-                                                        .label(t(loc, "report.col_held"))
+                                                        .label(t(loc, |m| m.report.col_held))
                                                         .align_right()
                                                         .theme(theme),
                                                 ),

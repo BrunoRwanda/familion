@@ -2,7 +2,7 @@ use gpui_kit::{
     Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
 };
-use umuryango_i18n::t;
+use umuryango_i18n::{t, t_dyn};
 
 use crate::RootView;
 use crate::common::dropdown_menu::{
@@ -39,7 +39,7 @@ impl Sidebar {
             .gap(px(2.0))
             .child(go_row(
                 AppIcon::Dashboard,
-                t(loc, "nav.dashboard"),
+                t(loc, |m| m.nav.dashboard),
                 Screen::Dashboard,
                 current,
                 theme,
@@ -48,7 +48,7 @@ impl Sidebar {
             .children(perms.can_view_plans.then(|| {
                 go_row(
                     AppIcon::Projects,
-                    t(loc, "nav.projects"),
+                    t(loc, |m| m.nav.projects),
                     Screen::Projects,
                     current,
                     theme,
@@ -58,7 +58,7 @@ impl Sidebar {
             .children(perms.can_view_reports.then(|| {
                 go_row(
                     AppIcon::Reports,
-                    t(loc, "nav.reports"),
+                    t(loc, |m| m.nav.reports),
                     Screen::Reports,
                     current,
                     theme,
@@ -68,7 +68,7 @@ impl Sidebar {
             .child(nav_row(
                 "sidebar-nav-notifications".to_string(),
                 AppIcon::Bell,
-                t(loc, "nav.notifications"),
+                t(loc, |m| m.nav.notifications),
                 NavAction::Go(Screen::Notifications),
                 current == Screen::Notifications,
                 None,
@@ -86,7 +86,7 @@ impl Sidebar {
             .gap(px(2.0))
             .child(go_row(
                 AppIcon::Members,
-                t(loc, "nav.members"),
+                t(loc, |m| m.nav.members),
                 Screen::Members,
                 current,
                 theme,
@@ -94,7 +94,7 @@ impl Sidebar {
             ))
             .child(go_row(
                 AppIcon::Settings,
-                t(loc, "nav.settings"),
+                t(loc, |m| m.nav.settings),
                 Screen::Settings,
                 current,
                 theme,
@@ -126,14 +126,14 @@ impl Sidebar {
                         div()
                             .flex()
                             .flex_col()
-                            .child(section_label(t(loc, "nav.group_family"), theme))
+                            .child(section_label(t(loc, |m| m.nav.group_family), theme))
                             .child(family),
                     )
                     .child(
                         div()
                             .flex()
                             .flex_col()
-                            .child(section_label(t(loc, "nav.group_management"), theme))
+                            .child(section_label(t(loc, |m| m.nav.group_management), theme))
                             .child(management),
                     ),
             )
@@ -417,7 +417,7 @@ fn user_footer(
                 .child(
                     DropdownMenuItem::new(
                         "sidebar-user-theme",
-                        t(
+                        t_dyn(
                             loc,
                             if is_dark {
                                 "common.light_mode"
@@ -431,7 +431,7 @@ fn user_footer(
                     .on_click(cx.listener(|this, _, _, cx| this.toggle_theme(cx))),
                 )
                 .child(
-                    DropdownMenuItem::new("sidebar-user-language", t(next_loc, "meta.name"))
+                    DropdownMenuItem::new("sidebar-user-language", t(next_loc, |m| m.meta.name))
                         .icon(AppIcon::Language)
                         .child(
                             div()
@@ -446,7 +446,7 @@ fn user_footer(
         )
         .child(DropdownMenuSeparator::new().theme(theme))
         .child(
-            DropdownMenuItem::new("sidebar-user-logout", t(loc, "auth.logout"))
+            DropdownMenuItem::new("sidebar-user-logout", t(loc, |m| m.auth.logout))
                 .icon(AppIcon::ArrowRight)
                 .destructive()
                 .theme(theme)

@@ -5,7 +5,7 @@ use rust_decimal::Decimal;
 use umuryango_core_domain::models::{
     RecurringFrequency, RecurringPaymentTiming, RecurringRule, TransactionType,
 };
-use umuryango_i18n::{Locale, t, t_args};
+use umuryango_i18n::{Locale, t, t_args, t_dyn};
 use uuid::Uuid;
 
 use crate::actions_recurring::format_timing_text;
@@ -49,16 +49,16 @@ pub fn format_rule_status_label(locale: Locale, status: RecurringRuleStatus) -> 
     match status {
         RecurringRuleStatus::Overdue { days } => t_args(
             locale,
-            "money_page.recurring_status_overdue",
+            |m| m.money_page.recurring_status_overdue,
             &[("days", &days.to_string())],
         ),
-        RecurringRuleStatus::DueToday => t(locale, "money_page.recurring_status_due_today"),
+        RecurringRuleStatus::DueToday => t(locale, |m| m.money_page.recurring_status_due_today),
         RecurringRuleStatus::Upcoming { days } => t_args(
             locale,
-            "money_page.recurring_status_upcoming",
+            |m| m.money_page.recurring_status_upcoming,
             &[("days", &days.to_string())],
         ),
-        RecurringRuleStatus::Paused => t(locale, "money_page.recurring_paused_badge"),
+        RecurringRuleStatus::Paused => t(locale, |m| m.money_page.recurring_paused_badge),
     }
 }
 
@@ -81,7 +81,7 @@ pub fn format_frequency_label(locale: Locale, freq: RecurringFrequency) -> Strin
         RecurringFrequency::Quarterly => "money_page.freq_quarterly",
         RecurringFrequency::Yearly => "money_page.freq_yearly",
     };
-    t(locale, key)
+    t_dyn(locale, key)
 }
 
 pub fn format_full_short_date(locale: Locale, date: NaiveDate) -> String {
@@ -139,7 +139,7 @@ impl RecurringDetailSnapshot {
         let wallet_label = rule
             .wallet_id
             .map(|wid| state.wallet_name(wid))
-            .unwrap_or_else(|| t(locale, "wallets.unassigned_custodian"));
+            .unwrap_or_else(|| t(locale, |m| m.wallets.unassigned_custodian));
 
         let recipient_person_label = if rule.tx_type == TransactionType::Expense {
             rule.recipient_name
@@ -197,7 +197,7 @@ impl RecurringDetailSnapshot {
         let last_paid_text = records
             .first()
             .map(|p| format_short_month_day(locale, p.paid_date))
-            .unwrap_or_else(|| t(locale, "money_page.recurring_never_paid"));
+            .unwrap_or_else(|| t(locale, |m| m.money_page.recurring_never_paid));
 
         let payments = records
             .into_iter()
@@ -208,7 +208,7 @@ impl RecurringDetailSnapshot {
                 let paid_str = format_short_month_day(locale, p.paid_date);
                 let scheduled_vs_paid_text = t_args(
                     locale,
-                    "money_page.recurring_scheduled_vs_paid",
+                    |m| m.money_page.recurring_scheduled_vs_paid,
                     &[("due", &due_str), ("paid", &paid_str)],
                 );
                 let w_label = p
@@ -218,7 +218,7 @@ impl RecurringDetailSnapshot {
                     .filter(|s| !s.is_empty())
                     .map(ToOwned::to_owned)
                     .or_else(|| p.wallet_id.map(|wid| state.wallet_name(wid)))
-                    .unwrap_or_else(|| t(locale, "wallets.unassigned_custodian"));
+                    .unwrap_or_else(|| t(locale, |m| m.wallets.unassigned_custodian));
 
                 let recip_person = p
                     .recipient_name

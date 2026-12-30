@@ -103,7 +103,7 @@ impl RootView {
                 self.state.set_toast(
                     t_args(
                         locale,
-                        "report.export_saved",
+                        |m| m.report.export_saved,
                         &[("format", fmt.label()), ("path", &path_str)],
                     ),
                     false,
@@ -111,7 +111,7 @@ impl RootView {
             }
             Err(err) => {
                 self.state.set_toast(
-                    t_args(locale, "report.export_failed", &[("error", &err)]),
+                    t_args(locale, |m| m.report.export_failed, &[("error", &err)]),
                     true,
                 );
             }

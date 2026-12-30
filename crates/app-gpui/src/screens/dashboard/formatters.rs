@@ -130,9 +130,9 @@ impl DashboardPeriod {
                 let (py, pm) = previous_year_month(now.year(), now.month());
                 format!("{} {}", month_full_name(locale, pm), py)
             }
-            Self::ThisYear => umuryango_i18n::t(locale, "dashboard.period_this_year")
+            Self::ThisYear => umuryango_i18n::t(locale, |m| m.dashboard.period_this_year)
                 .replace("{year}", &now.year().to_string()),
-            Self::AllTime => umuryango_i18n::t(locale, "dashboard.period_all_time"),
+            Self::AllTime => umuryango_i18n::t(locale, |m| m.dashboard.period_all_time),
         }
     }
 }
@@ -147,12 +147,12 @@ pub fn previous_year_month(year: i32, month: u32) -> (i32, u32) {
 
 pub fn month_full_name(locale: Locale, month: u32) -> String {
     let clamped = month.clamp(1, 12);
-    umuryango_i18n::t(locale, &format!("dashboard.month_{clamped}"))
+    umuryango_i18n::t_dyn(locale, &format!("dashboard.month_{clamped}"))
 }
 
 pub fn month_short_name(locale: Locale, month: u32) -> String {
     let clamped = month.clamp(1, 12);
-    umuryango_i18n::t(locale, &format!("dashboard.month_short_{clamped}"))
+    umuryango_i18n::t_dyn(locale, &format!("dashboard.month_short_{clamped}"))
 }
 
 /// Formats an integer/decimal RWF value with thousands separators and `" RWF"` suffix
@@ -316,9 +316,9 @@ pub fn format_recency_label(locale: Locale, date: DateTime<Utc>, now: DateTime<U
     let d = date.date_naive();
     let today = now.date_naive();
     if d == today {
-        umuryango_i18n::t(locale, "dashboard.today_label")
+        umuryango_i18n::t(locale, |m| m.dashboard.today_label)
     } else if today.pred_opt() == Some(d) {
-        umuryango_i18n::t(locale, "dashboard.yesterday_label")
+        umuryango_i18n::t(locale, |m| m.dashboard.yesterday_label)
     } else {
         format_short_month_day(locale, d)
     }

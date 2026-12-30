@@ -30,13 +30,13 @@ pub fn render_overview_tab(
     let gap = px(tier.grid_gap_px());
 
     let cashflow_sub =
-        t(locale, "dashboard.weekly_cash_flow_sub").replace("{month}", &snap.cashflow_month_name);
+        t(locale, |m| m.dashboard.weekly_cash_flow_sub).replace("{month}", &snap.cashflow_month_name);
 
     let cashflow_card = WeeklyCashflowCard::render(
-        &t(locale, "dashboard.income_vs_expense_title"),
+        &t(locale, |m| m.dashboard.income_vs_expense_title),
         &cashflow_sub,
-        &t(locale, "dashboard.legend_in"),
-        &t(locale, "dashboard.legend_out"),
+        &t(locale, |m| m.dashboard.legend_in),
+        &t(locale, |m| m.dashboard.legend_out),
         &snap.cashflow_y_ticks,
         &snap.cashflow_bars,
         is_mobile,
@@ -45,11 +45,11 @@ pub fn render_overview_tab(
 
     let breakdown_card = CategorySpendingCard::render_custom(
         "money-overview-flow-pie",
-        &t(locale, "dashboard.spending_by_category_title"),
-        &t(locale, "money_page.total_caps"),
+        &t(locale, |m| m.dashboard.spending_by_category_title),
+        &t(locale, |m| m.money_page.total_caps),
         &snap.flow_total_compact,
         &format!("{} · %", state.display_currency),
-        &t(locale, "money_page.no_period_activity"),
+        &t(locale, |m| m.money_page.no_period_activity),
         &snap.flow_breakdown,
         is_mobile,
         theme,
@@ -87,7 +87,7 @@ pub fn render_overview_tab(
         cx,
     );
 
-    let goals_empty = (!snap.is_family).then(|| t(locale, "money_page.personal_goals_empty"));
+    let goals_empty = (!snap.is_family).then(|| t(locale, |m| m.money_page.personal_goals_empty));
     let goals_card = GoalsProgressCard::render_with_actions(
         "money-overview-goals",
         &snap.overview_goals,

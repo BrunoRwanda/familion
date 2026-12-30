@@ -5,7 +5,7 @@ use actix_web::{HttpRequest, HttpResponse};
 use futures_util::stream;
 use sha2::{Digest, Sha256};
 use tokio::io::AsyncReadExt;
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t_dyn};
 
 use crate::error::ApiError;
 
@@ -150,7 +150,7 @@ pub async fn stream_artifact_response(
         if err.kind() == std::io::ErrorKind::NotFound {
             ApiError::not_found(locale)
         } else {
-            ApiError::internal(t(locale, "errors.internal_error"), locale)
+            ApiError::internal(t_dyn(locale, "errors.internal_error"), locale)
         }
     })?;
     let total_len = meta.len();
@@ -158,7 +158,7 @@ pub async fn stream_artifact_response(
         if err.kind() == std::io::ErrorKind::NotFound {
             ApiError::not_found(locale)
         } else {
-            ApiError::internal(t(locale, "errors.internal_error"), locale)
+            ApiError::internal(t_dyn(locale, "errors.internal_error"), locale)
         }
     })?;
 

@@ -15,7 +15,7 @@ pub struct WalletForm;
 
 impl WalletForm {
     pub fn wallet_name_label(locale: Locale) -> String {
-        t(locale, "wallets.wallet_name")
+        t(locale, |m| m.wallets.wallet_name)
     }
 
     pub fn render_fields(
@@ -36,9 +36,9 @@ impl WalletForm {
             .boxed(true)
             .value(selected_channel_key)
             .options([
-                NativeSelectOption::new("cash", t(locale, "wallets.channel_cash_short")),
-                NativeSelectOption::new("bank", t(locale, "wallets.channel_bank")),
-                NativeSelectOption::new("momo", t(locale, "wallets.channel_phone_momo")),
+                NativeSelectOption::new("cash", t(locale, |m| m.wallets.channel_cash_short)),
+                NativeSelectOption::new("bank", t(locale, |m| m.wallets.channel_bank)),
+                NativeSelectOption::new("momo", t(locale, |m| m.wallets.channel_phone_momo)),
             ])
             .theme(theme)
             .on_change(move |val, _window, cx| {
@@ -56,7 +56,7 @@ impl WalletForm {
         let type_field = Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "wallets.channel")).theme(theme))
+            .child(Label::new(t(locale, |m| m.wallets.channel)).theme(theme))
             .child(type_select);
 
         let is_family = state.active_scope.is_family();
@@ -125,7 +125,7 @@ impl WalletForm {
 
         if !state.user_id.is_nil() && !members.iter().any(|(id, _)| *id == state.user_id) {
             let fallback = if state.user_name.trim().is_empty() {
-                t(locale, "money_page.self_actor")
+                t(locale, |m| m.money_page.self_actor)
             } else {
                 state.user_name.clone()
             };
@@ -160,7 +160,7 @@ impl WalletForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "wallets.custodian_member_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.wallets.custodian_member_label)).theme(theme))
             .child(member_select)
     }
 }
@@ -174,11 +174,11 @@ mod tests {
     fn wallet_name_label_uses_localized_wallet_name_key() {
         assert_eq!(
             WalletForm::wallet_name_label(Locale::En),
-            t(Locale::En, "wallets.wallet_name")
+            t(Locale::En, |m| m.wallets.wallet_name)
         );
         assert_eq!(
             WalletForm::wallet_name_label(Locale::Rw),
-            t(Locale::Rw, "wallets.wallet_name")
+            t(Locale::Rw, |m| m.wallets.wallet_name)
         );
     }
 }

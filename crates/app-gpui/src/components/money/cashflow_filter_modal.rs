@@ -62,7 +62,7 @@ impl CashflowFilterModal {
                             .text_base()
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme.text_primary)
-                            .child(t(locale, "common.filter")),
+                            .child(t(locale, |m| m.common.filter)),
                     ),
             )
             .child(
@@ -97,7 +97,7 @@ impl CashflowFilterModal {
         let view_for_wallet = cx.entity().clone();
         let mut wallet_options = vec![NativeSelectOption::new(
             ALL_VALUE,
-            t(locale, "money_page.filter_all_wallets"),
+            t(locale, |m| m.money_page.filter_all_wallets),
         )];
         wallet_options.extend(
             wallets
@@ -129,7 +129,7 @@ impl CashflowFilterModal {
             let view_for_person = cx.entity().clone();
             let mut person_options = vec![NativeSelectOption::new(
                 ALL_VALUE,
-                t(locale, "money_page.filter_all_people"),
+                t(locale, |m| m.money_page.filter_all_people),
             )];
             person_options.extend(state.family_members.iter().map(|m| {
                 let name = m
@@ -162,7 +162,7 @@ impl CashflowFilterModal {
                 .flex()
                 .flex_col()
                 .gap(px(8.0))
-                .child(Label::new(t(locale, "money_page.filter_person")).theme(theme))
+                .child(Label::new(t(locale, |m| m.money_page.filter_person)).theme(theme))
                 .child(person_select)
         });
 
@@ -170,27 +170,27 @@ impl CashflowFilterModal {
             (
                 CashflowTimeFilter::PeriodDefault,
                 "cf-modal-time-period",
-                t(locale, "money_page.filter_time_period"),
+                t(locale, |m| m.money_page.filter_time_period),
             ),
             (
                 CashflowTimeFilter::Today,
                 "cf-modal-time-today",
-                t(locale, "money_page.filter_time_today"),
+                t(locale, |m| m.money_page.filter_time_today),
             ),
             (
                 CashflowTimeFilter::ThisWeek,
                 "cf-modal-time-week",
-                t(locale, "money_page.filter_time_week"),
+                t(locale, |m| m.money_page.filter_time_week),
             ),
             (
                 CashflowTimeFilter::LastWeek,
                 "cf-modal-time-last-week",
-                t(locale, "money_page.filter_time_last_week"),
+                t(locale, |m| m.money_page.filter_time_last_week),
             ),
             (
                 CashflowTimeFilter::AllTime,
                 "cf-modal-time-all",
-                t(locale, "dashboard.period_all_time"),
+                t(locale, |m| m.dashboard.period_all_time),
             ),
         ];
         let mut time_row = div().w_full().flex().flex_row().flex_wrap().gap(px(8.0));
@@ -211,7 +211,7 @@ impl CashflowFilterModal {
 
         let date_from_picker = render_single_date_picker(
             "cf-filter-date-from",
-            t(locale, "money_page.filter_from_date"),
+            t(locale, |m| m.money_page.filter_from_date),
             state.cashflow_date_from,
             None,
             state.cashflow_date_to,
@@ -223,7 +223,7 @@ impl CashflowFilterModal {
         );
         let date_to_picker = render_single_date_picker(
             "cf-filter-date-to",
-            t(locale, "money_page.filter_to_date"),
+            t(locale, |m| m.money_page.filter_to_date),
             state.cashflow_date_to,
             state.cashflow_date_from,
             None,
@@ -255,7 +255,7 @@ impl CashflowFilterModal {
                             .flex()
                             .flex_col()
                             .gap(px(8.0))
-                            .child(Label::new(t(locale, "money_page.filter_wallet")).theme(theme))
+                            .child(Label::new(t(locale, |m| m.money_page.filter_wallet)).theme(theme))
                             .child(wallet_select),
                     )
                     .children(person_col),
@@ -266,7 +266,7 @@ impl CashflowFilterModal {
                     .flex()
                     .flex_col()
                     .gap(px(8.0))
-                    .child(Label::new(t(locale, "money_page.filter_time")).theme(theme))
+                    .child(Label::new(t(locale, |m| m.money_page.filter_time)).theme(theme))
                     .child(time_row)
                     .child(
                         div()
@@ -284,7 +284,7 @@ impl CashflowFilterModal {
                     .flex()
                     .flex_col()
                     .gap(px(8.0))
-                    .child(Label::new(t(locale, "money_page.filter_amount")).theme(theme))
+                    .child(Label::new(t(locale, |m| m.money_page.filter_amount)).theme(theme))
                     .child(
                         div()
                             .w_full()
@@ -300,7 +300,7 @@ impl CashflowFilterModal {
                                         div()
                                             .text_xs()
                                             .text_color(theme.text_muted)
-                                            .child(t(locale, "money_page.filter_min_amount")),
+                                            .child(t(locale, |m| m.money_page.filter_min_amount)),
                                     )
                                     .child(
                                         MoneyInput::new(
@@ -319,7 +319,7 @@ impl CashflowFilterModal {
                                         div()
                                             .text_xs()
                                             .text_color(theme.text_muted)
-                                            .child(t(locale, "money_page.filter_max_amount")),
+                                            .child(t(locale, |m| m.money_page.filter_max_amount)),
                                     )
                                     .child(
                                         MoneyInput::new(
@@ -347,7 +347,7 @@ impl CashflowFilterModal {
                 Button::new("cf-filter-modal-clear")
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Sm)
-                    .label(t(locale, "money_page.clear_filters"))
+                    .label(t(locale, |m| m.money_page.clear_filters))
                     .theme(theme)
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.state.cashflow_date_picker_open = false;
@@ -359,7 +359,7 @@ impl CashflowFilterModal {
             .child(
                 Button::new("cf-filter-modal-done")
                     .size(ButtonSize::Sm)
-                    .label(t(locale, "common.confirm"))
+                    .label(t(locale, |m| m.common.confirm))
                     .theme(theme)
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.state.cashflow_date_picker_open = false;
@@ -472,27 +472,27 @@ fn render_single_date_picker(
     let has_date = value.is_some();
 
     let month_names: [SharedString; 12] = [
-        t(locale, "auth.month_1").into(),
-        t(locale, "auth.month_2").into(),
-        t(locale, "auth.month_3").into(),
-        t(locale, "auth.month_4").into(),
-        t(locale, "auth.month_5").into(),
-        t(locale, "auth.month_6").into(),
-        t(locale, "auth.month_7").into(),
-        t(locale, "auth.month_8").into(),
-        t(locale, "auth.month_9").into(),
-        t(locale, "auth.month_10").into(),
-        t(locale, "auth.month_11").into(),
-        t(locale, "auth.month_12").into(),
+        t(locale, |m| m.auth.month_1).into(),
+        t(locale, |m| m.auth.month_2).into(),
+        t(locale, |m| m.auth.month_3).into(),
+        t(locale, |m| m.auth.month_4).into(),
+        t(locale, |m| m.auth.month_5).into(),
+        t(locale, |m| m.auth.month_6).into(),
+        t(locale, |m| m.auth.month_7).into(),
+        t(locale, |m| m.auth.month_8).into(),
+        t(locale, |m| m.auth.month_9).into(),
+        t(locale, |m| m.auth.month_10).into(),
+        t(locale, |m| m.auth.month_11).into(),
+        t(locale, |m| m.auth.month_12).into(),
     ];
     let weekday_labels: [SharedString; 7] = [
-        t(locale, "projects.wk_sun").into(),
-        t(locale, "projects.wk_mon").into(),
-        t(locale, "projects.wk_tue").into(),
-        t(locale, "projects.wk_wed").into(),
-        t(locale, "projects.wk_thu").into(),
-        t(locale, "projects.wk_fri").into(),
-        t(locale, "projects.wk_sat").into(),
+        t(locale, |m| m.projects.wk_sun).into(),
+        t(locale, |m| m.projects.wk_mon).into(),
+        t(locale, |m| m.projects.wk_tue).into(),
+        t(locale, |m| m.projects.wk_wed).into(),
+        t(locale, |m| m.projects.wk_thu).into(),
+        t(locale, |m| m.projects.wk_fri).into(),
+        t(locale, |m| m.projects.wk_sat).into(),
     ];
 
     let view_cal = cx.entity().clone();

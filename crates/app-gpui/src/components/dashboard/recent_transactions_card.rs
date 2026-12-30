@@ -145,7 +145,7 @@ impl RecentTransactionsCard {
                         this.open_money_cashflow_ledger_tab(cx);
                     }
                 }))
-                .child(t(locale, "dashboard.view_all"))
+                .child(t(locale, |m| m.dashboard.view_all))
                 .child(app_icon(
                     AppIcon::ArrowRight,
                     IconSize::Xs,
@@ -169,7 +169,7 @@ impl RecentTransactionsCard {
                     .text_sm()
                     .font_weight(FontWeight::BOLD)
                     .text_color(theme.text_primary)
-                    .child(t(locale, "dashboard.recent_transactions_title")),
+                    .child(t(locale, |m| m.dashboard.recent_transactions_title)),
             )
             .child(right_controls);
 
@@ -201,14 +201,14 @@ impl RecentTransactionsCard {
                             .text_xs()
                             .text_center()
                             .text_color(theme.text_muted)
-                            .child(t(locale, "dashboard.no_recent_activity")),
+                            .child(t(locale, |m| m.dashboard.no_recent_activity)),
                     )
                     .child(
                         Button::new(format!("{id}-quick-log"))
                             .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Xs)
                             .icon_start(AppIcon::Add)
-                            .label(t(locale, "dashboard.quick_log_btn"))
+                            .label(t(locale, |m| m.dashboard.quick_log_btn))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.open_quick_entry(window, cx);
@@ -261,17 +261,17 @@ fn render_filter_pills(
         (
             "dash-tx-filter-all",
             DashboardTxFilter::All,
-            t(locale, "dashboard.filter_all"),
+            t(locale, |m| m.dashboard.filter_all),
         ),
         (
             "dash-tx-filter-inc",
             DashboardTxFilter::Income,
-            t(locale, "dashboard.filter_income"),
+            t(locale, |m| m.dashboard.filter_income),
         ),
         (
             "dash-tx-filter-exp",
             DashboardTxFilter::Expense,
-            t(locale, "dashboard.filter_expense"),
+            t(locale, |m| m.dashboard.filter_expense),
         ),
     ];
 

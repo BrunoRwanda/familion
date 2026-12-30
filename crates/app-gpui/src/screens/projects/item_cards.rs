@@ -49,7 +49,7 @@ impl ProjectsSections {
         if let Some(target) = view_all_filter {
             card = card.child(render_section_header(
                 "projects-hub-savings-header",
-                t(locale, "projects.tab_savings"),
+                t(locale, |m| m.projects.tab_savings),
                 items.len(),
                 Some(target),
                 locale,
@@ -61,7 +61,7 @@ impl ProjectsSections {
         card.child(if visible.is_empty() {
             render_section_empty(
                 "projects-empty-savings",
-                &t(locale, "projects.empty_savings"),
+                &t(locale, |m| m.projects.empty_savings),
                 locale,
                 theme,
                 cx,
@@ -105,7 +105,7 @@ impl ProjectsSections {
             .gap(px(10.0))
             .child(render_section_header(
                 "projects-hub-events-header",
-                t(locale, "projects.section_events"),
+                t(locale, |m| m.projects.section_events),
                 items.len(),
                 view_all_filter,
                 locale,
@@ -115,7 +115,7 @@ impl ProjectsSections {
             .child(if visible.is_empty() {
                 render_section_empty(
                     "projects-empty-events",
-                    &t(locale, "projects.empty_events"),
+                    &t(locale, |m| m.projects.empty_events),
                     locale,
                     theme,
                     cx,
@@ -162,7 +162,7 @@ impl ProjectsSections {
             .gap(px(10.0))
             .child(render_section_header(
                 "projects-hub-tasks-header",
-                t(locale, "projects.section_tasks"),
+                t(locale, |m| m.projects.section_tasks),
                 items.len(),
                 view_all_filter,
                 locale,
@@ -172,7 +172,7 @@ impl ProjectsSections {
             .child(if visible.is_empty() {
                 render_section_empty(
                     "projects-empty-tasks",
-                    &t(locale, "projects.empty_tasks"),
+                    &t(locale, |m| m.projects.empty_tasks),
                     locale,
                     theme,
                     cx,
@@ -213,7 +213,7 @@ impl ProjectsSections {
 
         let ratio_text = t_args(
             locale,
-            "report.tasks_completed_ratio",
+            |m| m.report.tasks_completed_ratio,
             &[("done", &done.to_string()), ("total", &total.to_string())],
         );
 
@@ -253,7 +253,7 @@ impl ProjectsSections {
                                     .text_size(px(11.0))
                                     .font_weight(FontWeight::BOLD)
                                     .text_color(theme.text_muted)
-                                    .child(t(locale, "projects.tasks_progress_title")),
+                                    .child(t(locale, |m| m.projects.tasks_progress_title)),
                             )
                             .child(
                                 div()
@@ -272,7 +272,7 @@ impl ProjectsSections {
                             .variant(ButtonVariant::Default)
                             .size(ButtonSize::Xs)
                             .icon_start(AppIcon::Add)
-                            .label(t(locale, "projects.new_task_btn"))
+                            .label(t(locale, |m| m.projects.new_task_btn))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.open_modal(ActiveModal::AddProject, window, cx);
@@ -330,7 +330,7 @@ impl ProjectsSections {
                                 div()
                                     .text_size(px(11.0))
                                     .text_color(theme.text_muted)
-                                    .child(t(locale, "projects.tasks_pending_label")),
+                                    .child(t(locale, |m| m.projects.tasks_pending_label)),
                             )
                             .child(
                                 div()
@@ -354,7 +354,7 @@ impl ProjectsSections {
                                 div()
                                     .text_size(px(11.0))
                                     .text_color(theme.text_muted)
-                                    .child(t(locale, "projects.status_completed")),
+                                    .child(t(locale, |m| m.projects.status_completed)),
                             )
                             .child(
                                 div()
@@ -379,7 +379,7 @@ impl ProjectsSections {
                     .border_color(surface.card_border)
                     .child(render_section_empty(
                         "projects-empty-tasks-page",
-                        &t(locale, "projects.empty_tasks"),
+                        &t(locale, |m| m.projects.empty_tasks),
                         locale,
                         theme,
                         cx,
@@ -402,7 +402,7 @@ impl ProjectsSections {
                     .gap(px(10.0))
                     .child(render_section_header(
                         "projects-tasks-todo-header",
-                        t(locale, "projects.tasks_todo_title"),
+                        t(locale, |m| m.projects.tasks_todo_title),
                         pending,
                         None,
                         locale,
@@ -433,7 +433,7 @@ impl ProjectsSections {
                     .gap(px(10.0))
                     .child(render_section_header(
                         "projects-tasks-done-header",
-                        t(locale, "projects.status_completed"),
+                        t(locale, |m| m.projects.status_completed),
                         done,
                         None,
                         locale,
@@ -477,7 +477,7 @@ fn render_section_header(
             .text_xs()
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(theme.accent_primary)
-            .child(t(locale, "dashboard.view_all"))
+            .child(t(locale, |m| m.dashboard.view_all))
             .child(app_icon(
                 AppIcon::ChevronRight,
                 IconSize::Xs,
@@ -574,7 +574,7 @@ fn render_savings_card(
                     .child(item.title.clone()),
             )
             .child(if item.is_completed {
-                Badge::new(t(locale, "projects.status_completed"))
+                Badge::new(t(locale, |m| m.projects.status_completed))
                     .secondary()
                     .theme(theme)
                     .into_any_element()
@@ -618,7 +618,7 @@ fn render_savings_card(
                             .text_xs()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.accent_primary)
-                            .child(t(locale, "projects.allocate_short_btn")),
+                            .child(t(locale, |m| m.projects.allocate_short_btn)),
                     )
                     .into_any_element()
             }),
@@ -958,7 +958,7 @@ fn render_section_empty(
                 .variant(ButtonVariant::Outline)
                 .size(ButtonSize::Xs)
                 .icon_start(AppIcon::Add)
-                .label(t(locale, "projects.new_project"))
+                .label(t(locale, |m| m.projects.new_project))
                 .theme(theme)
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.open_modal(ActiveModal::AddProject, window, cx);

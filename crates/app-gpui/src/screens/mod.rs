@@ -235,20 +235,20 @@ fn render_access_restricted(
                         .text_base()
                         .font_weight(FontWeight::BOLD)
                         .text_color(theme.text_primary)
-                        .child(t(loc, "members.access_restricted")),
+                        .child(t(loc, |m| m.members.access_restricted)),
                 )
                 .child(
                     div()
                         .text_xs()
                         .text_color(theme.text_muted)
                         .text_center()
-                        .child(t(loc, "members.access_restricted_desc")),
+                        .child(t(loc, |m| m.members.access_restricted_desc)),
                 )
                 .child(
                     Button::new("access-restricted-home-btn")
                         .variant(ButtonVariant::Default)
                         .size(ButtonSize::Sm)
-                        .label(t(loc, "members.go_home_btn"))
+                        .label(t(loc, |m| m.members.go_home_btn))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.select_screen(Screen::Dashboard, cx);

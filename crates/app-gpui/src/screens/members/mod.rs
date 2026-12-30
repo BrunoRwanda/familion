@@ -68,8 +68,8 @@ impl MembersScreen {
         let mobile = is_mobile(window);
         let pad = if mobile { 14.0 } else { 24.0 };
         let loc = state.locale;
-        let title = Translator::t(loc, terms::NAV_MEMBERS, None);
-        let copy_code_msg = t(loc, "members.code_copied");
+        let title = Translator::t_dyn(loc, terms::NAV_MEMBERS, None);
+        let copy_code_msg = t(loc, |m| m.members.code_copied);
         let is_family_scope = state.active_scope.is_family();
         let is_head = state.active_role == FamilyRole::Head;
         let invite_code = state.active_family_invite_code.as_deref();
@@ -113,7 +113,7 @@ impl MembersScreen {
                                     .truncate()
                                     .text_xs()
                                     .text_color(theme.text_muted)
-                                    .child(t(loc, "members.subtitle")),
+                                    .child(t(loc, |m| m.members.subtitle)),
                             ),
                     )
                     .child(
@@ -129,7 +129,7 @@ impl MembersScreen {
                                     .child(
                                         ButtonGroupText::new(format!(
                                             "{}: {}",
-                                            t(loc, "members.invite_code"),
+                                            t(loc, |m| m.members.invite_code),
                                             code
                                         ))
                                         .outlined(true)
@@ -141,7 +141,7 @@ impl MembersScreen {
                                         Button::new("members-copy-code-btn")
                                             .size(ButtonSize::Sm)
                                             .icon_start(AppIcon::Copy)
-                                            .label(t(loc, "common.copy"))
+                                            .label(t(loc, |m| m.common.copy))
                                             .theme(theme)
                                             .on_click(cx.listener(move |this, _, _, cx| {
                                                 this.copy_to_clipboard(
@@ -157,7 +157,7 @@ impl MembersScreen {
                                     Button::new("members-invite-btn")
                                         .size(ButtonSize::Sm)
                                         .icon_start(AppIcon::Add)
-                                        .label(t(loc, "members.invite_member"))
+                                        .label(t(loc, |m| m.members.invite_member))
                                         .theme(theme)
                                         .on_click(cx.listener(|this, _, window, cx| {
                                             this.open_modal(ActiveModal::InviteMember, window, cx);
@@ -179,7 +179,7 @@ impl MembersScreen {
                     EmptyHeader::new()
                         .child(EmptyMedia::from_icon(AppIcon::FamilyLedger).theme(theme))
                         .child(
-                            EmptyDescription::new(t(loc, "members.no_family_selected"))
+                            EmptyDescription::new(t(loc, |m| m.members.no_family_selected))
                                 .theme(theme),
                         ),
                 )
@@ -187,7 +187,7 @@ impl MembersScreen {
                     EmptyContent::new().child(
                         Button::new("members-setup-family-btn")
                             .size(ButtonSize::Sm)
-                            .label(t(loc, "members.setup_family_btn"))
+                            .label(t(loc, |m| m.members.setup_family_btn))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.open_family_settings(cx);
@@ -205,7 +205,7 @@ impl MembersScreen {
                 .child(
                     EmptyHeader::new()
                         .child(EmptyMedia::from_icon(AppIcon::Members).theme(theme))
-                        .child(EmptyDescription::new(t(loc, "members.no_members")).theme(theme)),
+                        .child(EmptyDescription::new(t(loc, |m| m.members.no_members)).theme(theme)),
                 )
                 .into_any_element()
         } else {

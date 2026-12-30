@@ -110,7 +110,7 @@ impl TermsScreen {
                                     .font_weight(FontWeight::BOLD)
                                     .text_color(theme.text_primary)
                                     .truncate()
-                                    .child(umuryango_i18n::t(locale, "legal.title")),
+                                    .child(umuryango_i18n::t(locale, |m| m.legal.title)),
                             )
                             .child(LangToggle::render(
                                 "terms-language-toggle",
@@ -243,7 +243,7 @@ fn render_rule_card(
                                     .text_sm()
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme.text_primary)
-                                    .child(umuryango_i18n::t(locale, title_key)),
+                                    .child(umuryango_i18n::t_dyn(locale, title_key)),
                             ),
                     ),
             ),
@@ -256,7 +256,7 @@ fn render_rule_card(
                     .text_sm()
                     .line_height(relative(1.55))
                     .text_color(theme.text_muted)
-                    .child(umuryango_i18n::t(locale, body_key)),
+                    .child(umuryango_i18n::t_dyn(locale, body_key)),
             ),
         )
 }

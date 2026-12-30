@@ -93,7 +93,7 @@ pub async fn list_wallets(
 
     if scope_str == "family" {
         let Some(family_id) = query.family_id else {
-            let msg = umuryango_i18n::t(user.locale, "errors.family_id_required");
+            let msg = umuryango_i18n::t(user.locale, |m| m.errors.family_id_required);
             return Err(ApiError::conflict(msg, user.locale));
         };
 
@@ -258,7 +258,7 @@ pub async fn create_wallet(
 
     if is_family {
         let Some(family_id) = payload.family_id else {
-            let msg = umuryango_i18n::t(user.locale, "errors.family_id_required");
+            let msg = umuryango_i18n::t(user.locale, |m| m.errors.family_id_required);
             return Err(ApiError::conflict(msg, user.locale));
         };
 
@@ -427,7 +427,7 @@ pub async fn update_wallet(
 
     let scope = if existing.scope.eq_ignore_ascii_case("family") {
         let Some(family_id) = existing.family_id else {
-            let msg = umuryango_i18n::t(user.locale, "errors.family_id_required");
+            let msg = umuryango_i18n::t(user.locale, |m| m.errors.family_id_required);
             return Err(ApiError::conflict(msg, user.locale));
         };
         let member =
@@ -436,7 +436,7 @@ pub async fn update_wallet(
         LedgerScope::Family { family_id }
     } else {
         if existing.user_id != Some(user.user_id) {
-            let msg = umuryango_i18n::t(user.locale, "errors.forbidden");
+            let msg = umuryango_i18n::t_dyn(user.locale, "errors.forbidden");
             return Err(ApiError::forbidden(msg, user.locale));
         }
         LedgerScope::Personal {
@@ -448,7 +448,7 @@ pub async fn update_wallet(
         Some(raw) => {
             let trimmed = raw.trim();
             if trimmed.is_empty() {
-                let msg = umuryango_i18n::t(user.locale, "wallets.wallet_name_required");
+                let msg = umuryango_i18n::t(user.locale, |m| m.wallets.wallet_name_required);
                 return Err(ApiError::conflict(msg, user.locale));
             }
             trimmed.to_string()

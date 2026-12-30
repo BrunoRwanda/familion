@@ -38,11 +38,11 @@ impl CategorySpendingCard {
         let header_right = format!("{currency_code} · %");
         Self::render_custom(
             chart_id,
-            &t(locale, "dashboard.spending_by_category_title"),
-            &t(locale, "dashboard.spent_caps"),
+            &t(locale, |m| m.dashboard.spending_by_category_title),
+            &t(locale, |m| m.dashboard.spent_caps),
             total_spent_compact,
             &header_right,
-            &t(locale, "dashboard.no_expenses_yet"),
+            &t(locale, |m| m.dashboard.no_expenses_yet),
             items,
             is_mobile,
             theme,

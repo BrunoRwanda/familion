@@ -10,7 +10,7 @@ use gpui_kit::{
 };
 use umuryango_core_domain::SyncStatus;
 use umuryango_core_domain::models::FamilyRole;
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t, t_dyn};
 
 use crate::RootView;
 use crate::common::tooltip::{TooltipContent, TooltipSide};
@@ -88,7 +88,7 @@ impl TitleBar {
                             .text_xs()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text_primary)
-                            .child(t(loc, "common.app_name")),
+                            .child(t(loc, |m| m.common.app_name)),
                     )
                     .child(render_sync_indicator(
                         "titlebar-public-sync",
@@ -127,7 +127,7 @@ impl TitleBar {
             .child(render_bar_icon_btn(
                 "titlebar-sidebar-toggle",
                 AppIcon::PanelLeft,
-                t(loc, "window.toggle_sidebar"),
+                t(loc, |m| m.window.toggle_sidebar),
                 true,
                 hover_bg,
                 theme,
@@ -136,7 +136,7 @@ impl TitleBar {
             .child(render_bar_icon_btn(
                 "titlebar-nav-back",
                 AppIcon::ArrowLeft,
-                t(loc, "nav.go_back"),
+                t(loc, |m| m.nav.go_back),
                 state.can_go_back(),
                 hover_bg,
                 theme,
@@ -145,7 +145,7 @@ impl TitleBar {
             .child(render_bar_icon_btn(
                 "titlebar-nav-forward",
                 AppIcon::ArrowRight,
-                t(loc, "nav.go_forward"),
+                t(loc, |m| m.nav.go_forward),
                 state.can_go_forward(),
                 hover_bg,
                 theme,
@@ -185,7 +185,7 @@ impl TitleBar {
                     .child(render_bar_icon_btn(
                         "titlebar-search-btn",
                         AppIcon::Search,
-                        t(loc, "nav.search_shortcut"),
+                        t(loc, |m| m.nav.search_shortcut),
                         true,
                         hover_bg,
                         theme,
@@ -225,12 +225,12 @@ fn resolve_sync_status(
     theme: &SemanticTheme,
 ) -> (gpui_kit::Hsla, String) {
     match status {
-        SyncStatus::Synced => (theme.income_color, t(loc, "common.synced")),
+        SyncStatus::Synced => (theme.income_color, t(loc, |m| m.common.synced)),
         SyncStatus::PendingSync(n) => (
             theme.accent_secondary,
-            t(loc, "common.sync_pending").replace("{count}", &n.to_string()),
+            t(loc, |m| m.common.sync_pending).replace("{count}", &n.to_string()),
         ),
-        SyncStatus::Offline => (theme.expense_color, t(loc, "common.offline")),
+        SyncStatus::Offline => (theme.expense_color, t(loc, |m| m.common.offline)),
     }
 }
 
@@ -264,7 +264,7 @@ fn render_app_menu(
     let is_dark = state.theme_mode == ThemeMode::Dark;
     let next_loc = LangToggle::next_locale(loc);
     let tooltip_theme = theme.clone();
-    let tip = t(loc, "nav.app_menu");
+    let tip = t(loc, |m| m.nav.app_menu);
 
     let trigger = DropdownMenuTrigger::new("titlebar-app-menu-trigger").child(
         div()
@@ -302,7 +302,7 @@ fn render_app_menu(
         .child(
             DropdownMenuGroup::new()
                 .child(
-                    DropdownMenuItem::new("titlebar-app-settings", t(loc, "nav.settings"))
+                    DropdownMenuItem::new("titlebar-app-settings", t(loc, |m| m.nav.settings))
                         .icon(AppIcon::Settings)
                         .theme(theme)
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -310,7 +310,7 @@ fn render_app_menu(
                         })),
                 )
                 .child(
-                    DropdownMenuItem::new("titlebar-app-lang", t(next_loc, "meta.name"))
+                    DropdownMenuItem::new("titlebar-app-lang", t(next_loc, |m| m.meta.name))
                         .icon(AppIcon::Language)
                         .child(
                             div()
@@ -327,7 +327,7 @@ fn render_app_menu(
                 .child(
                     DropdownMenuItem::new(
                         "titlebar-app-theme",
-                        t(
+                        t_dyn(
                             loc,
                             if is_dark {
                                 "common.light_mode"
@@ -343,7 +343,7 @@ fn render_app_menu(
                     })),
                 )
                 .child(
-                    DropdownMenuItem::new("titlebar-app-about", t(loc, "nav.about_app"))
+                    DropdownMenuItem::new("titlebar-app-about", t(loc, |m| m.nav.about_app))
                         .icon(AppIcon::Info)
                         .theme(theme)
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -354,7 +354,7 @@ fn render_app_menu(
         )
         .child(DropdownMenuSeparator::new().theme(theme))
         .child(
-            DropdownMenuItem::new("titlebar-app-logout", t(loc, "auth.logout"))
+            DropdownMenuItem::new("titlebar-app-logout", t(loc, |m| m.auth.logout))
                 .icon(AppIcon::ArrowRight)
                 .destructive()
                 .theme(theme)
@@ -420,7 +420,7 @@ fn render_breadcrumb(
     let loc = state.locale;
     let family_title = Navbar::workspace_title(state);
     let page_title = state.current_screen.label(loc);
-    let tip = t(loc, "nav.switch_workspace");
+    let tip = t(loc, |m| m.nav.switch_workspace);
     let tooltip_theme = theme.clone();
 
     let trigger = DropdownMenuTrigger::new("titlebar-breadcrumb-ws-trigger").child(
@@ -538,7 +538,7 @@ fn render_notifications_btn(
 ) -> impl IntoElement {
     let unread = state.total_unread_notifications_count();
     let is_active = state.current_screen == Screen::Notifications;
-    let tip = t(state.locale, "nav.notifications");
+    let tip = t(state.locale, |m| m.nav.notifications);
     let tooltip_theme = theme.clone();
 
     let badge_text = if unread > 9 {
@@ -607,7 +607,7 @@ fn render_page_actions_menu(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let loc = state.locale;
-    let tip = t(loc, "nav.page_actions");
+    let tip = t(loc, |m| m.nav.page_actions);
     let tooltip_theme = theme.clone();
     let dot_color = theme.text_muted;
 
@@ -656,7 +656,7 @@ fn render_page_actions_menu(
                 .child(
                     DropdownMenuItem::new(
                         "titlebar-act-income",
-                        t(loc, "dashboard.quick_income_btn"),
+                        t(loc, |m| m.dashboard.quick_income_btn),
                     )
                     .icon(AppIcon::Add)
                     .theme(theme)
@@ -667,7 +667,7 @@ fn render_page_actions_menu(
                 .child(
                     DropdownMenuItem::new(
                         "titlebar-act-expense",
-                        t(loc, "dashboard.quick_expense_btn"),
+                        t(loc, |m| m.dashboard.quick_expense_btn),
                     )
                     .icon(AppIcon::Minus)
                     .theme(theme)
@@ -677,7 +677,7 @@ fn render_page_actions_menu(
                 );
             if state.can_create_wallet() {
                 group = group.child(
-                    DropdownMenuItem::new("titlebar-act-wallet", t(loc, "wallets.add_wallet"))
+                    DropdownMenuItem::new("titlebar-act-wallet", t(loc, |m| m.wallets.add_wallet))
                         .icon(AppIcon::PersonalWallet)
                         .theme(theme)
                         .on_click(cx.listener(|this, _, window, cx| {
@@ -688,7 +688,7 @@ fn render_page_actions_menu(
         }
         Screen::Projects => {
             group = group.child(
-                DropdownMenuItem::new("titlebar-act-project", t(loc, "projects.new_project"))
+                DropdownMenuItem::new("titlebar-act-project", t(loc, |m| m.projects.new_project))
                     .icon(AppIcon::Add)
                     .theme(theme)
                     .on_click(cx.listener(|this, _, window, cx| {
@@ -698,7 +698,7 @@ fn render_page_actions_menu(
         }
         Screen::Loans => {
             group = group.child(
-                DropdownMenuItem::new("titlebar-act-loan", t(loc, "loans.add_loan"))
+                DropdownMenuItem::new("titlebar-act-loan", t_dyn(loc, "loans.add_loan"))
                     .icon(AppIcon::Add)
                     .theme(theme)
                     .on_click(cx.listener(|this, _, window, cx| {
@@ -708,7 +708,7 @@ fn render_page_actions_menu(
         }
         Screen::Plans => {
             group = group.child(
-                DropdownMenuItem::new("titlebar-act-plan", t(loc, "future_plans.new_plan"))
+                DropdownMenuItem::new("titlebar-act-plan", t(loc, |m| m.future_plans.new_plan))
                     .icon(AppIcon::Add)
                     .theme(theme)
                     .on_click(cx.listener(|this, _, window, cx| {
@@ -721,7 +721,7 @@ fn render_page_actions_menu(
                 group = group.child(
                     DropdownMenuItem::new(
                         "titlebar-act-invite",
-                        t(loc, "members.invite_short_btn"),
+                        t(loc, |m| m.members.invite_short_btn),
                     )
                     .icon(AppIcon::UserPlus)
                     .theme(theme)
@@ -733,7 +733,7 @@ fn render_page_actions_menu(
         }
         Screen::Notifications => {
             group = group.child(
-                DropdownMenuItem::new("titlebar-act-read-all", t(loc, "nav.mark_all_read"))
+                DropdownMenuItem::new("titlebar-act-read-all", t(loc, |m| m.nav.mark_all_read))
                     .icon(AppIcon::Check)
                     .theme(theme)
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -745,7 +745,7 @@ fn render_page_actions_menu(
     }
 
     group = group.child(
-        DropdownMenuItem::new("titlebar-act-refresh", t(loc, "common.refresh"))
+        DropdownMenuItem::new("titlebar-act-refresh", t(loc, |m| m.common.refresh))
             .icon(AppIcon::SyncPending)
             .theme(theme)
             .on_click(cx.listener(|this, _, _, cx| {
@@ -777,7 +777,7 @@ fn render_handover_text_btn(
     theme: &SemanticTheme,
     cx: &Context<RootView>,
 ) -> impl IntoElement {
-    let tip = t(loc, "nav.handover_tooltip");
+    let tip = t(loc, |m| m.nav.handover_tooltip);
     let tooltip_theme = theme.clone();
 
     div()
@@ -802,7 +802,7 @@ fn render_handover_text_btn(
                 .text_xs()
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(theme.text_primary)
-                .child(t(loc, "dashboard.quick_handover_short")),
+                .child(t(loc, |m| m.dashboard.quick_handover_short)),
         )
 }
 
@@ -814,7 +814,7 @@ fn render_window_controls(
     let hover_neutral = soft_hover_bg(theme);
     let hover_close = theme.expense_color;
 
-    let min_tip = t(loc, "window.minimize");
+    let min_tip = t(loc, |m| m.window.minimize);
     let min_theme = theme.clone();
     let min_btn = div()
         .id("titlebar-window-min")
@@ -843,9 +843,9 @@ fn render_window_controls(
     let min_btn = min_btn.on_click(|_, window, _| window.minimize_window());
 
     let (max_icon, max_tip) = if is_maximized {
-        (AppIcon::WindowRestore, t(loc, "window.restore"))
+        (AppIcon::WindowRestore, t(loc, |m| m.window.restore))
     } else {
-        (AppIcon::WindowMaximize, t(loc, "window.maximize"))
+        (AppIcon::WindowMaximize, t(loc, |m| m.window.maximize))
     };
     let max_theme = theme.clone();
     let max_btn = div()
@@ -869,7 +869,7 @@ fn render_window_controls(
     #[cfg(not(target_os = "windows"))]
     let max_btn = max_btn.on_click(|_, window, _| window.zoom_window());
 
-    let close_tip = t(loc, "window.close");
+    let close_tip = t(loc, |m| m.window.close);
     let close_theme = theme.clone();
     let close_btn = div()
         .id("titlebar-window-close")

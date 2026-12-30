@@ -125,7 +125,7 @@ impl RootView {
             "projects.task_reopened_toast"
         };
         self.state
-            .set_toast(umuryango_i18n::t(locale, toast_key), false);
+            .set_toast(umuryango_i18n::t_dyn(locale, toast_key), false);
         cx.notify();
 
         #[cfg(not(target_arch = "wasm32"))]
@@ -260,7 +260,7 @@ impl RootView {
         let name = form.primary_text.trim().to_string();
         if name.is_empty() {
             self.state
-                .set_toast(umuryango_i18n::t(locale, "projects.name_required"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.projects.name_required), true);
             cx.notify();
             return;
         }
@@ -272,7 +272,7 @@ impl RootView {
                 Ok(parsed) => Some(parsed),
                 Err(_) => {
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "errors.invalid_date_format"),
+                        umuryango_i18n::t(locale, |m| m.errors.invalid_date_format),
                         true,
                     );
                     cx.notify();
@@ -292,7 +292,7 @@ impl RootView {
                 Some(amt) => amt,
                 None => {
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "errors.target_amount_positive"),
+                        umuryango_i18n::t(locale, |m| m.errors.target_amount_positive),
                         true,
                     );
                     cx.notify();
@@ -354,7 +354,7 @@ impl RootView {
 
         self.state.active_modal = None;
         self.state.set_toast(
-            umuryango_i18n::t(locale, "projects.project_updated_toast"),
+            umuryango_i18n::t(locale, |m| m.projects.project_updated_toast),
             false,
         );
         cx.notify();
@@ -379,7 +379,7 @@ impl RootView {
         }
 
         self.state.set_toast(
-            umuryango_i18n::t(locale, "projects.project_deleted_toast"),
+            umuryango_i18n::t(locale, |m| m.projects.project_deleted_toast),
             false,
         );
         cx.notify();
@@ -393,7 +393,7 @@ impl RootView {
         let name = form.primary_text.trim().to_string();
         if name.is_empty() {
             self.state
-                .set_toast(umuryango_i18n::t(locale, "projects.name_required"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.projects.name_required), true);
             cx.notify();
             return;
         }
@@ -405,7 +405,7 @@ impl RootView {
                 Ok(parsed) => Some(parsed),
                 Err(_) => {
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "errors.invalid_date_format"),
+                        umuryango_i18n::t(locale, |m| m.errors.invalid_date_format),
                         true,
                     );
                     cx.notify();
@@ -425,7 +425,7 @@ impl RootView {
                 Ok(t_opt) => t_opt,
                 Err(_) => {
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "errors.invalid_time_format"),
+                        umuryango_i18n::t(locale, |m| m.errors.invalid_time_format),
                         true,
                     );
                     cx.notify();
@@ -447,7 +447,7 @@ impl RootView {
                 Some(amt) => amt,
                 None => {
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "errors.target_amount_positive"),
+                        umuryango_i18n::t(locale, |m| m.errors.target_amount_positive),
                         true,
                     );
                     cx.notify();
@@ -549,7 +549,7 @@ impl RootView {
                             this.sync_android_local_reminders();
                             this.state.active_modal = None;
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "projects.project_created"),
+                                umuryango_i18n::t(locale, |m| m.projects.project_created),
                                 false,
                             );
                             cx.notify();
@@ -584,7 +584,7 @@ impl RootView {
                 description,
             );
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             cx.notify();
         }
     }
@@ -593,7 +593,7 @@ impl RootView {
         let locale = self.state.locale;
         let Some(amount) = parse_positive_decimal(&self.state.entity_form.amount_text) else {
             self.state.set_toast(
-                umuryango_i18n::t(locale, "errors.allocation_amount_positive"),
+                umuryango_i18n::t(locale, |m| m.errors.allocation_amount_positive),
                 true,
             );
             cx.notify();
@@ -653,7 +653,7 @@ impl RootView {
                             }
                             this.state.active_modal = None;
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "projects.funds_allocated_toast"),
+                                umuryango_i18n::t(locale, |m| m.projects.funds_allocated_toast),
                                 false,
                             );
                             cx.notify();
@@ -686,7 +686,7 @@ impl RootView {
         {
             let _ = (project_id, amount, source_wallet_id);
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             cx.notify();
         }
     }
@@ -725,7 +725,7 @@ impl RootView {
         self.sync_android_local_reminders();
         self.state.active_modal = None;
         self.state
-            .set_toast(umuryango_i18n::t(locale, "projects.project_created"), false);
+            .set_toast(umuryango_i18n::t(locale, |m| m.projects.project_created), false);
         cx.notify();
     }
 
@@ -795,7 +795,7 @@ impl RootView {
         }
         self.state.active_modal = None;
         self.state.set_toast(
-            umuryango_i18n::t(locale, "projects.funds_allocated_toast"),
+            umuryango_i18n::t(locale, |m| m.projects.funds_allocated_toast),
             false,
         );
         cx.notify();

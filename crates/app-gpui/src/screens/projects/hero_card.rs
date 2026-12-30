@@ -53,7 +53,7 @@ impl ProjectsHeroCard {
                             .text_xs()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text_muted)
-                            .child(t(locale, "projects.saved_caps")),
+                            .child(t(locale, |m| m.projects.saved_caps)),
                     )
                     .child(render_rwf_inline(
                         &hero.saved_compact,
@@ -85,7 +85,7 @@ impl ProjectsHeroCard {
                             .text_xs()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text_muted)
-                            .child(t(locale, "projects.remaining_caps")),
+                            .child(t(locale, |m| m.projects.remaining_caps)),
                     )
                     .child(render_rwf_inline(
                         &hero.remaining_compact,

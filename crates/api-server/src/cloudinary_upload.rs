@@ -113,7 +113,7 @@ pub async fn upload_avatar_to_cloudinary(
     loc: Locale,
 ) -> Result<String, ApiError> {
     let cfg = CloudinaryConfig::from_env()
-        .ok_or_else(|| ApiError::conflict(t(loc, "settings.cloudinary_not_configured"), loc))?;
+        .ok_or_else(|| ApiError::conflict(t(loc, |m| m.settings.cloudinary_not_configured), loc))?;
 
     let data_url = format!("data:{mime_type};base64,{}", encode_base64(bytes));
     let upload = Upload::new(cfg.api_key, cfg.cloud_name, cfg.api_secret);

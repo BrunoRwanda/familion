@@ -116,7 +116,7 @@ impl ProjectDetailView {
                                 Button::new("project-detail-allocate-btn")
                                     .size(ButtonSize::Sm)
                                     .icon_start(AppIcon::Add)
-                                    .label(t(loc, "projects.allocate_short_btn"))
+                                    .label(t(loc, |m| m.projects.allocate_short_btn))
                                     .theme(theme)
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         this.open_modal(
@@ -135,7 +135,7 @@ impl ProjectDetailView {
                                 Button::new("project-detail-edit-btn")
                                     .outline()
                                     .size(ButtonSize::Sm)
-                                    .label(t(loc, "money_page.action_update"))
+                                    .label(t(loc, |m| m.money_page.action_update))
                                     .theme(theme)
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         this.open_modal(
@@ -149,7 +149,7 @@ impl ProjectDetailView {
                                 Button::new("project-detail-delete-btn")
                                     .destructive()
                                     .size(ButtonSize::Sm)
-                                    .label(t(loc, "money_page.action_remove"))
+                                    .label(t(loc, |m| m.money_page.action_remove))
                                     .theme(theme)
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         this.open_modal(
@@ -251,9 +251,9 @@ fn render_hero_card(
     };
 
     let mut meta_parts = vec![if is_completed {
-        t(loc, "projects.status_completed")
+        t(loc, |m| m.projects.status_completed)
     } else {
-        t(loc, "projects.tab_savings")
+        t(loc, |m| m.projects.tab_savings)
     }];
     if let Some(ref w) = wallet_for_modal {
         meta_parts.push(w.clone());
@@ -295,7 +295,7 @@ fn render_hero_card(
                         Button::new("project-detail-mobile-allocate-btn")
                             .w_full()
                             .icon_start(AppIcon::Add)
-                            .label(t(loc, "projects.allocate_short_btn"))
+                            .label(t(loc, |m| m.projects.allocate_short_btn))
                             .theme(theme)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.open_modal(
@@ -322,7 +322,7 @@ fn render_hero_card(
                         Button::new("project-detail-mobile-edit-btn")
                             .outline()
                             .size(ButtonSize::Sm)
-                            .label(t(loc, "money_page.action_update"))
+                            .label(t(loc, |m| m.money_page.action_update))
                             .w_full()
                             .theme(theme)
                             .on_click(cx.listener(move |this, _, window, cx| {
@@ -337,7 +337,7 @@ fn render_hero_card(
                         Button::new("project-detail-mobile-delete-btn")
                             .destructive()
                             .size(ButtonSize::Sm)
-                            .label(t(loc, "money_page.action_remove"))
+                            .label(t(loc, |m| m.money_page.action_remove))
                             .w_full()
                             .theme(theme)
                             .on_click(cx.listener(move |this, _, window, cx| {
@@ -455,12 +455,12 @@ fn render_kpi_grid(
         .grid_cols(2)
         .gap(px(10.0))
         .child(kpi_card(
-            t(loc, "projects.target_amount"),
+            t(loc, |m| m.projects.target_amount),
             format_display_money(project.target_amount, code, rate),
             theme.text_primary,
         ))
         .child(kpi_card(
-            t(loc, "projects.saved_caps"),
+            t(loc, |m| m.projects.saved_caps),
             format_display_money(project.allocated_amount, code, rate),
             surface.emerald,
         ))
@@ -529,7 +529,7 @@ fn render_activity_card(
                         .text_sm()
                         .font_weight(FontWeight::BOLD)
                         .text_color(theme.text_primary)
-                        .child(t(loc, "dashboard.recent_transactions_title")),
+                        .child(t(loc, |m| m.dashboard.recent_transactions_title)),
                 )
                 .child(
                     div()
@@ -549,7 +549,7 @@ fn render_activity_card(
                         .child(EmptyMedia::new().icon(AppIcon::FuturePlans).theme(theme))
                         .child(EmptyDescription::new(t(
                             loc,
-                            "transactions.no_transactions",
+                            |m| m.transactions.no_transactions,
                         ))),
                 )
                 .children((remaining > Decimal::ZERO).then(|| {
@@ -557,7 +557,7 @@ fn render_activity_card(
                         .outline()
                         .size(ButtonSize::Xs)
                         .icon_start(AppIcon::Add)
-                        .label(t(loc, "projects.allocate_short_btn"))
+                        .label(t(loc, |m| m.projects.allocate_short_btn))
                         .theme(theme)
                         .on_click(cx.listener(move |this, _, window, cx| {
                             this.open_modal(
@@ -581,7 +581,7 @@ fn render_activity_card(
                 let tx_id = tx.id;
                 let actor_name = state
                     .actor_name(tx.authorized_by)
-                    .unwrap_or_else(|| t(loc, "wallets.unassigned_custodian"));
+                    .unwrap_or_else(|| t(loc, |m| m.wallets.unassigned_custodian));
                 let avatar_url = state.resolve_actor_avatar(&actor_name);
                 let time_meta = tx.tx_date.format("%b %d · %H:%M").to_string();
 
@@ -681,14 +681,14 @@ fn render_not_found(
             div()
                 .text_sm()
                 .text_color(theme.text_muted)
-                .child(t(loc, "common.no_results")),
+                .child(t(loc, |m| m.common.no_results)),
         )
         .child(
             Button::new("project-not-found-back")
                 .variant(ButtonVariant::Outline)
                 .size(ButtonSize::Sm)
                 .icon_start(AppIcon::ArrowLeft)
-                .label(t(loc, "nav.projects"))
+                .label(t(loc, |m| m.nav.projects))
                 .theme(theme)
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.close_project_detail(cx);

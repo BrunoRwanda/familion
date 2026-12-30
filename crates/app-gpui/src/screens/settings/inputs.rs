@@ -15,6 +15,9 @@ use crate::state::AppState;
 pub struct SettingsScreenInputs {
     pub profile_name: Entity<InputState>,
     pub profile_phone: Entity<InputState>,
+    pub profile_current_password: Entity<InputState>,
+    pub profile_new_password: Entity<InputState>,
+    pub profile_confirm_password: Entity<InputState>,
     pub family_name: Entity<InputState>,
     pub family_desc: Entity<TextareaState>,
     pub family_invite_phone: Entity<InputState>,
@@ -30,13 +33,16 @@ pub struct SettingsScreenInputs {
 
 impl SettingsScreenInputs {
     pub fn new(locale: Locale, window: &mut Window, cx: &mut Context<RootView>) -> Self {
-        let phone_ph = t(locale, "onboarding.phone_placeholder");
-        let fam_desc_ph = t(locale, "settings.family_desc_placeholder");
+        let phone_ph = t(locale, |m| m.onboarding.phone_placeholder);
+        let fam_desc_ph = t(locale, |m| m.settings.family_desc_placeholder);
 
         // `profile_name` and `family_name` are paired with `FloatingInput` whose
         // spring-animated label acts as the prompt without overlapping a placeholder.
         let profile_name = cx.new(|cx| InputState::new(window, cx));
         let profile_phone = cx.new(|cx| phone_input_state(&phone_ph, window, cx));
+        let profile_current_password = cx.new(|cx| InputState::new(window, cx).masked(true));
+        let profile_new_password = cx.new(|cx| InputState::new(window, cx).masked(true));
+        let profile_confirm_password = cx.new(|cx| InputState::new(window, cx).masked(true));
         let family_name = cx.new(|cx| InputState::new(window, cx));
         let family_desc = cx.new(|cx| {
             TextareaState::new(window, cx)
@@ -46,12 +52,12 @@ impl SettingsScreenInputs {
         let family_invite_phone = cx.new(|cx| phone_input_state(&phone_ph, window, cx));
         let sms_sender_name = cx.new(|cx| InputState::new(window, cx));
         let sms_own_name = cx.new(|cx| InputState::new(window, cx));
-        let search_ph = t(locale, "settings.search_placeholder");
+        let search_ph = t(locale, |m| m.settings.search_placeholder);
         let settings_search = cx.new(|cx| InputState::new(window, cx).placeholder(&search_ph));
-        let currency_search_ph = t(locale, "settings.currency_search_placeholder");
+        let currency_search_ph = t(locale, |m| m.settings.currency_search_placeholder);
         let currency_search =
             cx.new(|cx| InputState::new(window, cx).placeholder(&currency_search_ph));
-        let hex_ph = t(locale, "settings.custom_hex_placeholder");
+        let hex_ph = t(locale, |m| m.settings.custom_hex_placeholder);
         let brand_hex_input = cx.new(|cx| InputState::new(window, cx).placeholder(&hex_ph));
         let hero_hex_input = cx.new(|cx| InputState::new(window, cx).placeholder(&hex_ph));
 
@@ -66,6 +72,34 @@ impl SettingsScreenInputs {
                 &profile_phone,
                 |s, v| s.settings_profile_phone_draft = v,
                 |this, cx| this.save_profile_settings(cx),
+                cx,
+            ),
+            subscribe_draft(
+                &profile_current_password,
+                |s, v| {
+                    s.settings_current_password_draft = v;
+                    s.settings_current_password_error = None;
+                },
+                |this, cx| this.change_password(cx),
+                cx,
+            ),
+            subscribe_draft(
+                &profile_new_password,
+                |s, v| {
+                    s.settings_new_password_draft = v;
+                    s.settings_new_password_error = None;
+                    s.settings_confirm_password_error = None;
+                },
+                |this, cx| this.change_password(cx),
+                cx,
+            ),
+            subscribe_draft(
+                &profile_confirm_password,
+                |s, v| {
+                    s.settings_confirm_password_draft = v;
+                    s.settings_confirm_password_error = None;
+                },
+                |this, cx| this.change_password(cx),
                 cx,
             ),
             subscribe_draft(
@@ -124,6 +158,9 @@ impl SettingsScreenInputs {
         Self {
             profile_name,
             profile_phone,
+            profile_current_password,
+            profile_new_password,
+            profile_confirm_password,
             family_name,
             family_desc,
             family_invite_phone,
@@ -149,20 +186,20 @@ impl SettingsScreenInputs {
         }
         self.last_locale.set(locale);
 
-        let phone_ph = t(locale, "onboarding.phone_placeholder");
+        let phone_ph = t(locale, |m| m.onboarding.phone_placeholder);
         for entity in [&self.profile_phone, &self.family_invite_phone] {
             let ph = phone_ph.clone();
             entity.update(cx, |input, cx| input.set_placeholder(ph, window, cx));
         }
 
-        let fam_desc_ph = t(locale, "settings.family_desc_placeholder");
+        let fam_desc_ph = t(locale, |m| m.settings.family_desc_placeholder);
         self.family_desc.update(cx, |input, cx| {
             input.set_placeholder(fam_desc_ph, window, cx)
         });
-        let search_ph = t(locale, "settings.search_placeholder");
+        let search_ph = t(locale, |m| m.settings.search_placeholder);
         self.settings_search
             .update(cx, |input, cx| input.set_placeholder(search_ph, window, cx));
-        let currency_search_ph = t(locale, "settings.currency_search_placeholder");
+        let currency_search_ph = t(locale, |m| m.settings.currency_search_placeholder);
         self.currency_search.update(cx, |input, cx| {
             input.set_placeholder(currency_search_ph, window, cx)
         });
@@ -211,12 +248,33 @@ impl SettingsScreenInputs {
             window,
             cx,
         );
+        set_input_if_diff(
+            &self.profile_current_password,
+            &state.settings_current_password_draft,
+            window,
+            cx,
+        );
+        set_input_if_diff(
+            &self.profile_new_password,
+            &state.settings_new_password_draft,
+            window,
+            cx,
+        );
+        set_input_if_diff(
+            &self.profile_confirm_password,
+            &state.settings_confirm_password_draft,
+            window,
+            cx,
+        );
     }
 
     pub fn clear_all(&self, window: &mut Window, cx: &mut Context<RootView>) {
         for entity in [
             &self.profile_name,
             &self.profile_phone,
+            &self.profile_current_password,
+            &self.profile_new_password,
+            &self.profile_confirm_password,
             &self.family_name,
             &self.family_invite_phone,
             &self.settings_search,

@@ -37,7 +37,7 @@ pub struct NavbarInputs {
 
 impl NavbarInputs {
     pub fn new(locale: Locale, window: &mut Window, cx: &mut Context<RootView>) -> Self {
-        let placeholder = t(locale, "nav.search_placeholder");
+        let placeholder = t(locale, |m| m.nav.search_placeholder);
         let command_search = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
 
         let subscription =
@@ -61,7 +61,7 @@ impl NavbarInputs {
     }
 
     pub fn reset_and_focus(&self, locale: Locale, window: &mut Window, cx: &mut Context<RootView>) {
-        let placeholder = t(locale, "nav.search_placeholder");
+        let placeholder = t(locale, |m| m.nav.search_placeholder);
         self.command_search.update(cx, |input, cx| {
             input.set_placeholder(placeholder, window, cx);
             input.set_value("", window, cx);
@@ -85,9 +85,9 @@ impl Navbar {
                 .map(str::trim)
                 .filter(|name| !name.is_empty())
                 .map(ToOwned::to_owned)
-                .unwrap_or_else(|| t(loc, "scopes.family_ledger"))
+                .unwrap_or_else(|| t(loc, |m| m.scopes.family_ledger))
         } else {
-            t(loc, "scopes.personal_workspace")
+            t(loc, |m| m.scopes.personal_workspace)
         }
     }
 
@@ -99,7 +99,7 @@ impl Navbar {
         if state.active_scope.is_family() {
             Self::workspace_title(state).to_uppercase()
         } else {
-            t(loc, "dashboard.personal_nav_title").to_uppercase()
+            t(loc, |m| m.dashboard.personal_nav_title).to_uppercase()
         }
     }
 
@@ -204,7 +204,7 @@ impl Navbar {
                 .iter()
                 .find(|w| w.id == wallet_id)
                 .map(|w| w.name.clone())
-                .unwrap_or_else(|| t(loc, "wallets.title"));
+                .unwrap_or_else(|| t(loc, |m| m.wallets.title));
             return bar
                 .child(render_mobile_back_button(
                     "navbar-wallet-detail-back-btn",
@@ -219,7 +219,7 @@ impl Navbar {
                     Button::new("navbar-wallet-edit-btn")
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Sm)
-                        .label(t(loc, "common.edit"))
+                        .label(t(loc, |m| m.common.edit))
                         .theme(theme)
                         .on_click(cx.listener(move |this, _, window, cx| {
                             this.open_modal(ActiveModal::EditWallet { wallet_id }, window, cx);
@@ -235,7 +235,7 @@ impl Navbar {
                     .iter()
                     .find(|l| l.id == loan_id)
                     .map(|l| l.counterparty_name.clone())
-                    .unwrap_or_else(|| t(loc, "money_page.subtab_loans"));
+                    .unwrap_or_else(|| t(loc, |m| m.money_page.subtab_loans));
                 return bar
                     .child(render_mobile_back_button(
                         "navbar-loan-detail-back-btn",
@@ -253,7 +253,7 @@ impl Navbar {
                     .iter()
                     .find(|r| r.id == rule_id)
                     .map(|r| r.title.clone())
-                    .unwrap_or_else(|| t(loc, "money_page.recurring_detail_title"));
+                    .unwrap_or_else(|| t(loc, |m| m.money_page.recurring_detail_title));
                 return bar
                     .child(render_mobile_back_button(
                         "navbar-recurring-detail-back-btn",
@@ -267,7 +267,7 @@ impl Navbar {
                         Button::new("navbar-recurring-edit-btn")
                             .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Sm)
-                            .label(t(loc, "money_page.recurring_edit_btn"))
+                            .label(t(loc, |m| m.money_page.recurring_edit_btn))
                             .theme(theme)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.open_edit_recurring_modal(rule_id, window, cx);
@@ -280,7 +280,7 @@ impl Navbar {
                 crate::state::MoneyTab::Overview => bar
                     .child(render_mobile_back_button(
                         "navbar-money-back-btn",
-                        t(loc, "nav.money"),
+                        t(loc, |m| m.nav.money),
                         theme,
                         cx.listener(|this, _, _, cx| {
                             this.select_screen(Screen::Dashboard, cx);
@@ -297,7 +297,7 @@ impl Navbar {
                 crate::state::MoneyTab::CashFlow => bar
                     .child(render_mobile_back_button(
                         "navbar-money-subpage-back-btn",
-                        t(loc, "money_page.subtab_cashflow"),
+                        t(loc, |m| m.money_page.subtab_cashflow),
                         theme,
                         cx.listener(|this, _, _, cx| {
                             this.select_screen(Screen::Dashboard, cx);
@@ -314,11 +314,11 @@ impl Navbar {
                 crate::state::MoneyTab::Commit => {
                     let (title, add_btn) = match state.commit_sub_tab {
                         crate::state::CommitSubTab::Loans => (
-                            t(loc, "money_page.subtab_loans"),
+                            t(loc, |m| m.money_page.subtab_loans),
                             Button::new("navbar-money-loans-add")
                                 .size(ButtonSize::Sm)
                                 .icon_start(AppIcon::Add)
-                                .label(t(loc, "money_page.add_short_btn"))
+                                .label(t(loc, |m| m.money_page.add_short_btn))
                                 .theme(theme)
                                 .on_click(cx.listener(|this, _, window, cx| {
                                     this.open_modal(ActiveModal::AddLoan, window, cx);
@@ -326,11 +326,11 @@ impl Navbar {
                                 .into_any_element(),
                         ),
                         crate::state::CommitSubTab::Handovers => (
-                            t(loc, "money_page.subtab_handovers"),
+                            t(loc, |m| m.money_page.subtab_handovers),
                             Button::new("navbar-money-handover-add")
                                 .size(ButtonSize::Sm)
                                 .icon_start(AppIcon::Handover)
-                                .label(t(loc, "dashboard.quick_handover_short"))
+                                .label(t(loc, |m| m.dashboard.quick_handover_short))
                                 .theme(theme)
                                 .on_click(cx.listener(|this, _, window, cx| {
                                     this.open_quick_handover(window, cx);
@@ -338,11 +338,11 @@ impl Navbar {
                                 .into_any_element(),
                         ),
                         crate::state::CommitSubTab::Recurring => (
-                            t(loc, "money_page.subtab_recurring"),
+                            t(loc, |m| m.money_page.subtab_recurring),
                             Button::new("navbar-money-recurring-add")
                                 .size(ButtonSize::Sm)
                                 .icon_start(AppIcon::Add)
-                                .label(t(loc, "money_page.add_short_btn"))
+                                .label(t(loc, |m| m.money_page.add_short_btn))
                                 .theme(theme)
                                 .on_click(cx.listener(|this, _, window, cx| {
                                     this.open_modal(ActiveModal::AddRecurring, window, cx);
@@ -364,7 +364,7 @@ impl Navbar {
                 crate::state::MoneyTab::Savings => bar
                     .child(render_mobile_back_button(
                         "navbar-money-savings-back-btn",
-                        t(loc, "money_page.tab_savings"),
+                        t(loc, |m| m.money_page.tab_savings),
                         theme,
                         cx.listener(|this, _, _, cx| {
                             this.select_screen(Screen::Dashboard, cx);
@@ -374,7 +374,7 @@ impl Navbar {
                         Button::new("navbar-money-savings-add")
                             .size(ButtonSize::Sm)
                             .icon_start(AppIcon::Add)
-                            .label(t(loc, "money_page.add_short_btn"))
+                            .label(t(loc, |m| m.money_page.add_short_btn))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.open_modal(ActiveModal::AddPlan, window, cx);
@@ -400,10 +400,10 @@ impl Navbar {
                     .into_any_element();
             }
             let (proj_title, is_subpage) = match state.projects_filter {
-                crate::state::ProjectsFilter::All => (t(loc, "projects.title"), false),
-                crate::state::ProjectsFilter::Savings => (t(loc, "projects.tab_savings"), true),
-                crate::state::ProjectsFilter::Events => (t(loc, "projects.tab_events"), true),
-                crate::state::ProjectsFilter::Tasks => (t(loc, "projects.tab_tasks"), true),
+                crate::state::ProjectsFilter::All => (t(loc, |m| m.projects.title), false),
+                crate::state::ProjectsFilter::Savings => (t(loc, |m| m.projects.tab_savings), true),
+                crate::state::ProjectsFilter::Events => (t(loc, |m| m.projects.tab_events), true),
+                crate::state::ProjectsFilter::Tasks => (t(loc, |m| m.projects.tab_tasks), true),
             };
             return bar
                 .child(render_mobile_back_button(
@@ -422,7 +422,7 @@ impl Navbar {
                     Button::new("navbar-projects-add-btn")
                         .size(ButtonSize::Sm)
                         .icon_start(AppIcon::Add)
-                        .label(t(loc, "projects.new_short_btn"))
+                        .label(t(loc, |m| m.projects.new_short_btn))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_modal(ActiveModal::AddProject, window, cx);
@@ -435,7 +435,7 @@ impl Navbar {
             return bar
                 .child(render_mobile_back_button(
                     "navbar-reports-back-btn",
-                    t(loc, "report.title"),
+                    t(loc, |m| m.report.title),
                     theme,
                     cx.listener(|this, _, _, cx| {
                         this.select_screen(Screen::Dashboard, cx);
@@ -458,7 +458,7 @@ impl Navbar {
                             .unwrap_or(&m.full_name)
                             .to_string()
                     })
-                    .unwrap_or_else(|| t(loc, "members.detail_title"));
+                    .unwrap_or_else(|| t(loc, |m| m.members.detail_title));
                 return bar
                     .child(render_mobile_back_button(
                         "navbar-member-detail-back-btn",
@@ -476,7 +476,7 @@ impl Navbar {
             return bar
                 .child(render_mobile_back_button(
                     "navbar-members-back-btn",
-                    t(loc, "nav.members"),
+                    t(loc, |m| m.nav.members),
                     theme,
                     cx.listener(|this, _, _, cx| {
                         this.select_screen(Screen::Dashboard, cx);
@@ -486,7 +486,7 @@ impl Navbar {
                     Button::new("navbar-members-invite-btn")
                         .size(ButtonSize::Sm)
                         .icon_start(AppIcon::Add)
-                        .label(t(loc, "members.invite_short_btn"))
+                        .label(t(loc, |m| m.members.invite_short_btn))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_modal(ActiveModal::InviteMember, window, cx);
@@ -499,7 +499,7 @@ impl Navbar {
             return bar
                 .child(render_mobile_back_button(
                     "navbar-notifications-back-btn",
-                    t(loc, "notifications.title"),
+                    t(loc, |m| m.notifications.title),
                     theme,
                     cx.listener(|this, _, _, cx| {
                         this.toggle_notifications(cx);
@@ -595,7 +595,7 @@ pub(crate) fn build_workspace_menu_content(
     let active_family_id = state.active_scope.family_id();
 
     let mut personal_item =
-        DropdownMenuItem::new("navbar-ws-personal", t(loc, "scopes.personal_workspace"))
+        DropdownMenuItem::new("navbar-ws-personal", t(loc, |m| m.scopes.personal_workspace))
             .icon(AppIcon::PersonalWallet)
             .uppercase(false)
             .theme(theme)
@@ -612,7 +612,7 @@ pub(crate) fn build_workspace_menu_content(
     }
 
     let mut group = DropdownMenuGroup::new()
-        .child(DropdownMenuLabel::new(t(loc, "nav.workspaces_group")).theme(theme))
+        .child(DropdownMenuLabel::new(t(loc, |m| m.nav.workspaces_group)).theme(theme))
         .child(personal_item);
 
     for fam in &state.families {
@@ -637,7 +637,7 @@ pub(crate) fn build_workspace_menu_content(
     }
 
     let mut action_group = DropdownMenuGroup::new().child(
-        DropdownMenuItem::new("navbar-ws-create-join", t(loc, "members.setup_family_btn"))
+        DropdownMenuItem::new("navbar-ws-create-join", t(loc, |m| m.members.setup_family_btn))
             .icon(AppIcon::Add)
             .uppercase(false)
             .theme(theme)
@@ -648,7 +648,7 @@ pub(crate) fn build_workspace_menu_content(
 
     if include_search_action {
         action_group = action_group.child(
-            DropdownMenuItem::new("navbar-mobile-search", t(loc, "common.search"))
+            DropdownMenuItem::new("navbar-mobile-search", t(loc, |m| m.common.search))
                 .icon(AppIcon::Search)
                 .uppercase(false)
                 .theme(theme)

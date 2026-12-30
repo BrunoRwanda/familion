@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 
 use umuryango_core_domain::models::TransactionType;
-use umuryango_i18n::{t, t_args};
+use umuryango_i18n::{t, t_args, t_dyn};
 
 use crate::screens::dashboard::formatters::format_rwf;
 use crate::state::ReportPeriod;
@@ -61,15 +61,15 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
     );
 
     let scope_badge = if snap.is_family {
-        t(loc, "report.family_scope_title")
+        t(loc, |m| m.report.family_scope_title)
     } else {
-        t(loc, "report.personal_scope_title")
+        t(loc, |m| m.report.personal_scope_title)
     };
     c.fill_rect(820, 28, 336, 36, RGBA_PURPLE);
     c.draw_text_right(1140, 39, &truncate_chars(&scope_badge, 24), 2, RGBA_WHITE);
     let gen_str = t_args(
         loc,
-        "report.generated_at",
+        |m| m.report.generated_at,
         &[(
             "date",
             &snap.generated_at.format("%Y-%m-%d %H:%M").to_string(),
@@ -79,9 +79,9 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
 
     // Isolation / Audit Notice strip
     let notice = if snap.is_family {
-        t(loc, "report.family_audit_notice")
+        t(loc, |m| m.report.family_audit_notice)
     } else {
-        t(loc, "report.personal_isolation_notice")
+        t(loc, |m| m.report.personal_isolation_notice)
     };
     c.fill_rect(44, 152, 1112, 42, RGBA_SURFACE);
     c.stroke_rect(44, 152, 1112, 42, 2, RGBA_BORDER);
@@ -91,22 +91,22 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
     // 4 KPI Boxes
     let kpis = [
         (
-            t(loc, "report.opening_balance"),
+            t(loc, |m| m.report.opening_balance),
             format_rwf(snap.metrics.opening_balance),
             RGBA_DARK,
         ),
         (
-            t(loc, "report.external_income"),
+            t(loc, |m| m.report.external_income),
             format_rwf(snap.metrics.external_income),
             RGBA_TEAL,
         ),
         (
-            t(loc, "report.expenses"),
+            t(loc, |m| m.report.expenses),
             format_rwf(snap.metrics.expenses),
             RGBA_EXPENSE,
         ),
         (
-            t(loc, "report.closing_balance"),
+            t(loc, |m| m.report.closing_balance),
             format_rwf(snap.metrics.closing_balance),
             RGBA_DARK,
         ),
@@ -126,7 +126,7 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
     c.draw_text(
         62,
         356,
-        &truncate_chars(&t(loc, "report.net_cash_flow"), 26),
+        &truncate_chars(&t(loc, |m| m.report.net_cash_flow), 26),
         2,
         RGBA_TEXT_MUTED,
     );
@@ -148,7 +148,7 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
     c.draw_text(
         626,
         356,
-        &truncate_chars(&t(loc, "report.savings_rate"), 26),
+        &truncate_chars(&t(loc, |m| m.report.savings_rate), 26),
         2,
         RGBA_TEXT_MUTED,
     );
@@ -166,28 +166,28 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
     c.draw_text(
         62,
         452,
-        &truncate_chars(&t(loc, "report.money_velocity_title"), 42),
+        &truncate_chars(&t(loc, |m| m.report.money_velocity_title), 42),
         2,
         RGBA_DARK,
     );
     let velocities = [
         (
-            t(loc, "report.velocity_per_day"),
+            t(loc, |m| m.report.velocity_per_day),
             snap.metrics.income_velocity.per_day,
             snap.metrics.expense_velocity.per_day,
         ),
         (
-            t(loc, "report.velocity_per_week"),
+            t(loc, |m| m.report.velocity_per_week),
             snap.metrics.income_velocity.per_week,
             snap.metrics.expense_velocity.per_week,
         ),
         (
-            t(loc, "report.velocity_per_month"),
+            t(loc, |m| m.report.velocity_per_month),
             snap.metrics.income_velocity.per_month,
             snap.metrics.expense_velocity.per_month,
         ),
         (
-            t(loc, "report.velocity_per_year"),
+            t(loc, |m| m.report.velocity_per_year),
             snap.metrics.income_velocity.per_year,
             snap.metrics.expense_velocity.per_year,
         ),
@@ -206,7 +206,7 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
     c.draw_text(
         62,
         602,
-        &truncate_chars(&t(loc, chart_title_key), 36),
+        &truncate_chars(&t_dyn(loc, chart_title_key), 36),
         2,
         RGBA_DARK,
     );
@@ -254,7 +254,7 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
     c.draw_text(
         626,
         602,
-        &truncate_chars(&t(loc, "report.expenses_by_category"), 36),
+        &truncate_chars(&t(loc, |m| m.report.expenses_by_category), 36),
         2,
         RGBA_DARK,
     );
@@ -277,9 +277,9 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
     c.fill_rect(44, 952, 1112, 360, RGBA_SURFACE);
     c.stroke_rect(44, 952, 1112, 360, 2, RGBA_BORDER);
     let wallet_heading = if snap.is_family {
-        t(loc, "report.custody_who_holds_what")
+        t(loc, |m| m.report.custody_who_holds_what)
     } else {
-        t(loc, "report.personal_wallets_breakdown")
+        t(loc, |m| m.report.personal_wallets_breakdown)
     };
     c.draw_text(62, 972, &truncate_chars(&wallet_heading, 48), 2, RGBA_DARK);
     for (idx, w) in snap.wallets.iter().take(7).enumerate() {
@@ -302,14 +302,14 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
         c.draw_text(
             68,
             1352,
-            &truncate_chars(&t(loc, "report.handover_audit_title"), 48),
+            &truncate_chars(&t(loc, |m| m.report.handover_audit_title), 48),
             2,
             RGBA_DARK,
         );
         c.draw_text(
             68,
             1384,
-            &truncate_chars(&t(loc, "report.handover_audit_desc"), 80),
+            &truncate_chars(&t(loc, |m| m.report.handover_audit_desc), 80),
             2,
             RGBA_TEXT_MUTED,
         );
@@ -318,11 +318,11 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
             1422,
             &format!(
                 "{}: {} ({})",
-                t(loc, "report.handover_audit_total"),
+                t(loc, |m| m.report.handover_audit_total),
                 format_rwf(snap.metrics.handover_audit_total),
                 t_args(
                     loc,
-                    "report.handover_count_label",
+                    |m| m.report.handover_count_label,
                     &[("count", &snap.metrics.handover_count.to_string())]
                 )
             ),
@@ -335,14 +335,14 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
         c.draw_text(
             68,
             1354,
-            &truncate_chars(&t(loc, "report.true_net_worth_title"), 48),
+            &truncate_chars(&t(loc, |m| m.report.true_net_worth_title), 48),
             2,
             RGBA_DARK,
         );
         c.draw_text(
             68,
             1384,
-            &truncate_chars(&t(loc, "report.net_worth_formula"), 80),
+            &truncate_chars(&t(loc, |m| m.report.net_worth_formula), 80),
             2,
             RGBA_TEXT_MUTED,
         );
@@ -354,7 +354,7 @@ pub fn render_report_png(snap: &ReportSnapshot) -> Result<Vec<u8>, String> {
     c.draw_text(
         44,
         1562,
-        &truncate_chars(&t(loc, "report.footer_tagline"), 60),
+        &truncate_chars(&t(loc, |m| m.report.footer_tagline), 60),
         2,
         RGBA_BORDER,
     );

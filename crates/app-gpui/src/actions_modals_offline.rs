@@ -52,7 +52,7 @@ impl RootView {
         }
         self.state.active_modal = None;
         self.state
-            .set_toast(umuryango_i18n::t(locale, "wallets.wallet_created"), false);
+            .set_toast(umuryango_i18n::t(locale, |m| m.wallets.wallet_created), false);
         cx.notify();
     }
 
@@ -80,7 +80,7 @@ impl RootView {
         self.sync_android_local_reminders();
         self.state.active_modal = None;
         self.state
-            .set_toast(umuryango_i18n::t(locale, "loans.loan_created"), false);
+            .set_toast(umuryango_i18n::t(locale, |m| m.loans.loan_created), false);
         cx.notify();
     }
 
@@ -131,7 +131,7 @@ impl RootView {
         self.sync_android_local_reminders();
         self.state.active_modal = None;
         self.state
-            .set_toast(umuryango_i18n::t(locale, "loans.repayment_recorded"), false);
+            .set_toast(umuryango_i18n::t(locale, |m| m.loans.repayment_recorded), false);
         cx.notify();
     }
 
@@ -156,7 +156,7 @@ impl RootView {
         self.state.future_plans.insert(0, plan);
         self.state.active_modal = None;
         self.state.set_toast(
-            umuryango_i18n::t(locale, "future_plans.plan_created"),
+            umuryango_i18n::t(locale, |m| m.future_plans.plan_created),
             false,
         );
         cx.notify();
@@ -193,7 +193,7 @@ impl RootView {
         }
         self.state.active_modal = None;
         self.state.set_toast(
-            umuryango_i18n::t(locale, "future_plans.funds_allocated"),
+            umuryango_i18n::t(locale, |m| m.future_plans.funds_allocated),
             false,
         );
         cx.notify();

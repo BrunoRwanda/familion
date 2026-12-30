@@ -18,7 +18,7 @@ use umuryango_core_domain::models::RegisterPushTokenRequest;
 use umuryango_core_domain::models::{
     Loan, LoanStatus, NotificationPreferences, Project, ProjectItemKind, RecurringRule,
 };
-use umuryango_i18n::{Locale, t, t_args};
+use umuryango_i18n::{Locale, t, t_args, t_dyn};
 
 use crate::RootView;
 use crate::state::{CommitSubTab, MoneyTab, Screen};
@@ -442,7 +442,7 @@ pub fn collect_scheduled_reminders(
     }
 
     let now_ms = now_utc.timestamp_millis();
-    let title = t(locale, "notifications.push_title_plans_reminders");
+    let title = t(locale, |m| m.notifications.push_title_plans_reminders);
     let mut out = Vec::new();
 
     for project in projects {
@@ -471,7 +471,7 @@ pub fn collect_scheduled_reminders(
             title: title.clone(),
             body: t_args(
                 locale,
-                "notifications.push_reminder_project",
+                |m| m.notifications.push_reminder_project,
                 &[("title", &project.name)],
             ),
             target_screen: "projects",
@@ -498,7 +498,7 @@ pub fn collect_scheduled_reminders(
             title: title.clone(),
             body: t_args(
                 locale,
-                "notifications.push_reminder_recurring",
+                |m| m.notifications.push_reminder_recurring,
                 &[("title", &rule.title)],
             ),
             target_screen: "money",
@@ -526,7 +526,7 @@ pub fn collect_scheduled_reminders(
             title: title.clone(),
             body: t_args(
                 locale,
-                "notifications.push_reminder_loan",
+                |m| m.notifications.push_reminder_loan,
                 &[("counterparty", &loan.counterparty_name)],
             ),
             target_screen: "money",
@@ -601,7 +601,7 @@ impl RootView {
                 } else {
                     "notifications_settings.permission_denied_toast"
                 };
-                self.state.set_toast(t(locale, toast_key), !granted);
+                self.state.set_toast(t_dyn(locale, toast_key), !granted);
                 if granted && self.state.is_authenticated {
                     if let Err(err) = fetch_android_fcm_token() {
                         #[cfg(all(target_os = "android", feature = "native"))]

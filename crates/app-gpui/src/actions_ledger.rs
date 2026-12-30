@@ -58,7 +58,7 @@ impl RootView {
     pub fn open_quick_entry(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.state.active_user_permissions().can_transact {
             self.state.set_toast(
-                umuryango_i18n::t(self.state.locale, "members.access_restricted"),
+                umuryango_i18n::t(self.state.locale, |m| m.members.access_restricted),
                 true,
             );
             cx.notify();
@@ -122,7 +122,7 @@ impl RootView {
         };
         if !self.state.is_own_transaction(&tx) {
             self.state.set_toast(
-                umuryango_i18n::t(self.state.locale, "money_page.only_own_entry_error"),
+                umuryango_i18n::t(self.state.locale, |m| m.money_page.only_own_entry_error),
                 true,
             );
             cx.notify();
@@ -250,7 +250,7 @@ impl RootView {
                     self.complete_sms_capture_after_save(tx_id, cx);
                     self.state.show_quick_entry = false;
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "transactions.saved_offline"),
+                        umuryango_i18n::t(locale, |m| m.transactions.saved_offline),
                         false,
                     );
                 }
@@ -319,7 +319,7 @@ impl RootView {
                             this.complete_sms_capture_after_save(tx_id, cx);
                             this.state.show_quick_entry = false;
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "transactions.transaction_recorded"),
+                                umuryango_i18n::t(locale, |m| m.transactions.transaction_recorded),
                                 false,
                             );
                             cx.notify();
@@ -344,7 +344,7 @@ impl RootView {
                                         this.complete_sms_capture_after_save(tx_id, cx);
                                         this.state.show_quick_entry = false;
                                         this.state.set_toast(
-                                            umuryango_i18n::t(locale, "transactions.saved_offline"),
+                                            umuryango_i18n::t(locale, |m| m.transactions.saved_offline),
                                             false,
                                         );
                                     }
@@ -366,7 +366,7 @@ impl RootView {
         {
             let _ = tx;
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             cx.notify();
         }
     }
@@ -389,7 +389,7 @@ impl RootView {
         };
         if !self.state.is_own_transaction(&existing) {
             self.state.set_toast(
-                umuryango_i18n::t(locale, "money_page.only_own_entry_error"),
+                umuryango_i18n::t(locale, |m| m.money_page.only_own_entry_error),
                 true,
             );
             cx.notify();
@@ -412,7 +412,7 @@ impl RootView {
                     self.quick_entry_form.editing_tx_id = None;
                     self.state.show_quick_entry = false;
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "money_page.entry_updated_toast"),
+                        umuryango_i18n::t(locale, |m| m.money_page.entry_updated_toast),
                         false,
                     );
                 }
@@ -463,7 +463,7 @@ impl RootView {
                             this.quick_entry_form.editing_tx_id = None;
                             this.state.show_quick_entry = false;
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "money_page.entry_updated_toast"),
+                                umuryango_i18n::t(locale, |m| m.money_page.entry_updated_toast),
                                 false,
                             );
                             cx.notify();
@@ -477,7 +477,7 @@ impl RootView {
                                     this.quick_entry_form.editing_tx_id = None;
                                     this.state.show_quick_entry = false;
                                     this.state.set_toast(
-                                        umuryango_i18n::t(locale, "money_page.entry_updated_toast"),
+                                        umuryango_i18n::t(locale, |m| m.money_page.entry_updated_toast),
                                         false,
                                     );
                                 }
@@ -498,7 +498,7 @@ impl RootView {
         {
             let _ = draft_tx;
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             cx.notify();
         }
     }
@@ -519,7 +519,7 @@ impl RootView {
         };
         if !self.state.is_own_transaction(&existing) {
             self.state.set_toast(
-                umuryango_i18n::t(locale, "money_page.only_own_entry_error"),
+                umuryango_i18n::t(locale, |m| m.money_page.only_own_entry_error),
                 true,
             );
             cx.notify();
@@ -534,7 +534,7 @@ impl RootView {
         if is_offline_now {
             match self.apply_transaction_delete_offline(&existing, true) {
                 Ok(()) => self.state.set_toast(
-                    umuryango_i18n::t(locale, "money_page.entry_removed_toast"),
+                    umuryango_i18n::t(locale, |m| m.money_page.entry_removed_toast),
                     false,
                 ),
                 Err(msg) => self.state.set_toast(msg, true),
@@ -575,7 +575,7 @@ impl RootView {
                                 );
                             }
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "money_page.entry_removed_toast"),
+                                umuryango_i18n::t(locale, |m| m.money_page.entry_removed_toast),
                                 false,
                             );
                             cx.notify();
@@ -586,7 +586,7 @@ impl RootView {
                             this.state.sync_status = SyncStatus::Offline;
                             match this.apply_transaction_delete_offline(&existing, true) {
                                 Ok(()) => this.state.set_toast(
-                                    umuryango_i18n::t(locale, "money_page.entry_removed_toast"),
+                                    umuryango_i18n::t(locale, |m| m.money_page.entry_removed_toast),
                                     false,
                                 ),
                                 Err(msg) => this.state.set_toast(msg, true),
@@ -605,7 +605,7 @@ impl RootView {
         #[cfg(target_arch = "wasm32")]
         {
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             cx.notify();
         }
     }

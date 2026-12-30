@@ -155,14 +155,14 @@ impl RootView {
             .any(|f| f.id == family_id && f.role == FamilyRole::Head);
         if !is_head {
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.unauthorized_role"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.unauthorized_role), true);
             cx.notify();
             return;
         }
         let name = self.state.settings_family_name_draft.trim().to_string();
         if name.is_empty() {
             self.state.set_toast(
-                umuryango_i18n::t(locale, "onboarding.family_name_required"),
+                umuryango_i18n::t(locale, |m| m.onboarding.family_name_required),
                 true,
             );
             cx.notify();
@@ -197,7 +197,7 @@ impl RootView {
                             }
                             this.state.settings_inputs_dirty = true;
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "settings.family_updated"),
+                                umuryango_i18n::t(locale, |m| m.settings.family_updated),
                                 false,
                             );
                             this.refresh_active_scope(cx);
@@ -219,7 +219,7 @@ impl RootView {
         {
             let _ = description;
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             cx.notify();
         }
     }
@@ -239,14 +239,14 @@ impl RootView {
             .any(|f| f.id == family_id && f.role == FamilyRole::Head);
         if !is_head {
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.unauthorized_role"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.unauthorized_role), true);
             cx.notify();
             return;
         }
         let phone = match normalize_rw_phone_input(&self.state.settings_family_invite_phone) {
             Ok(p) => p,
             Err(key) => {
-                self.state.set_toast(umuryango_i18n::t(locale, key), true);
+                self.state.set_toast(umuryango_i18n::t_dyn(locale, key), true);
                 cx.notify();
                 return;
             }
@@ -259,7 +259,7 @@ impl RootView {
             .any(|m| m.phone == phone && m.is_active)
         {
             self.state
-                .set_toast(umuryango_i18n::t(locale, "settings.already_member"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.settings.already_member), true);
             cx.notify();
             return;
         }
@@ -283,7 +283,7 @@ impl RootView {
                             this.state.settings_family_invite_phone.clear();
                             this.state.settings_inputs_dirty = true;
                             this.state
-                                .set_toast(umuryango_i18n::t(locale, "members.invite_sent"), false);
+                                .set_toast(umuryango_i18n::t(locale, |m| m.members.invite_sent), false);
                             this.refresh_settings_family_members(cx);
                         }
                         Err(err) => {
@@ -302,7 +302,7 @@ impl RootView {
         #[cfg(target_arch = "wasm32")]
         {
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             cx.notify();
         }
     }
@@ -334,7 +334,7 @@ impl RootView {
             && role != FamilyRole::Head
         {
             self.state.set_toast(
-                umuryango_i18n::t(locale, "errors.cannot_demote_family_creator"),
+                umuryango_i18n::t(locale, |m| m.errors.cannot_demote_family_creator),
                 true,
             );
             cx.notify();
@@ -356,7 +356,7 @@ impl RootView {
                     match res {
                         Ok(()) => {
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "members.role_updated"),
+                                umuryango_i18n::t(locale, |m| m.members.role_updated),
                                 false,
                             );
                             this.refresh_settings_family_members(cx);
@@ -379,7 +379,7 @@ impl RootView {
         {
             let _ = (family_id, member_id, role);
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             cx.notify();
         }
     }
@@ -409,7 +409,7 @@ impl RootView {
             && member.user_id == creator_id
         {
             self.state.set_toast(
-                umuryango_i18n::t(locale, "errors.cannot_remove_family_creator"),
+                umuryango_i18n::t(locale, |m| m.errors.cannot_remove_family_creator),
                 true,
             );
             cx.notify();
@@ -434,7 +434,7 @@ impl RootView {
                                 .settings_family_members
                                 .retain(|m| m.id != member_id);
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "settings.member_removed"),
+                                umuryango_i18n::t(locale, |m| m.settings.member_removed),
                                 false,
                             );
                             this.refresh_active_scope(cx);
@@ -456,7 +456,7 @@ impl RootView {
         {
             let _ = (family_id, member_id);
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             cx.notify();
         }
     }
@@ -512,13 +512,13 @@ impl RootView {
         let locale = self.state.locale;
         if !self.state.notification_prefs.phone_notifications_enabled {
             self.state.set_toast(
-                umuryango_i18n::t(locale, "notifications_settings.test_disabled_toast"),
+                umuryango_i18n::t(locale, |m| m.notifications_settings.test_disabled_toast),
                 true,
             );
             cx.notify();
             return;
         }
-        let msg = umuryango_i18n::t(locale, "notifications_settings.test_sent_toast");
+        let msg = umuryango_i18n::t(locale, |m| m.notifications_settings.test_sent_toast);
         self.state.notifications.insert(
             0,
             crate::state::NotificationItem {
@@ -661,7 +661,7 @@ impl RootView {
                         Ok(()) => {
                             this.state.user_devices.retain(|d| d.id != device_id);
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "settings.device_revoked"),
+                                umuryango_i18n::t(locale, |m| m.settings.device_revoked),
                                 false,
                             );
                         }
@@ -682,7 +682,7 @@ impl RootView {
         {
             let _ = device_id;
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             cx.notify();
         }
     }

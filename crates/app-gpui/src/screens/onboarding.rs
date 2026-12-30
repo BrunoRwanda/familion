@@ -105,24 +105,24 @@ impl OnboardingScreen {
         let (step_key, title, step_body) = match state.onboarding_step {
             OnboardingStep::Choose => (
                 "choose",
-                umuryango_i18n::t(state.locale, "onboarding.choose_title").to_uppercase(),
+                umuryango_i18n::t(state.locale, |m| m.onboarding.choose_title).to_uppercase(),
                 Self::render_choose_page(state, layout.stack_gap, theme, cx).into_any_element(),
             ),
             OnboardingStep::CreateFamily => (
                 "create",
-                Translator::t(state.locale, terms::CREATE_FAMILY, None).to_uppercase(),
+                Translator::t_dyn(state.locale, terms::CREATE_FAMILY, None).to_uppercase(),
                 Self::render_create_family_page(state, inputs, layout.stack_gap, theme, cx)
                     .into_any_element(),
             ),
             OnboardingStep::FamilyCreated => (
                 "created",
-                umuryango_i18n::t(state.locale, "onboarding.family_created_title").to_uppercase(),
+                umuryango_i18n::t(state.locale, |m| m.onboarding.family_created_title).to_uppercase(),
                 Self::render_family_created_page(state, layout.stack_gap, theme, cx)
                     .into_any_element(),
             ),
             OnboardingStep::JoinFamily => (
                 "join",
-                Translator::t(state.locale, terms::JOIN_FAMILY, None).to_uppercase(),
+                Translator::t_dyn(state.locale, terms::JOIN_FAMILY, None).to_uppercase(),
                 Self::render_join_family_page(state, inputs, layout.stack_gap, theme, cx)
                     .into_any_element(),
             ),
@@ -409,13 +409,13 @@ impl OnboardingScreen {
                             .text_sm()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(on_primary)
-                            .child(Translator::t(locale, terms::CREATE_FAMILY, None)),
+                            .child(Translator::t_dyn(locale, terms::CREATE_FAMILY, None)),
                     )
                     .child(
                         div()
                             .text_xs()
                             .text_color(on_primary_sub)
-                            .child(umuryango_i18n::t(locale, "onboarding.create_family_desc")),
+                            .child(umuryango_i18n::t(locale, |m| m.onboarding.create_family_desc)),
                     ),
             );
 
@@ -471,13 +471,13 @@ impl OnboardingScreen {
                             .text_sm()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(on_secondary)
-                            .child(Translator::t(locale, terms::JOIN_FAMILY, None)),
+                            .child(Translator::t_dyn(locale, terms::JOIN_FAMILY, None)),
                     )
                     .child(
                         div()
                             .text_xs()
                             .text_color(on_secondary_sub)
-                            .child(umuryango_i18n::t(locale, "onboarding.join_family_desc")),
+                            .child(umuryango_i18n::t(locale, |m| m.onboarding.join_family_desc)),
                     ),
             );
 
@@ -507,7 +507,7 @@ impl OnboardingScreen {
             .text_sm()
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(theme.text_primary)
-            .child(umuryango_i18n::t(locale, "onboarding.continue_personal"));
+            .child(umuryango_i18n::t(locale, |m| m.onboarding.continue_personal));
 
         if state.is_busy {
             personal_btn = personal_btn.opacity(0.6);
@@ -560,7 +560,7 @@ impl OnboardingScreen {
                         format!("{select_id_prefix}-{gender_scope_key}-{}", rel.slug()).into(),
                     ),
                     rel.slug(),
-                    umuryango_i18n::t(locale, rel.i18n_key()),
+                    umuryango_i18n::t_dyn(locale, rel.i18n_key()),
                 )
             })
             .collect();
@@ -580,7 +580,7 @@ impl OnboardingScreen {
         .disabled(state.is_busy)
         .placeholder(umuryango_i18n::t(
             locale,
-            "onboarding.select_role_placeholder",
+            |m| m.onboarding.select_role_placeholder,
         ))
         .theme(theme)
         .items(role_items)
@@ -602,9 +602,9 @@ impl OnboardingScreen {
     ) -> impl IntoElement {
         let locale = state.locale;
         let submit_label = if state.is_busy {
-            umuryango_i18n::t(locale, "onboarding.creating_family")
+            umuryango_i18n::t(locale, |m| m.onboarding.creating_family)
         } else {
-            umuryango_i18n::t(locale, "onboarding.create_btn")
+            umuryango_i18n::t(locale, |m| m.onboarding.create_btn)
         };
 
         div()
@@ -615,7 +615,7 @@ impl OnboardingScreen {
             .gap(px(stack_gap))
             .child(render_floating_text_input(
                 "onboarding-family-name-input",
-                Translator::t(locale, terms::FAMILY_NAME, None),
+                Translator::t_dyn(locale, terms::FAMILY_NAME, None),
                 &inputs.family_name,
                 state.is_busy,
                 theme,
@@ -674,7 +674,7 @@ impl OnboardingScreen {
             .collect();
 
         let code_for_copy = raw_code.to_string();
-        let copy_feedback = umuryango_i18n::t(locale, "members.code_copied");
+        let copy_feedback = umuryango_i18n::t(locale, |m| m.members.code_copied);
 
         let surface_border = field_border_color(theme, false);
         let slot_bg = if is_dark {
@@ -708,7 +708,7 @@ impl OnboardingScreen {
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text_muted)
                             .child(
-                                umuryango_i18n::t(locale, "onboarding.family_invite_code_label")
+                                umuryango_i18n::t(locale, |m| m.onboarding.family_invite_code_label)
                                     .to_uppercase(),
                             ),
                     )
@@ -746,7 +746,7 @@ impl OnboardingScreen {
                         div()
                             .text_xs()
                             .text_color(theme.text_muted)
-                            .child(umuryango_i18n::t(locale, "onboarding.share_code_hint")),
+                            .child(umuryango_i18n::t(locale, |m| m.onboarding.share_code_hint)),
                     )
                     .child(
                         div()
@@ -773,7 +773,7 @@ impl OnboardingScreen {
                                     .text_color(copy_fg),
                             )
                             .child(
-                                umuryango_i18n::t(locale, "onboarding.copy_code_btn")
+                                umuryango_i18n::t(locale, |m| m.onboarding.copy_code_btn)
                                     .to_uppercase(),
                             )
                             .on_click(cx.listener(move |this, _, _, cx| {
@@ -787,7 +787,7 @@ impl OnboardingScreen {
             )
             .child(render_primary_cta(
                 "onboarding-continue-to-family-btn",
-                umuryango_i18n::t(locale, "onboarding.continue_to_family"),
+                umuryango_i18n::t(locale, |m| m.onboarding.continue_to_family),
                 state.is_busy,
                 theme,
                 cx.listener(|this, _, window, cx| {
@@ -805,9 +805,9 @@ impl OnboardingScreen {
     ) -> impl IntoElement {
         let locale = state.locale;
         let submit_label = if state.is_busy {
-            umuryango_i18n::t(locale, "onboarding.sending_request")
+            umuryango_i18n::t(locale, |m| m.onboarding.sending_request)
         } else {
-            umuryango_i18n::t(locale, "onboarding.request_join_btn")
+            umuryango_i18n::t(locale, |m| m.onboarding.request_join_btn)
         };
 
         div()
@@ -822,7 +822,7 @@ impl OnboardingScreen {
                     .text_xs()
                     .text_color(theme.text_muted)
                     .text_center()
-                    .child(Translator::t(locale, terms::ENTER_4_CHAR_CODE, None)),
+                    .child(Translator::t_dyn(locale, terms::ENTER_4_CHAR_CODE, None)),
             )
             .child(
                 InputOTP::new(&inputs.join_code)
@@ -851,7 +851,7 @@ impl OnboardingScreen {
                     .text_xs()
                     .text_color(theme.text_muted)
                     .text_center()
-                    .child(umuryango_i18n::t(locale, "onboarding.join_request_hint")),
+                    .child(umuryango_i18n::t(locale, |m| m.onboarding.join_request_hint)),
             )
             .child(
                 div()
@@ -916,16 +916,16 @@ mod tests {
             "members.decline_request_btn",
             "members.pending_approval_badge",
         ] {
-            let en = umuryango_i18n::t(Locale::En, key);
-            let rw = umuryango_i18n::t(Locale::Rw, key);
+            let en = umuryango_i18n::t_dyn(Locale::En, key);
+            let rw = umuryango_i18n::t_dyn(Locale::Rw, key);
             assert_ne!(en, key, "Missing English key {key}");
             assert_ne!(rw, key, "Missing Kinyarwanda key {key}");
         }
 
         for rel in FamilyRelationship::ALL_ROLES {
             let key = rel.i18n_key();
-            let en = umuryango_i18n::t(Locale::En, key);
-            let rw = umuryango_i18n::t(Locale::Rw, key);
+            let en = umuryango_i18n::t_dyn(Locale::En, key);
+            let rw = umuryango_i18n::t_dyn(Locale::Rw, key);
             assert_ne!(en, key, "Missing English key {key}");
             assert_ne!(rw, key, "Missing Kinyarwanda key {key}");
         }

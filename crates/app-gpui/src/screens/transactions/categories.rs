@@ -89,7 +89,7 @@ fn build_kind_breakdown_rows(
         if matches_kind && tx.amount > Decimal::ZERO {
             let key = tx.category.trim().to_lowercase();
             let display = if tx.category.trim().is_empty() {
-                t(state.locale, "transactions.general")
+                t(state.locale, |m| m.transactions.general)
             } else {
                 tx.category.trim().to_string()
             };
@@ -236,7 +236,7 @@ pub fn render_categories_tab(
             .justify_center()
             .text_xs()
             .text_color(theme.text_muted)
-            .child(t(locale, "money_page.no_matching_entries"))
+            .child(t(locale, |m| m.money_page.no_matching_entries))
             .into_any_element()
     } else if is_mobile {
         div()
@@ -267,35 +267,35 @@ pub fn render_categories_tab(
                         .theme(theme)
                         .child(
                             TableHead::new()
-                                .label(t(locale, "money_page.col_category"))
+                                .label(t(locale, |m| m.money_page.col_category))
                                 .flex_1()
                                 .min_w(px(160.0))
                                 .theme(theme),
                         )
                         .child(
                             TableHead::new()
-                                .label(t(locale, "money_page.col_type"))
+                                .label(t(locale, |m| m.money_page.col_type))
                                 .flex_none()
                                 .w(px(110.0))
                                 .theme(theme),
                         )
                         .child(
                             TableHead::new()
-                                .label(t(locale, "money_page.col_tx_count"))
+                                .label(t(locale, |m| m.money_page.col_tx_count))
                                 .flex_none()
                                 .w(px(80.0))
                                 .theme(theme),
                         )
                         .child(
                             TableHead::new()
-                                .label(t(locale, "money_page.col_share"))
+                                .label(t(locale, |m| m.money_page.col_share))
                                 .flex_none()
                                 .w(px(72.0))
                                 .theme(theme),
                         )
                         .child(
                             TableHead::new()
-                                .label(t(locale, "money_page.col_amount"))
+                                .label(t(locale, |m| m.money_page.col_amount))
                                 .flex_none()
                                 .w(px(136.0))
                                 .align_right()
@@ -303,7 +303,7 @@ pub fn render_categories_tab(
                         )
                         .child(
                             TableHead::new()
-                                .label(t(locale, "money_page.col_actions"))
+                                .label(t(locale, |m| m.money_page.col_actions))
                                 .flex_none()
                                 .w(px(250.0))
                                 .align_right()
@@ -352,9 +352,9 @@ fn render_mobile_category_row(
     let is_inc = row.kind == CategoryKind::Income;
     let is_active = row.is_active;
     let type_label = if is_inc {
-        t(locale, "money_page.legend_income")
+        t(locale, |m| m.money_page.legend_income)
     } else {
-        t(locale, "money_page.legend_expenses")
+        t(locale, |m| m.money_page.legend_expenses)
     };
     let cat_name = row.name.clone();
     let row_kind = row.kind;
@@ -425,7 +425,7 @@ fn render_mobile_category_row(
                         .border_color(theme.border_subtle)
                         .text_size(px(10.0))
                         .text_color(theme.text_muted)
-                        .child(t(locale, "categories.status_disabled"))
+                        .child(t(locale, |m| m.categories.status_disabled))
                 })),
         )
         .child(
@@ -495,9 +495,9 @@ fn render_category_breakdown_row(
     let locale = state.locale;
     let is_inc = row.kind == CategoryKind::Income;
     let type_label = if is_inc {
-        t(locale, "money_page.legend_income")
+        t(locale, |m| m.money_page.legend_income)
     } else {
-        t(locale, "money_page.legend_expenses")
+        t(locale, |m| m.money_page.legend_expenses)
     };
     let (badge_bg, badge_border, badge_fg) = if is_inc {
         (
@@ -556,7 +556,7 @@ fn render_category_breakdown_row(
                 .border_color(theme.border_subtle)
                 .text_xs()
                 .text_color(theme.text_muted)
-                .child(t(locale, "categories.status_disabled"))
+                .child(t(locale, |m| m.categories.status_disabled))
         }));
 
     if is_active {
@@ -671,9 +671,9 @@ fn render_category_actions(
 ) -> impl IntoElement {
     if let Some(cat_id) = owned_category_id {
         let toggle_label = if is_active {
-            t(locale, "categories.disable_action")
+            t(locale, |m| m.categories.disable_action)
         } else {
-            t(locale, "categories.enable_action")
+            t(locale, |m| m.categories.enable_action)
         };
         let can_delete = !has_any_tx_relationship;
 
@@ -687,7 +687,7 @@ fn render_category_actions(
                 Button::new(format!("cat-edit-btn-{idx}"))
                     .outline()
                     .size(ButtonSize::Xs)
-                    .label(t(locale, "categories.update_action"))
+                    .label(t(locale, |m| m.categories.update_action))
                     .theme(theme)
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.open_edit_money_category_dialog(
@@ -712,7 +712,7 @@ fn render_category_actions(
                 Button::new(format!("cat-delete-btn-{idx}"))
                     .destructive()
                     .size(ButtonSize::Xs)
-                    .label(t(locale, "categories.delete_action"))
+                    .label(t(locale, |m| m.categories.delete_action))
                     .theme(theme)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.delete_money_category(cat_id, cx);

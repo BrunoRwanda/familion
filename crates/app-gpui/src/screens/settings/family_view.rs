@@ -4,7 +4,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
 use umuryango_core_domain::models::{FamilyRelationship, FamilyRole};
-use umuryango_i18n::{t, t_args};
+use umuryango_i18n::{t, t_args, t_dyn};
 
 use super::family_setup_card;
 use super::inputs::SettingsScreenInputs;
@@ -62,7 +62,7 @@ pub(super) fn render(
         } else {
             AppIcon::Add
         })
-        .label(t(loc, "members.setup_family_btn"))
+        .label(t(loc, |m| m.members.setup_family_btn))
         .theme(theme)
         .on_click(cx.listener(|this, _, _, cx| {
             this.toggle_settings_family_setup(cx);
@@ -85,16 +85,16 @@ pub(super) fn render(
                     .text_sm()
                     .font_weight(FontWeight::BOLD)
                     .text_color(theme.text_primary)
-                    .child(t(loc, "settings.family_title")),
+                    .child(t(loc, |m| m.settings.family_title)),
             )
             .child(toggle_setup_btn);
 
         let family_cards = state.families.iter().map(|fam| {
             let fam_id = fam.id;
             let role_label = match fam.role {
-                FamilyRole::Head => t(loc, "members.role_head_short"),
-                FamilyRole::Custodian => t(loc, "members.role_custodian_short"),
-                FamilyRole::Member => t(loc, "members.role_member_short"),
+                FamilyRole::Head => t(loc, |m| m.members.role_head_short),
+                FamilyRole::Custodian => t(loc, |m| m.members.role_custodian_short),
+                FamilyRole::Member => t(loc, |m| m.members.role_member_short),
             };
             let subtitle = fam
                 .description
@@ -197,7 +197,7 @@ pub(super) fn render(
 
     let admin_cards = if is_head {
         let code_banner = invite_code.map(|code| {
-            let feedback = t(loc, "members.code_copied");
+            let feedback = t(loc, |m| m.members.code_copied);
             let code_for_copy = code.clone();
             div()
                 .flex()
@@ -219,7 +219,7 @@ pub(super) fn render(
                             div()
                                 .text_xs()
                                 .text_color(theme.text_muted)
-                                .child(t(loc, "members.invite_code_label")),
+                                .child(t(loc, |m| m.members.invite_code_label)),
                         )
                         .child(
                             div()
@@ -234,7 +234,7 @@ pub(super) fn render(
                         .outline()
                         .size(ButtonSize::Sm)
                         .icon_start(AppIcon::Copy)
-                        .label(t(loc, "members.copy_code"))
+                        .label(t(loc, |m| m.members.copy_code))
                         .theme(theme)
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.copy_to_clipboard(code_for_copy.clone(), feedback.clone(), cx);
@@ -258,7 +258,7 @@ pub(super) fn render(
                     Button::new("settings-add-member-btn")
                         .w_full()
                         .icon_start(AppIcon::UserPlus)
-                        .label(t(loc, "settings.add_member_btn"))
+                        .label(t(loc, |m| m.settings.add_member_btn))
                         .loading(busy)
                         .disabled(busy)
                         .theme(theme)
@@ -284,7 +284,7 @@ pub(super) fn render(
                 .child(
                     Button::new("settings-add-member-btn")
                         .icon_start(AppIcon::UserPlus)
-                        .label(t(loc, "settings.add_member_btn"))
+                        .label(t(loc, |m| m.settings.add_member_btn))
                         .loading(busy)
                         .disabled(busy)
                         .theme(theme)
@@ -309,7 +309,7 @@ pub(super) fn render(
                         .theme(theme)
                         .child(
                             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                                CardTitle::new(t(loc, "settings.family_details"))
+                                CardTitle::new(t(loc, |m| m.settings.family_details))
                                     .text_base()
                                     .theme(theme),
                             ),
@@ -323,7 +323,7 @@ pub(super) fn render(
                                 .child(
                                     render_floating_text_input(
                                         "settings-fam-name-input",
-                                        t(loc, "onboarding.family_name"),
+                                        t(loc, |m| m.onboarding.family_name),
                                         &inputs.family_name,
                                         busy,
                                         theme,
@@ -337,7 +337,7 @@ pub(super) fn render(
                                         .flex_col()
                                         .gap(px(6.0))
                                         .child(
-                                            Label::new(t(loc, "common.description")).theme(theme),
+                                            Label::new(t(loc, |m| m.common.description)).theme(theme),
                                         )
                                         .child(
                                             Textarea::new(&inputs.family_desc)
@@ -351,7 +351,7 @@ pub(super) fn render(
                                     Button::new("settings-save-family-btn")
                                         .w_full()
                                         .icon_start(AppIcon::Check)
-                                        .label(t(loc, "settings.save_family"))
+                                        .label(t(loc, |m| m.settings.save_family))
                                         .loading(busy)
                                         .disabled(busy)
                                         .theme(theme)
@@ -371,7 +371,7 @@ pub(super) fn render(
                         .theme(theme)
                         .child(
                             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                                CardTitle::new(t(loc, "settings.add_member_title"))
+                                CardTitle::new(t(loc, |m| m.settings.add_member_title))
                                     .text_base()
                                     .theme(theme),
                             ),
@@ -386,7 +386,7 @@ pub(super) fn render(
                                     div()
                                         .text_xs()
                                         .text_color(theme.text_muted)
-                                        .child(t(loc, "settings.add_member_hint")),
+                                        .child(t(loc, |m| m.settings.add_member_hint)),
                                 )
                                 .child(add_member_row),
                         ),
@@ -424,7 +424,7 @@ pub(super) fn render(
                                 div()
                                     .text_xs()
                                     .text_color(theme.text_muted)
-                                    .child(t(loc, "settings.family_admin_only_hint")),
+                                    .child(t(loc, |m| m.settings.family_admin_only_hint)),
                             ),
                     ),
             ),
@@ -443,7 +443,7 @@ pub(super) fn render(
                 CardHeader::new().size(CardSize::Sm).theme(theme).child(
                     CardTitle::new(format!(
                         "{} ({})",
-                        t(loc, "members.join_requests_title"),
+                        t(loc, |m| m.members.join_requests_title),
                         state.settings_family_join_requests.len()
                     ))
                     .text_base()
@@ -464,10 +464,10 @@ pub(super) fn render(
                             .filter(|s| !s.trim().is_empty())
                             .map(|raw| {
                                 FamilyRelationship::from_slug(raw)
-                                    .map(|r| t(loc, r.i18n_key()))
+                                    .map(|r| t_dyn(loc, r.i18n_key()))
                                     .unwrap_or_else(|| raw.to_string())
                             })
-                            .unwrap_or_else(|| t(loc, FamilyRelationship::Other.i18n_key()));
+                            .unwrap_or_else(|| t_dyn(loc, FamilyRelationship::Other.i18n_key()));
 
                         let actions = if is_head {
                             div()
@@ -480,7 +480,7 @@ pub(super) fn render(
                                     Button::new(format!("settings-accept-req-{req_id}"))
                                         .size(ButtonSize::Xs)
                                         .icon_start(AppIcon::Check)
-                                        .label(t(loc, "members.accept_request_btn"))
+                                        .label(t(loc, |m| m.members.accept_request_btn))
                                         .bg(theme.income_color)
                                         .disabled(busy)
                                         .theme(theme)
@@ -493,7 +493,7 @@ pub(super) fn render(
                                         .destructive()
                                         .size(ButtonSize::Xs)
                                         .icon_start(AppIcon::Close)
-                                        .label(t(loc, "members.decline_request_btn"))
+                                        .label(t(loc, |m| m.members.decline_request_btn))
                                         .disabled(busy)
                                         .theme(theme)
                                         .on_click(cx.listener(move |this, _, _, cx| {
@@ -502,7 +502,7 @@ pub(super) fn render(
                                 )
                                 .into_any_element()
                         } else {
-                            Badge::new(t(loc, "members.pending_approval_badge"))
+                            Badge::new(t(loc, |m| m.members.pending_approval_badge))
                                 .secondary()
                                 .theme(theme)
                                 .into_any_element()
@@ -581,7 +581,7 @@ pub(super) fn render(
             CardHeader::new().size(CardSize::Sm).theme(theme).child(
                 CardTitle::new(t_args(
                     loc,
-                    "dashboard.members_count_title",
+                    |m| m.dashboard.members_count_title,
                     &[("count", &members_count.to_string())],
                 ))
                 .text_base()
@@ -599,7 +599,7 @@ pub(super) fn render(
                         div()
                             .text_xs()
                             .text_color(theme.text_muted)
-                            .child(t(loc, "members.no_members"))
+                            .child(t(loc, |m| m.members.no_members))
                             .into_any_element(),
                     ]
                 } else {
@@ -610,9 +610,9 @@ pub(super) fn render(
                             let member_id = member.id;
                             let is_creator = creator_id == Some(member.user_id);
                             let role_short = match member.role {
-                                FamilyRole::Head => t(loc, "members.role_head_short"),
-                                FamilyRole::Custodian => t(loc, "members.role_custodian_short"),
-                                FamilyRole::Member => t(loc, "members.role_member_short"),
+                                FamilyRole::Head => t(loc, |m| m.members.role_head_short),
+                                FamilyRole::Custodian => t(loc, |m| m.members.role_custodian_short),
+                                FamilyRole::Member => t(loc, |m| m.members.role_member_short),
                             };
                             let action_controls = if is_head && !is_creator {
                                 let role_buttons = [
@@ -628,7 +628,7 @@ pub(super) fn render(
                                         r.as_str()
                                     ))
                                     .size(ButtonSize::Xs)
-                                    .label(t(loc, r_key))
+                                    .label(t_dyn(loc, r_key))
                                     .disabled(busy || selected)
                                     .theme(theme)
                                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -655,7 +655,7 @@ pub(super) fn render(
                                             .destructive()
                                             .size(ButtonSize::Xs)
                                             .icon_start(AppIcon::UserRemove)
-                                            .label(t(loc, "settings.remove_member"))
+                                            .label(t(loc, |m| m.settings.remove_member))
                                             .disabled(busy)
                                             .theme(theme)
                                             .on_click(cx.listener(move |this, _, _, cx| {
@@ -729,7 +729,7 @@ pub(super) fn render(
                                                 .gap(px(6.0))
                                                 .flex_shrink_0()
                                                 .children(is_creator.then(|| {
-                                                    Badge::new(t(loc, "settings.creator_badge"))
+                                                    Badge::new(t(loc, |m| m.settings.creator_badge))
                                                         .icon_start(AppIcon::Shield)
                                                         .theme(theme)
                                                 }))

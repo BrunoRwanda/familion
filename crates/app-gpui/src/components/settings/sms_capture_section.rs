@@ -55,7 +55,7 @@ impl SmsCaptureSection {
             .theme(theme)
             .child(
                 CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                    CardTitle::new(t(loc, "sms_capture.section_title"))
+                    CardTitle::new(t(loc, |m| m.sms_capture.section_title))
                         .text_base()
                         .theme(theme),
                 ),
@@ -92,14 +92,14 @@ impl SmsCaptureSection {
                                             .text_size(px(13.0))
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .text_color(theme.text_primary)
-                                            .child(t(loc, "sms_capture.toggle_label")),
+                                            .child(t(loc, |m| m.sms_capture.toggle_label)),
                                     )
                                     .child(
                                         div()
                                             .w_full()
                                             .text_size(px(11.0))
                                             .text_color(theme.text_muted)
-                                            .child(t(loc, "sms_capture.toggle_desc")),
+                                            .child(t(loc, |m| m.sms_capture.toggle_desc)),
                                     ),
                             )
                             .child(
@@ -129,13 +129,13 @@ impl SmsCaptureSection {
                                     .text_size(px(13.0))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme.text_primary)
-                                    .child(t(loc, "sms_capture.disclosure_title")),
+                                    .child(t(loc, |m| m.sms_capture.disclosure_title)),
                             )
                             .child(
                                 div()
                                     .text_size(px(12.0))
                                     .text_color(theme.text_secondary)
-                                    .child(t(loc, "sms_capture.disclosure_body")),
+                                    .child(t(loc, |m| m.sms_capture.disclosure_body)),
                             )
                             .child(
                                 div()
@@ -147,7 +147,7 @@ impl SmsCaptureSection {
                                             .variant(ButtonVariant::Default)
                                             .size(ButtonSize::Sm)
                                             .theme(theme)
-                                            .label(t(loc, "sms_capture.disclosure_continue"))
+                                            .label(t(loc, |m| m.sms_capture.disclosure_continue))
                                             .on_click(move |_, _, cx| {
                                                 view_disc_ok.update(cx, |this, cx| {
                                                     this.confirm_sms_disclosure(cx);
@@ -159,7 +159,7 @@ impl SmsCaptureSection {
                                             .variant(ButtonVariant::Ghost)
                                             .size(ButtonSize::Sm)
                                             .theme(theme)
-                                            .label(t(loc, "sms_capture.disclosure_cancel"))
+                                            .label(t(loc, |m| m.sms_capture.disclosure_cancel))
                                             .on_click(move |_, _, cx| {
                                                 view_disc_cancel.update(cx, |this, cx| {
                                                     this.sms_capture.show_disclosure = false;
@@ -187,14 +187,14 @@ impl SmsCaptureSection {
                                             .flex_1()
                                             .text_size(px(12.0))
                                             .text_color(theme.text_secondary)
-                                            .child(t(loc, "sms_capture.permission_required")),
+                                            .child(t(loc, |m| m.sms_capture.permission_required)),
                                     )
                                     .child(
                                         Button::new("sms-grant-perm-btn")
                                             .variant(ButtonVariant::Default)
                                             .size(ButtonSize::Xs)
                                             .theme(theme)
-                                            .label(t(loc, "sms_capture.grant_permission"))
+                                            .label(t(loc, |m| m.sms_capture.grant_permission))
                                             .on_click(move |_, _, cx| {
                                                 view_perm.update(cx, |this, cx| {
                                                     let _ = request_sms_permission();
@@ -222,14 +222,14 @@ impl SmsCaptureSection {
                                             .text_size(px(12.0))
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .text_color(theme.text_secondary)
-                                            .child(t(loc, "sms_capture.senders_title")),
+                                            .child(t(loc, |m| m.sms_capture.senders_title)),
                                     )
                                     .child(
                                         Button::new("sms-add-sender-toggle")
                                             .variant(ButtonVariant::Outline)
                                             .size(ButtonSize::Xs)
                                             .theme(theme)
-                                            .label(t(loc, "sms_capture.add_sender_btn"))
+                                            .label(t(loc, |m| m.sms_capture.add_sender_btn))
                                             .on_click(move |_, _, cx| {
                                                 view_add_toggle.update(cx, |this, cx| {
                                                     this.sms_capture.add_sender_open =
@@ -266,11 +266,11 @@ impl SmsCaptureSection {
                             .border_color(theme.border_subtle)
                             .focus_border_color(theme.primary_hover)
                             .max_content_height(220.0)
-                            .placeholder(t(loc, "sms_capture.choose_provider_placeholder"))
+                            .placeholder(t(loc, |m| m.sms_capture.choose_provider_placeholder))
                             .theme(theme)
                             .items(presets.iter().map(|(val, label, _)| {
                                 let display = if *label == "__OTHER__" {
-                                    t(loc, "sms_capture.other_service")
+                                    t(loc, |m| m.sms_capture.other_service)
                                 } else {
                                     (*label).to_string()
                                 };
@@ -332,13 +332,13 @@ impl SmsCaptureSection {
                                     .text_size(px(12.0))
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(theme.text_secondary)
-                                    .child(t(loc, "sms_capture.sender_name_label")),
+                                    .child(t(loc, |m| m.sms_capture.sender_name_label)),
                             )
                             .child(preset_select)
                             .child(
                                 FloatingInput::new(
                                     "sms-sender-name-input",
-                                    t(loc, "sms_capture.sender_name_placeholder"),
+                                    t(loc, |m| m.sms_capture.sender_name_placeholder),
                                     &inputs.sms_sender_name,
                                 )
                                 .outlined()
@@ -367,7 +367,7 @@ impl SmsCaptureSection {
                                             })
                                             .size(ButtonSize::Xs)
                                             .theme(theme)
-                                            .label(t(loc, "sms_capture.type_mobile_money"))
+                                            .label(t(loc, |m| m.sms_capture.type_mobile_money))
                                             .on_click(move |_, _, cx| {
                                                 view_add_momo.update(cx, |this, cx| {
                                                     this.sms_capture.add_sender_channel =
@@ -385,7 +385,7 @@ impl SmsCaptureSection {
                                             })
                                             .size(ButtonSize::Xs)
                                             .theme(theme)
-                                            .label(t(loc, "sms_capture.type_bank"))
+                                            .label(t(loc, |m| m.sms_capture.type_bank))
                                             .on_click(move |_, _, cx| {
                                                 view_add_bank.update(cx, |this, cx| {
                                                     this.sms_capture.add_sender_channel =
@@ -399,7 +399,7 @@ impl SmsCaptureSection {
                                             .variant(ButtonVariant::Default)
                                             .size(ButtonSize::Xs)
                                             .theme(theme)
-                                            .label(t(loc, "sms_capture.save_sender"))
+                                            .label(t(loc, |m| m.sms_capture.save_sender))
                                             .on_click(move |_, window, cx| {
                                                 view_add_save.update(cx, |this, cx| {
                                                     this.add_custom_sms_sender(window, cx);
@@ -419,13 +419,13 @@ impl SmsCaptureSection {
                                     .text_size(px(12.0))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme.text_secondary)
-                                    .child(t(loc, "sms_capture.own_names_title")),
+                                    .child(t(loc, |m| m.sms_capture.own_names_title)),
                             )
                             .child(
                                 div()
                                     .text_size(px(11.0))
                                     .text_color(theme.text_muted)
-                                    .child(t(loc, "sms_capture.own_names_desc")),
+                                    .child(t(loc, |m| m.sms_capture.own_names_desc)),
                             )
                             .child(
                                 div()
@@ -469,7 +469,7 @@ impl SmsCaptureSection {
                                         div().flex_1().min_w_0().child(
                                             FloatingInput::new(
                                                 "sms-own-name-input",
-                                                t(loc, "sms_capture.own_name_placeholder"),
+                                                t(loc, |m| m.sms_capture.own_name_placeholder),
                                                 &inputs.sms_own_name,
                                             )
                                             .outlined()
@@ -490,7 +490,7 @@ impl SmsCaptureSection {
                                             .variant(ButtonVariant::Outline)
                                             .size(ButtonSize::Sm)
                                             .theme(theme)
-                                            .label(t(loc, "sms_capture.add_name"))
+                                            .label(t(loc, |m| m.sms_capture.add_name))
                                             .on_click(move |_, window, cx| {
                                                 view_add_name.update(cx, |this, cx| {
                                                     this.add_sms_own_name(window, cx);
@@ -516,8 +516,8 @@ fn render_sender_rule_row(
     let view_r = cx.entity().clone();
     let is_custom = rule.provider == SmsProvider::Custom;
     let type_label = match rule.channel {
-        WalletChannel::Bank => t(loc, "sms_capture.type_bank"),
-        _ => t(loc, "sms_capture.type_mobile_money"),
+        WalletChannel::Bank => t(loc, |m| m.sms_capture.type_bank),
+        _ => t(loc, |m| m.sms_capture.type_mobile_money),
     };
 
     div()
@@ -561,7 +561,7 @@ fn render_sender_rule_row(
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::Xs)
                         .theme(theme)
-                        .label(t(loc, "sms_capture.remove_sender"))
+                        .label(t(loc, |m| m.sms_capture.remove_sender))
                         .on_click(move |_, _, cx| {
                             let target = id_remove.clone();
                             view_r.update(cx, |this, cx| {

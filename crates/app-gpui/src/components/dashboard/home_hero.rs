@@ -6,7 +6,7 @@ use gpui_kit::{
     Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px, svg,
 };
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t, t_dyn};
 
 use super::balance_hero_card::BalanceHeroData;
 use super::surface::{DashboardSurface, render_icon_well, render_rwf_inline};
@@ -42,9 +42,9 @@ impl HomeHero {
             state
                 .active_family_name
                 .clone()
-                .unwrap_or_else(|| t(locale, "common.family"))
+                .unwrap_or_else(|| t_dyn(locale, "common.family"))
         } else {
-            t(locale, "common.personal")
+            t_dyn(locale, "common.personal")
         };
         let scope_icon = if is_family {
             AppIcon::FamilyLedger
@@ -254,7 +254,7 @@ impl HomeHero {
                     .child(render_quick_action_tile(
                         "home-qa-expense",
                         AppIcon::Expense,
-                        t(locale, "transactions.expense"),
+                        t(locale, |m| m.transactions.expense),
                         true,
                         theme,
                         &surface,
@@ -265,7 +265,7 @@ impl HomeHero {
                     .child(render_quick_action_tile(
                         "home-qa-income",
                         AppIcon::Income,
-                        t(locale, "transactions.income"),
+                        t(locale, |m| m.transactions.income),
                         false,
                         theme,
                         &surface,
@@ -277,7 +277,7 @@ impl HomeHero {
                         render_quick_action_tile(
                             "home-qa-handover",
                             AppIcon::Handover,
-                            t(locale, "dashboard.quick_handover_short"),
+                            t(locale, |m| m.dashboard.quick_handover_short),
                             false,
                             theme,
                             &surface,
@@ -290,7 +290,7 @@ impl HomeHero {
                         render_quick_action_tile(
                             "home-qa-savings",
                             AppIcon::Projects,
-                            t(locale, "dashboard.savings"),
+                            t_dyn(locale, "dashboard.savings"),
                             false,
                             theme,
                             &surface,
@@ -303,7 +303,7 @@ impl HomeHero {
                     .child(render_quick_action_tile(
                         "home-qa-reports",
                         AppIcon::Reports,
-                        t(locale, "nav.reports"),
+                        t(locale, |m| m.nav.reports),
                         false,
                         theme,
                         &surface,
@@ -328,9 +328,9 @@ impl HomeHero {
     ) -> impl IntoElement {
         let surface = DashboardSurface::from_theme(theme);
         let title = if is_family {
-            t(locale, "dashboard.custody_breakdown")
+            t(locale, |m| m.dashboard.custody_breakdown)
         } else {
-            t(locale, "dashboard.my_wallets")
+            t_dyn(locale, "dashboard.my_wallets")
         };
 
         let list_body = if wallets.is_empty() {
@@ -351,7 +351,7 @@ impl HomeHero {
                         .text_sm()
                         .text_center()
                         .text_color(theme.text_muted)
-                        .child(t(locale, "dashboard.no_wallets_yet")),
+                        .child(t_dyn(locale, "dashboard.no_wallets_yet")),
                 )
                 .into_any_element()
         } else if is_mobile {
@@ -604,7 +604,7 @@ impl HomeHero {
                             .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Xs)
                             .icon_start(AppIcon::Add)
-                            .label(t(locale, "wallets.add_wallet"))
+                            .label(t(locale, |m| m.wallets.add_wallet))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.open_modal(ActiveModal::AddWallet, window, cx);

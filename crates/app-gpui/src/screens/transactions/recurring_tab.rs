@@ -140,22 +140,22 @@ pub fn render_recurring_subtab(
         (
             RecurringSummaryHorizon::Week,
             "recurring-horizon-week",
-            t(locale, "money_page.freq_weekly"),
+            t(locale, |m| m.money_page.freq_weekly),
         ),
         (
             RecurringSummaryHorizon::Month,
             "recurring-horizon-month",
-            t(locale, "money_page.freq_monthly"),
+            t(locale, |m| m.money_page.freq_monthly),
         ),
         (
             RecurringSummaryHorizon::Quarter,
             "recurring-horizon-quarter",
-            t(locale, "money_page.freq_quarterly"),
+            t(locale, |m| m.money_page.freq_quarterly),
         ),
         (
             RecurringSummaryHorizon::Year,
             "recurring-horizon-year",
-            t(locale, "money_page.freq_yearly"),
+            t(locale, |m| m.money_page.freq_yearly),
         ),
     ];
     let mut horizon_bar = div()
@@ -206,7 +206,7 @@ pub fn render_recurring_subtab(
     let menu_items = vec![
         SearchFilterMenuItem {
             id: "rec-filter-all".to_string(),
-            label: t(locale, "money_page.filter_all"),
+            label: t(locale, |m| m.money_page.filter_all),
             checked: active_filter == MoneyRecurringFilter::All,
             icon: None,
             separator_before: false,
@@ -216,7 +216,7 @@ pub fn render_recurring_subtab(
         },
         SearchFilterMenuItem {
             id: "rec-filter-income".to_string(),
-            label: t(locale, "money_page.legend_income"),
+            label: t(locale, |m| m.money_page.legend_income),
             checked: active_filter == MoneyRecurringFilter::Income,
             icon: Some(AppIcon::Income),
             separator_before: false,
@@ -226,7 +226,7 @@ pub fn render_recurring_subtab(
         },
         SearchFilterMenuItem {
             id: "rec-filter-expense".to_string(),
-            label: t(locale, "money_page.legend_expenses"),
+            label: t(locale, |m| m.money_page.legend_expenses),
             checked: active_filter == MoneyRecurringFilter::Expense,
             icon: Some(AppIcon::Expense),
             separator_before: false,
@@ -236,7 +236,7 @@ pub fn render_recurring_subtab(
         },
         SearchFilterMenuItem {
             id: "rec-filter-active".to_string(),
-            label: t(locale, "money_page.filter_active"),
+            label: t(locale, |m| m.money_page.filter_active),
             checked: active_filter == MoneyRecurringFilter::Active,
             icon: Some(AppIcon::Check),
             separator_before: true,
@@ -246,7 +246,7 @@ pub fn render_recurring_subtab(
         },
         SearchFilterMenuItem {
             id: "rec-filter-paused".to_string(),
-            label: t(locale, "money_page.filter_paused"),
+            label: t(locale, |m| m.money_page.filter_paused),
             checked: active_filter == MoneyRecurringFilter::Paused,
             icon: None,
             separator_before: false,
@@ -286,7 +286,7 @@ pub fn render_recurring_subtab(
                     Button::new("money-recurring-add-btn")
                         .size(ButtonSize::Sm)
                         .icon_start(AppIcon::Add)
-                        .label(t(locale, "money_page.add_short_btn"))
+                        .label(t(locale, |m| m.money_page.add_short_btn))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_modal(ActiveModal::AddRecurring, window, cx);
@@ -307,14 +307,14 @@ pub fn render_recurring_subtab(
                     div()
                         .text_xs()
                         .text_color(theme.text_muted)
-                        .child(t(locale, "money_page.recurring_empty")),
+                        .child(t(locale, |m| m.money_page.recurring_empty)),
                 )
                 .child(
                     Button::new("money-recurring-empty-add")
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Xs)
                         .icon_start(AppIcon::Add)
-                        .label(t(locale, "money_page.new_recurring_title"))
+                        .label(t(locale, |m| m.money_page.new_recurring_title))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_modal(ActiveModal::AddRecurring, window, cx);
@@ -383,7 +383,7 @@ pub fn render_recurring_subtab(
                                 .text_xs()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.text_muted)
-                                .child(t(locale, "money_page.legend_income")),
+                                .child(t(locale, |m| m.money_page.legend_income)),
                         )
                         .child(render_rwf_inline(
                             &inc_str,
@@ -409,7 +409,7 @@ pub fn render_recurring_subtab(
                                 .text_xs()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.text_muted)
-                                .child(t(locale, "money_page.legend_expenses")),
+                                .child(t(locale, |m| m.money_page.legend_expenses)),
                         )
                         .child(render_rwf_inline(
                             &exp_str,
@@ -472,7 +472,7 @@ fn render_recurring_row(
         meta_text.push_str(" · ");
         meta_text.push_str(&t_args(
             locale,
-            "money_page.recurring_payments_summary",
+            |m| m.money_page.recurring_payments_summary,
             &[("count", &count_str)],
         ));
     }

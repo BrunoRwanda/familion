@@ -37,18 +37,18 @@ pub fn render_cashflow_add_button(
     let filter = state.money_cashflow_filter;
     let (label, mode_opt) = match filter {
         MoneyCashflowFilter::Income => (
-            t(locale, "dashboard.quick_income_btn"),
+            t(locale, |m| m.dashboard.quick_income_btn),
             Some(QuickEntryMode::Income),
         ),
         MoneyCashflowFilter::Expense => (
-            t(locale, "dashboard.quick_expense_btn"),
+            t(locale, |m| m.dashboard.quick_expense_btn),
             Some(QuickEntryMode::Expense),
         ),
         MoneyCashflowFilter::Handover => (
-            t(locale, "dashboard.quick_handover_short"),
+            t(locale, |m| m.dashboard.quick_handover_short),
             Some(QuickEntryMode::Handover),
         ),
-        MoneyCashflowFilter::All => (t(locale, "money_page.add_short_btn"), None),
+        MoneyCashflowFilter::All => (t(locale, |m| m.money_page.add_short_btn), None),
     };
     Some(
         Button::new(id)
@@ -94,17 +94,17 @@ pub fn render_cashflow_tab(
         (
             MoneyCashflowFilter::All,
             "cf-pill-all",
-            t(locale, "money_page.filter_all"),
+            t(locale, |m| m.money_page.filter_all),
         ),
         (
             MoneyCashflowFilter::Income,
             "cf-pill-income",
-            t(locale, "money_page.legend_income"),
+            t(locale, |m| m.money_page.legend_income),
         ),
         (
             MoneyCashflowFilter::Expense,
             "cf-pill-expense",
-            t(locale, "money_page.legend_expenses"),
+            t(locale, |m| m.money_page.legend_expenses),
         ),
     ];
     if snap.is_family
@@ -116,7 +116,7 @@ pub fn render_cashflow_tab(
         filter_pills.push((
             MoneyCashflowFilter::Handover,
             "cf-pill-handover",
-            t(locale, "money_page.subtab_handovers"),
+            t(locale, |m| m.money_page.subtab_handovers),
         ));
     }
     let mut pill_row = div()
@@ -199,7 +199,7 @@ pub fn render_cashflow_tab(
             } else {
                 theme.text_secondary
             })
-            .child(t(locale, "money_page.subtab_categories")),
+            .child(t(locale, |m| m.money_page.subtab_categories)),
     );
 
     let body = if is_categories {
@@ -264,7 +264,7 @@ pub fn render_cashflow_tab(
                                 .text_xs()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.text_muted)
-                                .child(t(locale, "money_page.legend_expenses")),
+                                .child(t(locale, |m| m.money_page.legend_expenses)),
                         )
                         .child(render_rwf_inline(
                             &exp_display,
@@ -297,7 +297,7 @@ pub fn render_cashflow_tab(
                                 .text_xs()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.text_muted)
-                                .child(t(locale, "money_page.legend_income")),
+                                .child(t(locale, |m| m.money_page.legend_income)),
                         )
                         .child(render_rwf_inline(
                             &inc_display,
@@ -377,10 +377,10 @@ fn render_active_filter_chips(
     if state.cashflow_time_filter != CashflowTimeFilter::PeriodDefault {
         let label = match state.cashflow_time_filter {
             CashflowTimeFilter::PeriodDefault => String::new(),
-            CashflowTimeFilter::Today => t(locale, "money_page.filter_time_today"),
-            CashflowTimeFilter::ThisWeek => t(locale, "money_page.filter_time_week"),
-            CashflowTimeFilter::LastWeek => t(locale, "money_page.filter_time_last_week"),
-            CashflowTimeFilter::AllTime => t(locale, "dashboard.period_all_time"),
+            CashflowTimeFilter::Today => t(locale, |m| m.money_page.filter_time_today),
+            CashflowTimeFilter::ThisWeek => t(locale, |m| m.money_page.filter_time_week),
+            CashflowTimeFilter::LastWeek => t(locale, |m| m.money_page.filter_time_last_week),
+            CashflowTimeFilter::AllTime => t(locale, |m| m.dashboard.period_all_time),
         };
         row = row.child(
             chip("cf-chip-time", label).on_click(cx.listener(|this, _, _, cx| {
@@ -392,10 +392,10 @@ fn render_active_filter_chips(
     if state.cashflow_amount_filter != CashflowAmountFilter::All {
         let label = match state.cashflow_amount_filter {
             CashflowAmountFilter::All => String::new(),
-            CashflowAmountFilter::Under10k => t(locale, "money_page.filter_amount_under_10k"),
-            CashflowAmountFilter::From10kTo50k => t(locale, "money_page.filter_amount_10k_50k"),
-            CashflowAmountFilter::From50kTo200k => t(locale, "money_page.filter_amount_50k_200k"),
-            CashflowAmountFilter::Over200k => t(locale, "money_page.filter_amount_over_200k"),
+            CashflowAmountFilter::Under10k => t(locale, |m| m.money_page.filter_amount_under_10k),
+            CashflowAmountFilter::From10kTo50k => t(locale, |m| m.money_page.filter_amount_10k_50k),
+            CashflowAmountFilter::From50kTo200k => t(locale, |m| m.money_page.filter_amount_50k_200k),
+            CashflowAmountFilter::Over200k => t(locale, |m| m.money_page.filter_amount_over_200k),
         };
         row = row.child(
             chip("cf-chip-amount", label).on_click(cx.listener(|this, _, _, cx| {
@@ -409,7 +409,7 @@ fn render_active_filter_chips(
             row = row.child(
                 chip(
                     "cf-chip-date-from",
-                    format!("{}: {from}", t(locale, "money_page.filter_from_date")),
+                    format!("{}: {from}", t(locale, |m| m.money_page.filter_from_date)),
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.state.cashflow_date_from = None;
@@ -422,7 +422,7 @@ fn render_active_filter_chips(
             row = row.child(
                 chip(
                     "cf-chip-date-to",
-                    format!("{}: {to}", t(locale, "money_page.filter_to_date")),
+                    format!("{}: {to}", t(locale, |m| m.money_page.filter_to_date)),
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.state.cashflow_date_to = None;
@@ -469,7 +469,7 @@ fn render_active_filter_chips(
             .text_xs()
             .font_weight(FontWeight::MEDIUM)
             .text_color(theme.accent_primary)
-            .child(t(locale, "money_page.clear_filters"))
+            .child(t(locale, |m| m.money_page.clear_filters))
             .on_click(cx.listener(|this, _, window, cx| {
                 this.money_inputs.clear_cashflow_filter_inputs(window, cx);
                 this.clear_cashflow_filters(cx);
@@ -545,14 +545,14 @@ fn render_all_cashflow_ledger(
                     div()
                         .text_xs()
                         .text_color(theme.text_muted)
-                        .child(t(locale, "money_page.no_matching_entries")),
+                        .child(t(locale, |m| m.money_page.no_matching_entries)),
                 )
                 .child(
                     Button::new("money-cashflow-empty-log")
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Xs)
                         .icon_start(AppIcon::Add)
-                        .label(t(locale, "dashboard.quick_log_btn"))
+                        .label(t(locale, |m| m.dashboard.quick_log_btn))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_quick_entry(window, cx);

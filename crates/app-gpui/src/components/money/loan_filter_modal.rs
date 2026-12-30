@@ -59,7 +59,7 @@ impl LoanFilterModal {
                             .text_base()
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme.text_primary)
-                            .child(t(locale, "common.filter")),
+                            .child(t(locale, |m| m.common.filter)),
                     ),
             )
             .child(
@@ -89,7 +89,7 @@ impl LoanFilterModal {
 
         let date_from_picker = render_loan_date_picker(
             "loan-filter-date-from",
-            t(locale, "money_page.filter_from_date"),
+            t(locale, |m| m.money_page.filter_from_date),
             state.loan_date_from,
             None,
             state.loan_date_to,
@@ -101,7 +101,7 @@ impl LoanFilterModal {
         );
         let date_to_picker = render_loan_date_picker(
             "loan-filter-date-to",
-            t(locale, "money_page.filter_to_date"),
+            t(locale, |m| m.money_page.filter_to_date),
             state.loan_date_to,
             state.loan_date_from,
             None,
@@ -125,7 +125,7 @@ impl LoanFilterModal {
                     .flex()
                     .flex_col()
                     .gap(px(8.0))
-                    .child(Label::new(t(locale, "money_page.filter_time")).theme(theme))
+                    .child(Label::new(t(locale, |m| m.money_page.filter_time)).theme(theme))
                     .child(
                         div()
                             .w_full()
@@ -142,7 +142,7 @@ impl LoanFilterModal {
                     .flex()
                     .flex_col()
                     .gap(px(8.0))
-                    .child(Label::new(t(locale, "money_page.filter_amount")).theme(theme))
+                    .child(Label::new(t(locale, |m| m.money_page.filter_amount)).theme(theme))
                     .child(
                         div()
                             .w_full()
@@ -158,7 +158,7 @@ impl LoanFilterModal {
                                         div()
                                             .text_xs()
                                             .text_color(theme.text_muted)
-                                            .child(t(locale, "money_page.filter_min_amount")),
+                                            .child(t(locale, |m| m.money_page.filter_min_amount)),
                                     )
                                     .child(
                                         MoneyInput::new(
@@ -177,7 +177,7 @@ impl LoanFilterModal {
                                         div()
                                             .text_xs()
                                             .text_color(theme.text_muted)
-                                            .child(t(locale, "money_page.filter_max_amount")),
+                                            .child(t(locale, |m| m.money_page.filter_max_amount)),
                                     )
                                     .child(
                                         MoneyInput::new(
@@ -205,7 +205,7 @@ impl LoanFilterModal {
                 Button::new("loan-filter-modal-clear")
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Sm)
-                    .label(t(locale, "money_page.clear_filters"))
+                    .label(t(locale, |m| m.money_page.clear_filters))
                     .theme(theme)
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.state.loan_date_from_picker_open = false;
@@ -217,7 +217,7 @@ impl LoanFilterModal {
             .child(
                 Button::new("loan-filter-modal-done")
                     .size(ButtonSize::Sm)
-                    .label(t(locale, "common.confirm"))
+                    .label(t(locale, |m| m.common.confirm))
                     .theme(theme)
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.state.loan_date_from_picker_open = false;
@@ -329,27 +329,27 @@ fn render_loan_date_picker(
     let has_date = value.is_some();
 
     let month_names: [SharedString; 12] = [
-        t(locale, "auth.month_1").into(),
-        t(locale, "auth.month_2").into(),
-        t(locale, "auth.month_3").into(),
-        t(locale, "auth.month_4").into(),
-        t(locale, "auth.month_5").into(),
-        t(locale, "auth.month_6").into(),
-        t(locale, "auth.month_7").into(),
-        t(locale, "auth.month_8").into(),
-        t(locale, "auth.month_9").into(),
-        t(locale, "auth.month_10").into(),
-        t(locale, "auth.month_11").into(),
-        t(locale, "auth.month_12").into(),
+        t(locale, |m| m.auth.month_1).into(),
+        t(locale, |m| m.auth.month_2).into(),
+        t(locale, |m| m.auth.month_3).into(),
+        t(locale, |m| m.auth.month_4).into(),
+        t(locale, |m| m.auth.month_5).into(),
+        t(locale, |m| m.auth.month_6).into(),
+        t(locale, |m| m.auth.month_7).into(),
+        t(locale, |m| m.auth.month_8).into(),
+        t(locale, |m| m.auth.month_9).into(),
+        t(locale, |m| m.auth.month_10).into(),
+        t(locale, |m| m.auth.month_11).into(),
+        t(locale, |m| m.auth.month_12).into(),
     ];
     let weekday_labels: [SharedString; 7] = [
-        t(locale, "projects.wk_sun").into(),
-        t(locale, "projects.wk_mon").into(),
-        t(locale, "projects.wk_tue").into(),
-        t(locale, "projects.wk_wed").into(),
-        t(locale, "projects.wk_thu").into(),
-        t(locale, "projects.wk_fri").into(),
-        t(locale, "projects.wk_sat").into(),
+        t(locale, |m| m.projects.wk_sun).into(),
+        t(locale, |m| m.projects.wk_mon).into(),
+        t(locale, |m| m.projects.wk_tue).into(),
+        t(locale, |m| m.projects.wk_wed).into(),
+        t(locale, |m| m.projects.wk_thu).into(),
+        t(locale, |m| m.projects.wk_fri).into(),
+        t(locale, |m| m.projects.wk_sat).into(),
     ];
 
     let view_cal = cx.entity().clone();

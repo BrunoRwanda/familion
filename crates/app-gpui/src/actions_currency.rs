@@ -70,7 +70,7 @@ impl RootView {
 
         if self.state.is_currency_offline() {
             self.state
-                .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             cx.notify();
             return;
         }
@@ -163,7 +163,7 @@ impl RootView {
             self.state.currency_rate_offline = true;
             if show_error_toast {
                 self.state
-                    .set_toast(umuryango_i18n::t(locale, "errors.network_offline"), true);
+                    .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
             }
             cx.notify();
             return;
@@ -197,7 +197,7 @@ impl RootView {
                             this.state.currency_rate_offline = true;
                             if show_error_toast {
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "errors.network_offline"),
+                                    umuryango_i18n::t(locale, |m| m.errors.network_offline),
                                     true,
                                 );
                             }
@@ -233,7 +233,7 @@ impl RootView {
                             this.state.currency_rate_offline = true;
                             if show_error_toast {
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "errors.network_offline"),
+                                    umuryango_i18n::t(locale, |m| m.errors.network_offline),
                                     true,
                                 );
                             }

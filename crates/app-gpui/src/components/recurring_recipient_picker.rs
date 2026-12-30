@@ -53,7 +53,7 @@ impl RecurringRecipientPicker {
                 .max_content_height(220.0)
                 .placeholder(t(
                     locale,
-                    "money_page.recurring_recipient_person_placeholder",
+                    |m| m.money_page.recurring_recipient_person_placeholder,
                 ))
                 .value(select_value)
                 .items(
@@ -72,7 +72,7 @@ impl RecurringRecipientPicker {
                         .chain(std::iter::once(SelectItem::new(
                             ElementId::Name("modal-rec-recip-member-custom".into()),
                             CUSTOM_OPTION,
-                            t(locale, "money_page.recurring_recipient_custom_option"),
+                            t(locale, |m| m.money_page.recurring_recipient_custom_option),
                         ))),
                 )
                 .on_value_change(move |val: &SharedString, window, cx| {
@@ -134,7 +134,7 @@ impl RecurringRecipientPicker {
                     .gap(px(6.0))
                     .theme(theme)
                     .child(
-                        Label::new(t(locale, "money_page.recurring_recipient_person_label"))
+                        Label::new(t(locale, |m| m.money_page.recurring_recipient_person_label))
                             .theme(theme),
                     )
                     .child(select)
@@ -179,7 +179,7 @@ impl RecurringRecipientPicker {
                 .max_content_height(200.0)
                 .placeholder(t(
                     locale,
-                    "money_page.recurring_recipient_wallet_placeholder",
+                    |m| m.money_page.recurring_recipient_wallet_placeholder,
                 ))
                 .value(wallet_select_value)
                 .items(
@@ -201,7 +201,7 @@ impl RecurringRecipientPicker {
                             CUSTOM_OPTION,
                             t(
                                 locale,
-                                "money_page.recurring_recipient_wallet_custom_option",
+                                |m| m.money_page.recurring_recipient_wallet_custom_option,
                             ),
                         ))),
                 )
@@ -260,7 +260,7 @@ impl RecurringRecipientPicker {
                     .gap(px(6.0))
                     .theme(theme)
                     .child(
-                        Label::new(t(locale, "money_page.recurring_recipient_wallet_label"))
+                        Label::new(t(locale, |m| m.money_page.recurring_recipient_wallet_label))
                             .theme(theme),
                     )
                     .child(select)
@@ -299,7 +299,7 @@ impl RecurringRecipientPicker {
                                     .min_w_0()
                                     .child(EntityModalDialog::render_floating_input(
                                         "modal-recurring-recipient-name-input",
-                                        t(locale, "money_page.recurring_recipient_name_label"),
+                                        t(locale, |m| m.money_page.recurring_recipient_name_label),
                                         &inputs.recurring_recipient_name,
                                         theme,
                                     )),
@@ -307,7 +307,7 @@ impl RecurringRecipientPicker {
                             .child(div().min_w_0().child(
                                 EntityModalDialog::render_floating_input(
                                     "modal-recurring-recipient-wallet-input",
-                                    t(locale, "money_page.recurring_recipient_wallet_name_label"),
+                                    t(locale, |m| m.money_page.recurring_recipient_wallet_name_label),
                                     &inputs.recurring_recipient_wallet,
                                     theme,
                                 ),
@@ -317,7 +317,7 @@ impl RecurringRecipientPicker {
             (true, false) => {
                 container = container.child(EntityModalDialog::render_floating_input(
                     "modal-recurring-recipient-name-input",
-                    t(locale, "money_page.recurring_recipient_name_label"),
+                    t(locale, |m| m.money_page.recurring_recipient_name_label),
                     &inputs.recurring_recipient_name,
                     theme,
                 ));
@@ -325,7 +325,7 @@ impl RecurringRecipientPicker {
             (false, true) => {
                 container = container.child(EntityModalDialog::render_floating_input(
                     "modal-recurring-recipient-wallet-input",
-                    t(locale, "money_page.recurring_recipient_wallet_name_label"),
+                    t(locale, |m| m.money_page.recurring_recipient_wallet_name_label),
                     &inputs.recurring_recipient_wallet,
                     theme,
                 ));

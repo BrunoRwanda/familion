@@ -6,6 +6,7 @@ impl ApiEndpoints {
     pub const ME: &'static str = "/api/v1/auth/me";
     pub const PROFILE: &'static str = "/api/v1/auth/profile";
     pub const PROFILE_AVATAR: &'static str = "/api/v1/auth/profile/avatar";
+    pub const CHANGE_PASSWORD: &'static str = "/api/v1/auth/password";
     pub const DEVICES: &'static str = "/api/v1/auth/devices";
     pub const DEVICE_PUSH_TOKEN: &'static str = "/api/v1/devices/push-token";
     pub const CHECK_PHONE: &'static str = "/api/v1/auth/check-phone";

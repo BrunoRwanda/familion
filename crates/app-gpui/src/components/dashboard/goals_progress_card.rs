@@ -108,7 +108,7 @@ impl GoalsProgressCard {
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Xs)
                     .icon_start(AppIcon::Add)
-                    .label(t(locale, "money_page.add_short_btn"))
+                    .label(t(locale, |m| m.money_page.add_short_btn))
                     .theme(theme)
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.open_modal(ActiveModal::AddPlan, window, cx);
@@ -139,7 +139,7 @@ impl GoalsProgressCard {
                         }
                         GoalsFooterAction::None => {}
                     }))
-                    .child(t(locale, "dashboard.view_all"))
+                    .child(t(locale, |m| m.dashboard.view_all))
                     .child(app_icon(
                         AppIcon::ArrowRight,
                         IconSize::Xs,
@@ -164,7 +164,7 @@ impl GoalsProgressCard {
                     .text_sm()
                     .font_weight(FontWeight::BOLD)
                     .text_color(theme.text_primary)
-                    .child(t(locale, "dashboard.future_plans_saving_title")),
+                    .child(t(locale, |m| m.dashboard.future_plans_saving_title)),
             );
 
         if has_right {
@@ -189,11 +189,11 @@ impl GoalsProgressCard {
         if items.is_empty() {
             let use_add_plan = matches!(header_action, GoalsHeaderAction::AddPlan)
                 || matches!(footer_action, GoalsFooterAction::SwitchToSavingsTab);
-            let empty_msg = empty_override.unwrap_or_else(|| t(locale, "dashboard.no_goals_yet"));
+            let empty_msg = empty_override.unwrap_or_else(|| t(locale, |m| m.dashboard.no_goals_yet));
             let btn_label = if use_add_plan {
-                t(locale, "future_plans.new_plan")
+                t(locale, |m| m.future_plans.new_plan)
             } else {
-                t(locale, "projects.new_project")
+                t(locale, |m| m.projects.new_project)
             };
             root = root.child(
                 div()
@@ -274,7 +274,7 @@ fn render_goal_row(
     cx: &Context<RootView>,
 ) -> impl IntoElement {
     let target = item.target.clone();
-    let alloc_label = t(locale, "dashboard.allocate_btn");
+    let alloc_label = t(locale, |m| m.dashboard.allocate_btn);
     let pct_clamped = item.pct.clamp(0, 100);
     let ratio = (pct_clamped as f32) / 100.0;
 
@@ -329,7 +329,7 @@ fn render_goal_row(
                         .text_xs()
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(surface.emerald)
-                        .child(t(locale, "dashboard.goal_funded"))
+                        .child(t(locale, |m| m.dashboard.goal_funded))
                         .into_any_element()
                 } else {
                     div()

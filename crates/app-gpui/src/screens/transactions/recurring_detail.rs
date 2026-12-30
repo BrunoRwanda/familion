@@ -7,7 +7,7 @@ use gpui_kit::{
     StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px, svg,
 };
 use umuryango_core_domain::models::{RecurringPaymentTiming, TransactionType};
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t, t_dyn};
 use uuid::Uuid;
 
 use super::recurring_metrics::{
@@ -67,7 +67,7 @@ impl RecurringDetailView {
                             .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Sm)
                             .icon_start(AppIcon::ArrowLeft)
-                            .label(t(loc, "money_page.recurring_back_to_list"))
+                            .label(t(loc, |m| m.money_page.recurring_back_to_list))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.close_recurring_detail(cx);
@@ -78,7 +78,7 @@ impl RecurringDetailView {
                             .text_xs()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text_muted)
-                            .child(t(loc, "money_page.recurring_detail_title")),
+                            .child(t(loc, |m| m.money_page.recurring_detail_title)),
                     ),
             );
         }
@@ -184,7 +184,7 @@ fn render_not_found(
                         EmptyHeader::new()
                             .child(EmptyMedia::from_icon(AppIcon::SyncPending).theme(theme))
                             .child(
-                                EmptyDescription::new(t(loc, "money_page.recurring_not_found"))
+                                EmptyDescription::new(t(loc, |m| m.money_page.recurring_not_found))
                                     .theme(theme),
                             ),
                     )
@@ -192,7 +192,7 @@ fn render_not_found(
                         Button::new("recurring-not-found-back-btn")
                             .size(ButtonSize::Sm)
                             .icon_start(AppIcon::ArrowLeft)
-                            .label(t(loc, "money_page.recurring_back_to_list"))
+                            .label(t(loc, |m| m.money_page.recurring_back_to_list))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.close_recurring_detail(cx);
@@ -309,7 +309,7 @@ fn render_hero_card(
                 .child(render_quick_action_tile(
                     "recurring-detail-pay-btn",
                     AppIcon::Check,
-                    t(loc, "money_page.recurring_record_payment_btn"),
+                    t(loc, |m| m.money_page.recurring_record_payment_btn),
                     true,
                     false,
                     theme,
@@ -321,7 +321,7 @@ fn render_hero_card(
                 .child(render_quick_action_tile(
                     "recurring-detail-break-btn",
                     AppIcon::Calendar,
-                    t(loc, "money_page.recurring_skip_break"),
+                    t_dyn(loc, "money_page.recurring_skip_break"),
                     false,
                     false,
                     theme,
@@ -334,9 +334,9 @@ fn render_hero_card(
                     "recurring-detail-toggle-btn",
                     AppIcon::SyncPending,
                     if snap.is_active {
-                        t(loc, "money_page.recurring_pause")
+                        t(loc, |m| m.money_page.recurring_pause)
                     } else {
-                        t(loc, "money_page.recurring_resume")
+                        t(loc, |m| m.money_page.recurring_resume)
                     },
                     false,
                     false,
@@ -349,7 +349,7 @@ fn render_hero_card(
                 .child(render_quick_action_tile(
                     "recurring-detail-delete-btn",
                     AppIcon::Close,
-                    t(loc, "categories.delete_action"),
+                    t(loc, |m| m.categories.delete_action),
                     false,
                     true,
                     theme,
@@ -465,7 +465,7 @@ fn render_kpi_grid(
                         .text_xs()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text_muted)
-                        .child(t(loc, "money_page.recurring_kpi_total_paid")),
+                        .child(t(loc, |m| m.money_page.recurring_kpi_total_paid)),
                 )
                 .child(render_rwf_inline(
                     &snap.total_paid_text,
@@ -491,7 +491,7 @@ fn render_kpi_grid(
                         .text_xs()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text_muted)
-                        .child(t(loc, "money_page.recurring_kpi_payments_count")),
+                        .child(t(loc, |m| m.money_page.recurring_kpi_payments_count)),
                 )
                 .child(
                     div()
@@ -539,7 +539,7 @@ fn render_history_card(
                         .text_sm()
                         .font_weight(FontWeight::BOLD)
                         .text_color(theme.text_primary)
-                        .child(t(loc, "money_page.recurring_history_title")),
+                        .child(t(loc, |m| m.money_page.recurring_history_title)),
                 )
                 .child(
                     Badge::new(snap.payments_count_text.clone())
@@ -558,7 +558,7 @@ fn render_history_card(
                     EmptyHeader::new()
                         .child(EmptyMedia::from_icon(AppIcon::Calendar).theme(theme))
                         .child(
-                            EmptyDescription::new(t(loc, "money_page.recurring_history_empty"))
+                            EmptyDescription::new(t(loc, |m| m.money_page.recurring_history_empty))
                                 .theme(theme),
                         ),
                 ),

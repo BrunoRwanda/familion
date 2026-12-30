@@ -406,8 +406,8 @@ fn bilingual_dashboard_bento_keys_exist_in_english_and_kinyarwanda() {
         "dashboard.quick_handover_short",
         "dashboard.custody_share_pct",
     ] {
-        let en = umuryango_i18n::t(Locale::En, key);
-        let rw = umuryango_i18n::t(Locale::Rw, key);
+        let en = umuryango_i18n::t_dyn(Locale::En, key);
+        let rw = umuryango_i18n::t_dyn(Locale::Rw, key);
         assert_ne!(en, key, "missing en key {key}");
         assert_ne!(rw, key, "missing rw key {key}");
     }

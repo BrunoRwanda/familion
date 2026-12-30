@@ -14,7 +14,7 @@ use umuryango_core_domain::SyncStatus;
 use umuryango_core_domain::models::{
     RecurringPaymentRecord, RecurringPaymentTiming, RecurringRule, Transaction, TransactionType,
 };
-use umuryango_i18n::{Locale, t, t_args};
+use umuryango_i18n::{Locale, t, t_args, t_dyn};
 use uuid::Uuid;
 
 use crate::RootView;
@@ -243,13 +243,13 @@ impl RootView {
         let primary = form.primary_text.trim().to_string();
         if primary.is_empty() {
             self.state
-                .set_toast(t(locale, "money_page.recurring_title_required"), true);
+                .set_toast(t(locale, |m| m.money_page.recurring_title_required), true);
             cx.notify();
             return;
         }
         let Ok(amount) = parse_positive_amount(&form.amount_text) else {
             self.state
-                .set_toast(t(locale, "errors.invalid_amount"), true);
+                .set_toast(t(locale, |m| m.errors.invalid_amount), true);
             cx.notify();
             return;
         };
@@ -354,7 +354,7 @@ impl RootView {
         self.sync_android_local_reminders();
         self.state.active_modal = None;
         self.state.entity_form.recurring_date_picker_open = false;
-        self.state.set_toast(t(locale, toast_key), false);
+        self.state.set_toast(t_dyn(locale, toast_key), false);
         cx.notify();
     }
 
@@ -376,7 +376,7 @@ impl RootView {
 
         let Ok(amount) = parse_positive_amount(&form.amount_text) else {
             self.state
-                .set_toast(t(locale, "errors.invalid_amount"), true);
+                .set_toast(t(locale, |m| m.errors.invalid_amount), true);
             cx.notify();
             return;
         };
@@ -395,7 +395,7 @@ impl RootView {
             .or_else(|| self.state.wallets.first().map(|w| w.id));
 
         let Some(source_wallet_id) = source_wallet_id else {
-            self.state.set_toast(t(locale, "wallets.no_wallets"), true);
+            self.state.set_toast(t(locale, |m| m.wallets.no_wallets), true);
             cx.notify();
             return;
         };
@@ -497,7 +497,7 @@ impl RootView {
                             this.state.set_toast(
                                 t_args(
                                     locale,
-                                    "money_page.recurring_paid_timing_toast",
+                                    |m| m.money_page.recurring_paid_timing_toast,
                                     &[("timing", &timing_label)],
                                 ),
                                 false,
@@ -523,7 +523,7 @@ impl RootView {
                                     this.state.active_modal = None;
                                     this.state.entity_form.recurring_pay_date_picker_open = false;
                                     this.state
-                                        .set_toast(t(locale, "transactions.saved_offline"), false);
+                                        .set_toast(t(locale, |m| m.transactions.saved_offline), false);
                                 }
                                 Err(dom_err) => this.state.set_toast(dom_err.to_string(), true),
                             }
@@ -558,7 +558,7 @@ impl RootView {
                 self.state.set_toast(
                     t_args(
                         locale,
-                        "money_page.recurring_paid_timing_toast",
+                        |m| m.money_page.recurring_paid_timing_toast,
                         &[("timing", &timing_label)],
                     ),
                     false,
@@ -594,7 +594,7 @@ impl RootView {
         } else {
             "money_page.recurring_paused_toast"
         };
-        self.state.set_toast(t(self.state.locale, key), false);
+        self.state.set_toast(t_dyn(self.state.locale, key), false);
         cx.notify();
     }
 
@@ -626,7 +626,7 @@ impl RootView {
 
         self.sync_android_local_reminders();
         self.state.set_toast(
-            t(
+            t_dyn(
                 self.state.locale,
                 "money_page.recurring_skipped_break_toast",
             ),
@@ -658,7 +658,7 @@ impl RootView {
 
         self.sync_android_local_reminders();
         self.state.set_toast(
-            t(
+            t_dyn(
                 self.state.locale,
                 "money_page.recurring_skipped_break_toast",
             ),
@@ -689,7 +689,7 @@ impl RootView {
         self.sync_android_local_reminders();
 
         self.state.set_toast(
-            t(self.state.locale, "money_page.recurring_deleted_toast"),
+            t(self.state.locale, |m| m.money_page.recurring_deleted_toast),
             false,
         );
         cx.notify();
@@ -835,13 +835,13 @@ pub(crate) fn format_timing_text(locale: Locale, timing: RecurringPaymentTiming)
     match timing {
         RecurringPaymentTiming::Early { days } => t_args(
             locale,
-            "money_page.recurring_timing_early",
+            |m| m.money_page.recurring_timing_early,
             &[("days", &days.to_string())],
         ),
-        RecurringPaymentTiming::OnTime => t(locale, "money_page.recurring_timing_on_time"),
+        RecurringPaymentTiming::OnTime => t(locale, |m| m.money_page.recurring_timing_on_time),
         RecurringPaymentTiming::Late { days } => t_args(
             locale,
-            "money_page.recurring_timing_late",
+            |m| m.money_page.recurring_timing_late,
             &[("days", &days.to_string())],
         ),
     }

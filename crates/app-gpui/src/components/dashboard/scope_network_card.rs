@@ -6,7 +6,7 @@ use gpui_kit::{
 use umuryango_core_domain::models::{
     FamilyJoinRequestView, FamilyMemberView, FamilyRelationship, FamilyRole,
 };
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t, t_dyn};
 use uuid::Uuid;
 
 use super::surface::DashboardSurface;
@@ -22,9 +22,9 @@ use crate::theme::SemanticTheme;
 /// Canonical short label (`Head`, `Custodian`, `Member`) used in compact role pills.
 pub fn short_role_label(locale: Locale, role: FamilyRole) -> String {
     match role {
-        FamilyRole::Head => t(locale, "members.role_head_short"),
-        FamilyRole::Custodian => t(locale, "members.role_custodian_short"),
-        FamilyRole::Member => t(locale, "members.role_member_short"),
+        FamilyRole::Head => t(locale, |m| m.members.role_head_short),
+        FamilyRole::Custodian => t(locale, |m| m.members.role_custodian_short),
+        FamilyRole::Member => t(locale, |m| m.members.role_member_short),
     }
 }
 
@@ -60,7 +60,7 @@ impl MemberNetworkItem {
             .relationship_role
             .as_deref()
             .and_then(FamilyRelationship::from_slug)
-            .map(|rel| t(locale, rel.i18n_key()));
+            .map(|rel| t_dyn(locale, rel.i18n_key()));
 
         Self {
             member_id: m.id,
@@ -96,10 +96,10 @@ impl JoinRequestNetworkItem {
             .filter(|s| !s.trim().is_empty())
             .map(|raw| {
                 FamilyRelationship::from_slug(raw)
-                    .map(|rel| t(locale, rel.i18n_key()))
+                    .map(|rel| t_dyn(locale, rel.i18n_key()))
                     .unwrap_or_else(|| raw.to_string())
             })
-            .unwrap_or_else(|| t(locale, FamilyRelationship::Other.i18n_key()));
+            .unwrap_or_else(|| t_dyn(locale, FamilyRelationship::Other.i18n_key()));
 
         Self {
             request_id: r.id,
@@ -242,12 +242,12 @@ fn render_members_card(
 ) -> impl IntoElement {
     let surface = DashboardSurface::from_theme(theme);
     let title = if total_active_count == 1 {
-        t(locale, "dashboard.members_single_title")
+        t(locale, |m| m.dashboard.members_single_title)
     } else {
-        t(locale, "dashboard.members_count_title")
+        t(locale, |m| m.dashboard.members_count_title)
             .replace("{count}", &total_active_count.to_string())
     };
-    let copy_code_msg = t(locale, "members.code_copied");
+    let copy_code_msg = t(locale, |m| m.members.code_copied);
 
     let mut header = div()
         .w_full()
@@ -272,7 +272,7 @@ fn render_members_card(
         header = header.child(
             ButtonGroup::horizontal()
                 .child(
-                    ButtonGroupText::new(format!("{}: {}", t(locale, "members.invite_code"), code))
+                    ButtonGroupText::new(format!("{}: {}", t(locale, |m| m.members.invite_code), code))
                         .outlined(true)
                         .bg(theme.bg_canvas)
                         .text_color(theme.accent_primary)
@@ -282,7 +282,7 @@ fn render_members_card(
                     Button::new(format!("{id}-copy-code-btn"))
                         .size(ButtonSize::Xs)
                         .icon_start(AppIcon::Copy)
-                        .label(t(locale, "common.copy"))
+                        .label(t(locale, |m| m.common.copy))
                         .theme(theme)
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.copy_to_clipboard(
@@ -309,7 +309,7 @@ fn render_members_card(
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.select_screen(Screen::Members, cx);
                 }))
-                .child(t(locale, "dashboard.view_all"))
+                .child(t(locale, |m| m.dashboard.view_all))
                 .child(app_icon(
                     AppIcon::ArrowRight,
                     IconSize::Xs,
@@ -341,7 +341,7 @@ fn render_members_card(
                 .py(px(14.0))
                 .text_xs()
                 .text_color(theme.text_muted)
-                .child(t(locale, "members.no_members")),
+                .child(t(locale, |m| m.members.no_members)),
         );
     } else {
         let mut stack = div().w_full().flex().flex_col();
@@ -361,7 +361,7 @@ fn render_members_card(
                             .text_xs()
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme.primary_hover)
-                            .child(t(locale, "members.join_requests_title")),
+                            .child(t(locale, |m| m.members.join_requests_title)),
                     )
                     .child(
                         Badge::new(pending_requests.len().to_string())
@@ -426,7 +426,7 @@ fn render_join_request_item(
                 Button::new(format!("{parent_id}-accept-req-{req_id}"))
                     .size(ButtonSize::Xs)
                     .icon_start(AppIcon::Check)
-                    .label(t(locale, "members.accept_request_btn"))
+                    .label(t(locale, |m| m.members.accept_request_btn))
                     .bg(theme.income_color)
                     .disabled(is_busy)
                     .theme(theme)
@@ -439,7 +439,7 @@ fn render_join_request_item(
                     .destructive()
                     .size(ButtonSize::Xs)
                     .icon_start(AppIcon::Close)
-                    .label(t(locale, "members.decline_request_btn"))
+                    .label(t(locale, |m| m.members.decline_request_btn))
                     .disabled(is_busy)
                     .theme(theme)
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -452,7 +452,7 @@ fn render_join_request_item(
             .flex_shrink_0()
             .ml_auto()
             .child(
-                Badge::new(t(locale, "members.pending_approval_badge"))
+                Badge::new(t(locale, |m| m.members.pending_approval_badge))
                     .secondary()
                     .theme(theme),
             )
@@ -679,7 +679,7 @@ fn render_member_item(
                                         .text_xs()
                                         .font_weight(FontWeight::MEDIUM)
                                         .text_color(theme.text_muted)
-                                        .child(t(locale, "common.you_badge")),
+                                        .child(t(locale, |m| m.common.you_badge)),
                                 )
                             }),
                     )
@@ -743,7 +743,7 @@ fn render_families_card(
                 .text_sm()
                 .font_weight(FontWeight::BOLD)
                 .text_color(theme.text_primary)
-                .child(t(locale, "dashboard.families_title")),
+                .child(t(locale, |m| m.dashboard.families_title)),
         );
 
     if pending_invites.is_empty() && families.is_empty() {
@@ -759,14 +759,14 @@ fn render_families_card(
                     div()
                         .text_xs()
                         .text_color(theme.text_muted)
-                        .child(t(locale, "dashboard.no_families_yet")),
+                        .child(t(locale, |m| m.dashboard.no_families_yet)),
                 )
                 .child(
                     Button::new(format!("{id}-setup-family"))
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Xs)
                         .icon_start(AppIcon::Add)
-                        .label(t(locale, "members.setup_family_btn"))
+                        .label(t(locale, |m| m.members.setup_family_btn))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.open_family_settings(cx);
@@ -775,9 +775,9 @@ fn render_families_card(
         );
     }
 
-    let join_label = t(locale, "dashboard.join_btn");
-    let open_label = t(locale, "dashboard.open_btn");
-    let select_role_ph = t(locale, "onboarding.select_role_placeholder");
+    let join_label = t(locale, |m| m.dashboard.join_btn);
+    let open_label = t(locale, |m| m.dashboard.open_btn);
+    let select_role_ph = t(locale, |m| m.onboarding.select_role_placeholder);
 
     let mut rows = div().w_full().flex().flex_col().gap(px(8.0));
 

@@ -81,6 +81,10 @@ pub fn configure_app(cfg: &mut web::ServiceConfig) {
                         "/profile/avatar",
                         web::post().to(handlers::profile::upload_profile_avatar),
                     )
+                    .route(
+                        "/password",
+                        web::patch().to(handlers::profile::change_password),
+                    )
                     .route("/locale", web::patch().to(handlers::auth::update_locale))
                     .route("/devices", web::get().to(handlers::devices::list_devices))
                     .route(

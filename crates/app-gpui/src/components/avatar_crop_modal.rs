@@ -78,7 +78,7 @@ impl AvatarCropModal {
                                     .text_base()
                                     .font_weight(FontWeight::BOLD)
                                     .text_color(theme.text_primary)
-                                    .child(t(loc, "settings.crop_title")),
+                                    .child(t(loc, |m| m.settings.crop_title)),
                             )
                             .child(
                                 Button::new("avatar-crop-close-btn")
@@ -133,7 +133,7 @@ impl AvatarCropModal {
                                             .text_xs()
                                             .font_weight(FontWeight::MEDIUM)
                                             .text_color(theme.text_secondary)
-                                            .child(t(loc, "settings.crop_zoom")),
+                                            .child(t(loc, |m| m.settings.crop_zoom)),
                                     )
                                     .child(
                                         div()
@@ -191,7 +191,7 @@ impl AvatarCropModal {
                                             .text_xs()
                                             .font_weight(FontWeight::MEDIUM)
                                             .text_color(theme.text_secondary)
-                                            .child(t(loc, "settings.crop_position")),
+                                            .child(t(loc, |m| m.settings.crop_position)),
                                     )
                                     .child(
                                         div()
@@ -266,7 +266,7 @@ impl AvatarCropModal {
                                             .variant(ButtonVariant::Outline)
                                             .size(ButtonSize::Xs)
                                             .icon_start(AppIcon::SyncPending)
-                                            .label(t(loc, "settings.crop_rotate"))
+                                            .label(t(loc, |m| m.settings.crop_rotate))
                                             .disabled(busy)
                                             .theme(theme)
                                             .on_click(cx.listener(|this, _, _, cx| {
@@ -277,7 +277,7 @@ impl AvatarCropModal {
                                         Button::new("avatar-crop-reset-btn")
                                             .variant(ButtonVariant::Ghost)
                                             .size(ButtonSize::Xs)
-                                            .label(t(loc, "settings.crop_reset"))
+                                            .label(t(loc, |m| m.settings.crop_reset))
                                             .disabled(busy)
                                             .theme(theme)
                                             .on_click(cx.listener(|this, _, _, cx| {
@@ -297,7 +297,7 @@ impl AvatarCropModal {
                                     .variant(ButtonVariant::Outline)
                                     .size(ButtonSize::Sm)
                                     .w_full()
-                                    .label(t(loc, "common.cancel"))
+                                    .label(t(loc, |m| m.common.cancel))
                                     .disabled(busy)
                                     .theme(theme)
                                     .on_click(cx.listener(|this, _, _, cx| {
@@ -309,7 +309,7 @@ impl AvatarCropModal {
                                     .variant(ButtonVariant::Default)
                                     .size(ButtonSize::Sm)
                                     .w_full()
-                                    .label(t(loc, "settings.crop_save_upload"))
+                                    .label(t(loc, |m| m.settings.crop_save_upload))
                                     .loading(busy)
                                     .disabled(busy)
                                     .theme(theme)

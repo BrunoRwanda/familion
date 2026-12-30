@@ -6,7 +6,7 @@ use umuryango_core_domain::models::{
     FamilyMemberView, FamilyRelationship, FamilyRole, Project, ProjectItemKind, ProjectStatus,
     RecurringFrequency, RecurringRule, Transaction, TransactionType, Wallet, WalletChannel,
 };
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t, t_dyn};
 use uuid::Uuid;
 
 use crate::components::dashboard::{CategorySpendingItem, RecentTxItem, short_role_label};
@@ -101,37 +101,37 @@ impl MemberDetailSnapshot {
         let can_cycle_role = state.active_role == FamilyRole::Head && !is_you && !state.is_busy;
 
         let role_full_label = match member.role {
-            FamilyRole::Head => t(loc, "members.role_head"),
-            FamilyRole::Custodian => t(loc, "members.role_custodian"),
-            FamilyRole::Member => t(loc, "members.role_member"),
+            FamilyRole::Head => t(loc, |m| m.members.role_head),
+            FamilyRole::Custodian => t(loc, |m| m.members.role_custodian),
+            FamilyRole::Member => t(loc, |m| m.members.role_member),
         };
         let role_desc = match member.role {
-            FamilyRole::Head => t(loc, "members.head_desc"),
-            FamilyRole::Custodian => t(loc, "members.custodian_desc"),
-            FamilyRole::Member => t(loc, "members.member_desc"),
+            FamilyRole::Head => t(loc, |m| m.members.head_desc),
+            FamilyRole::Custodian => t(loc, |m| m.members.custodian_desc),
+            FamilyRole::Member => t(loc, |m| m.members.member_desc),
         };
         let relationship_label = member
             .relationship_role
             .as_deref()
             .and_then(FamilyRelationship::from_slug)
-            .map(|rel| t(loc, rel.i18n_key()));
+            .map(|rel| t_dyn(loc, rel.i18n_key()));
 
         let joined_date = format_short_month_day(loc, member.joined_at.date_naive());
-        let joined_label = t(loc, "members.joined_on").replace(
+        let joined_label = t(loc, |m| m.members.joined_on).replace(
             "{date}",
             &format!("{joined_date} {}", member.joined_at.format("%Y")),
         );
         let birthday_label = member.birth_date.map(|dob| {
-            t(loc, "members.birthday_label").replace("{date}", &format_short_month_day(loc, dob))
+            t(loc, |m| m.members.birthday_label).replace("{date}", &format_short_month_day(loc, dob))
         });
 
         let held_wallets_raw = collect_held_wallets(&state.wallets, target_user_id);
         let held_wallet_ids: HashSet<Uuid> = held_wallets_raw.iter().map(|w| w.id).collect();
         let total_custody: Decimal = held_wallets_raw.iter().map(|w| w.balance).sum();
         let wallets_count_label = if held_wallets_raw.len() == 1 {
-            t(loc, "members.wallet_single")
+            t(loc, |m| m.members.wallet_single)
         } else {
-            t(loc, "members.wallets_count").replace("{count}", &held_wallets_raw.len().to_string())
+            t(loc, |m| m.members.wallets_count).replace("{count}", &held_wallets_raw.len().to_string())
         };
         let held_wallets: Vec<MemberWalletItem> = held_wallets_raw
             .iter()
@@ -207,7 +207,7 @@ impl MemberDetailSnapshot {
         let net_flow = income_total - expense_total;
         let net_flow_positive = net_flow >= Decimal::ZERO;
         let net_flow_text = format!("{} RWF", format_signed_grouped(net_flow));
-        let handovers_breakdown_label = t(loc, "members.handovers_breakdown")
+        let handovers_breakdown_label = t(loc, |m| m.members.handovers_breakdown)
             .replace("{sent}", &format_compact_short(handover_sent))
             .replace("{received}", &format_compact_short(handover_received));
 
@@ -246,10 +246,10 @@ impl MemberDetailSnapshot {
             total_custody_balance_text: format_rwf(total_custody),
             wallets_count_label,
             income_total_text: format_rwf(income_total),
-            income_count_label: t(loc, "members.tx_count")
+            income_count_label: t(loc, |m| m.members.tx_count)
                 .replace("{count}", &income_count.to_string()),
             expense_total_text: format_rwf(expense_total),
-            expense_count_label: t(loc, "members.tx_count")
+            expense_count_label: t(loc, |m| m.members.tx_count)
                 .replace("{count}", &expense_count.to_string()),
             net_flow_positive,
             net_flow_text,
@@ -332,7 +332,7 @@ fn build_member_expense_categories(
     for tx in txs {
         if tx.tx_type == TransactionType::Expense && tx.amount > Decimal::ZERO {
             let key = if tx.category.trim().is_empty() {
-                t(locale, "transactions.general")
+                t(locale, |m| m.transactions.general)
             } else {
                 tx.category.clone()
             };
@@ -386,7 +386,7 @@ fn build_member_tx_item(
 ) -> RecentTxItem {
     let locale = state.locale;
     let cat = if tx.category.trim().is_empty() {
-        t(locale, "transactions.general")
+        t(locale, |m| m.transactions.general)
     } else {
         tx.category.clone()
     };
@@ -455,14 +455,14 @@ fn build_member_projects(
         .map(|p| {
             let is_completed = p.is_completed || p.status == ProjectStatus::Completed;
             let kind_label = match p.item_kind {
-                ProjectItemKind::Savings => t(locale, "projects.kind_savings"),
-                ProjectItemKind::Event => t(locale, "projects.kind_event"),
-                ProjectItemKind::Task => t(locale, "projects.kind_task"),
+                ProjectItemKind::Savings => t(locale, |m| m.projects.kind_savings),
+                ProjectItemKind::Event => t(locale, |m| m.projects.kind_event),
+                ProjectItemKind::Task => t(locale, |m| m.projects.kind_task),
             };
             let status_label = if is_completed {
-                t(locale, "projects.status_completed")
+                t(locale, |m| m.projects.status_completed)
             } else {
-                t(locale, "projects.status_in_progress")
+                t(locale, |m| m.projects.status_in_progress)
             };
             let target_date_label = p.target_end_date.map(|d| format_short_month_day(locale, d));
             let progress_text = p.is_linked_to_savings().then(|| {
@@ -503,17 +503,17 @@ fn build_member_recurring(
         })
         .map(|r| {
             let frequency_label = match r.frequency {
-                RecurringFrequency::Daily => t(locale, "money_page.freq_daily"),
-                RecurringFrequency::Weekly => t(locale, "money_page.freq_weekly"),
-                RecurringFrequency::Monthly => t(locale, "money_page.freq_monthly"),
-                RecurringFrequency::Quarterly => t(locale, "money_page.freq_quarterly"),
-                RecurringFrequency::Yearly => t(locale, "money_page.freq_yearly"),
+                RecurringFrequency::Daily => t(locale, |m| m.money_page.freq_daily),
+                RecurringFrequency::Weekly => t(locale, |m| m.money_page.freq_weekly),
+                RecurringFrequency::Monthly => t(locale, |m| m.money_page.freq_monthly),
+                RecurringFrequency::Quarterly => t(locale, |m| m.money_page.freq_quarterly),
+                RecurringFrequency::Yearly => t(locale, |m| m.money_page.freq_yearly),
             };
             let wallet_name = r
                 .wallet_id
                 .map(|id| state.wallet_name(id))
                 .unwrap_or_else(|| "\u{2014}".to_string());
-            let next_due_label = t(locale, "money_page.next_due_prefix")
+            let next_due_label = t(locale, |m| m.money_page.next_due_prefix)
                 .replace("{date}", &format_short_month_day(locale, r.next_due_date));
 
             MemberRecurringItem {

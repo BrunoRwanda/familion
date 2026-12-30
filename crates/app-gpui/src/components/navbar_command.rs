@@ -2,7 +2,7 @@ use gpui_kit::{
     Context, ElementId, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
     Styled, div, px,
 };
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t, t_dyn};
 
 use crate::RootView;
 use crate::common::currencies::format_display_money;
@@ -35,7 +35,7 @@ pub(crate) fn render_command_dialog(
     let matches_query = |label: &str| query.is_empty() || label.to_lowercase().contains(&query);
 
     let mut workspace_items = Vec::new();
-    let personal_label = t(loc, "scopes.personal_workspace");
+    let personal_label = t(loc, |m| m.scopes.personal_workspace);
     if matches_query(&personal_label) {
         workspace_items.push(
             CommandItem::new("cmd-ws-personal", personal_label)
@@ -63,7 +63,7 @@ pub(crate) fn render_command_dialog(
             );
         }
     }
-    let setup_family_label = t(loc, "members.setup_family_btn");
+    let setup_family_label = t(loc, |m| m.members.setup_family_btn);
     if matches_query(&setup_family_label) {
         workspace_items.push(
             CommandItem::new("cmd-ws-onboarding", setup_family_label)
@@ -90,26 +90,26 @@ pub(crate) fn render_command_dialog(
         "cmd-nav-dashboard",
         NavCmdTarget::Screen(Screen::Dashboard),
         AppIcon::Dashboard,
-        t(loc, "nav.home"),
+        t(loc, |m| m.nav.home),
     )];
     if perms.can_view_income || perms.can_view_expenses {
         nav_entries.push((
             "cmd-nav-cashflow",
             NavCmdTarget::Transactions(MoneyTab::CashFlow, CashFlowSubTab::CashFlow),
             AppIcon::Transactions,
-            t(loc, "money_page.tab_cashflow"),
+            t(loc, |m| m.money_page.tab_cashflow),
         ));
         nav_entries.push((
             "cmd-nav-categories",
             NavCmdTarget::Transactions(MoneyTab::CashFlow, CashFlowSubTab::Categories),
             AppIcon::Filter,
-            t(loc, "money_page.subtab_categories"),
+            t(loc, |m| m.money_page.subtab_categories),
         ));
         nav_entries.push((
             "cmd-nav-recurring",
             NavCmdTarget::Transactions(MoneyTab::Commit, CashFlowSubTab::CashFlow),
             AppIcon::SyncPending,
-            t(loc, "money_page.tab_recurring"),
+            t_dyn(loc, "money_page.tab_recurring"),
         ));
     }
     if perms.can_view_loans {
@@ -117,7 +117,7 @@ pub(crate) fn render_command_dialog(
             "cmd-nav-loans",
             NavCmdTarget::Screen(Screen::Loans),
             AppIcon::Loans,
-            t(loc, "nav.loans"),
+            t(loc, |m| m.nav.loans),
         ));
     }
     if perms.can_view_plans {
@@ -125,19 +125,19 @@ pub(crate) fn render_command_dialog(
             "cmd-nav-projects",
             NavCmdTarget::Projects(ProjectsFilter::Savings),
             AppIcon::Projects,
-            t(loc, "nav.projects"),
+            t(loc, |m| m.nav.projects),
         ));
         nav_entries.push((
             "cmd-nav-events",
             NavCmdTarget::Projects(ProjectsFilter::Events),
             AppIcon::Calendar,
-            t(loc, "projects.filter_events"),
+            t_dyn(loc, "projects.filter_events"),
         ));
         nav_entries.push((
             "cmd-nav-tasks",
             NavCmdTarget::Projects(ProjectsFilter::Tasks),
             AppIcon::Check,
-            t(loc, "projects.filter_tasks"),
+            t_dyn(loc, "projects.filter_tasks"),
         ));
     }
     if perms.can_view_reports {
@@ -145,7 +145,7 @@ pub(crate) fn render_command_dialog(
             "cmd-nav-reports",
             NavCmdTarget::Screen(Screen::Reports),
             AppIcon::Reports,
-            t(loc, "nav.reports"),
+            t(loc, |m| m.nav.reports),
         ));
     }
     nav_entries.extend([
@@ -153,19 +153,19 @@ pub(crate) fn render_command_dialog(
             "cmd-nav-notifications",
             NavCmdTarget::Screen(Screen::Notifications),
             AppIcon::Bell,
-            t(loc, "nav.notifications"),
+            t(loc, |m| m.nav.notifications),
         ),
         (
             "cmd-nav-members",
             NavCmdTarget::Screen(Screen::Members),
             AppIcon::Members,
-            t(loc, "nav.members"),
+            t(loc, |m| m.nav.members),
         ),
         (
             "cmd-nav-settings",
             NavCmdTarget::Screen(Screen::Settings),
             AppIcon::Settings,
-            t(loc, "nav.settings"),
+            t(loc, |m| m.nav.settings),
         ),
     ]);
     if !query.is_empty() {
@@ -174,31 +174,31 @@ pub(crate) fn render_command_dialog(
                 "cmd-nav-set-profile",
                 NavCmdTarget::Settings(SettingsSubpage::Profile),
                 AppIcon::User,
-                t(loc, "settings.profile_title"),
+                t(loc, |m| m.settings.profile_title),
             ),
             (
                 "cmd-nav-set-family",
                 NavCmdTarget::Settings(SettingsSubpage::Family),
                 AppIcon::Members,
-                t(loc, "settings.family_title"),
+                t(loc, |m| m.settings.family_title),
             ),
             (
                 "cmd-nav-set-appearance",
                 NavCmdTarget::Settings(SettingsSubpage::Appearance),
                 AppIcon::Palette,
-                t(loc, "settings.appearance_title"),
+                t(loc, |m| m.settings.appearance_title),
             ),
             (
                 "cmd-nav-set-language",
                 NavCmdTarget::Settings(SettingsSubpage::Language),
                 AppIcon::Language,
-                t(loc, "settings.language_short"),
+                t(loc, |m| m.settings.language_short),
             ),
             (
                 "cmd-nav-set-notifications",
                 NavCmdTarget::Settings(SettingsSubpage::Notifications),
                 AppIcon::Bell,
-                t(loc, "notifications.title"),
+                t(loc, |m| m.notifications.title),
             ),
         ]);
     }
@@ -348,7 +348,7 @@ pub(crate) fn render_command_dialog(
     }
 
     let mut action_items = Vec::new();
-    let quick_log_label = t(loc, "dashboard.quick_log_btn");
+    let quick_log_label = t(loc, |m| m.dashboard.quick_log_btn);
     if matches_query(&quick_log_label) {
         action_items.push(
             CommandItem::new("cmd-act-quick-entry", quick_log_label)
@@ -362,7 +362,7 @@ pub(crate) fn render_command_dialog(
         );
     }
     if state.can_create_wallet() {
-        let add_wallet_label = t(loc, "wallets.add_wallet");
+        let add_wallet_label = t(loc, |m| m.wallets.add_wallet);
         if matches_query(&add_wallet_label) {
             action_items.push(
                 CommandItem::new("cmd-act-add-wallet", add_wallet_label)
@@ -376,7 +376,7 @@ pub(crate) fn render_command_dialog(
             );
         }
     }
-    let theme_label = t(
+    let theme_label = t_dyn(
         loc,
         if is_dark {
             "common.light_mode"
@@ -404,13 +404,13 @@ pub(crate) fn render_command_dialog(
 
     let mut list = CommandList::new("navbar-command-list");
     if !has_any {
-        list = list.child(CommandEmpty::new(t(loc, "nav.command_empty")).theme(theme));
+        list = list.child(CommandEmpty::new(t(loc, |m| m.nav.command_empty)).theme(theme));
     } else {
         let mut needs_sep = false;
         if !workspace_items.is_empty() {
             list = list.child(
                 CommandGroup::new()
-                    .heading(t(loc, "nav.workspaces_group"))
+                    .heading(t(loc, |m| m.nav.workspaces_group))
                     .theme(theme)
                     .children(workspace_items),
             );
@@ -426,7 +426,7 @@ pub(crate) fn render_command_dialog(
             }
             list = list.child(
                 CommandGroup::new()
-                    .heading(t(loc, "nav.command_navigation"))
+                    .heading(t(loc, |m| m.nav.command_navigation))
                     .theme(theme)
                     .children(nav_items),
             );
@@ -442,7 +442,7 @@ pub(crate) fn render_command_dialog(
             }
             list = list.child(
                 CommandGroup::new()
-                    .heading(t(loc, "wallets.title"))
+                    .heading(t(loc, |m| m.wallets.title))
                     .theme(theme)
                     .children(wallet_items),
             );
@@ -458,7 +458,7 @@ pub(crate) fn render_command_dialog(
             }
             list = list.child(
                 CommandGroup::new()
-                    .heading(t(loc, "nav.command_actions"))
+                    .heading(t(loc, |m| m.nav.command_actions))
                     .theme(theme)
                     .children(action_items),
             );
@@ -600,7 +600,7 @@ pub(crate) fn render_search_trigger(
                 .text_xs()
                 .text_color(theme.text_muted)
                 .truncate()
-                .child(t(loc, "nav.search_placeholder")),
+                .child(t(loc, |m| m.nav.search_placeholder)),
         )
         .child(
             Kbd::new(search_shortcut_label())

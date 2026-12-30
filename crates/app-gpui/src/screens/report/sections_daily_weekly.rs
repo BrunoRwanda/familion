@@ -31,7 +31,7 @@ pub fn render_day_tab(
     let loc = snap.locale;
     let eq = t_args(
         loc,
-        "report.reconciliation_equation",
+        |m| m.report.reconciliation_equation,
         &[
             ("opening", &format_rwf(snap.metrics.opening_balance)),
             ("income", &format_rwf(snap.metrics.external_income)),
@@ -44,7 +44,7 @@ pub fn render_day_tab(
         Some(pct) if pct > 3.0 => (
             t_args(
                 loc,
-                "report.pace_above_avg",
+                |m| m.report.pace_above_avg,
                 &[("pct", &format!("{pct:.0}"))],
             ),
             theme.expense_color,
@@ -52,12 +52,12 @@ pub fn render_day_tab(
         Some(pct) if pct < -3.0 => (
             t_args(
                 loc,
-                "report.pace_below_avg",
+                |m| m.report.pace_below_avg,
                 &[("pct", &format!("{:.0}", pct.abs()))],
             ),
             theme.income_color,
         ),
-        _ => (t(loc, "report.pace_on_avg"), theme.text_secondary),
+        _ => (t(loc, |m| m.report.pace_on_avg), theme.text_secondary),
     };
 
     let daily_txs: Vec<_> = snap
@@ -84,7 +84,7 @@ pub fn render_day_tab(
                         .size(CardSize::Sm)
                         .theme(theme)
                         .child(
-                            CardTitle::new(t(loc, "report.daily_snapshot_title"))
+                            CardTitle::new(t(loc, |m| m.report.daily_snapshot_title))
                                 .text_sm()
                                 .theme(theme),
                         )
@@ -121,7 +121,7 @@ pub fn render_day_tab(
                                 )
                                 .theme(theme)
                                 .child(
-                                    CardTitle::new(t(loc, "report.spending_pace_title"))
+                                    CardTitle::new(t(loc, |m| m.report.spending_pace_title))
                                         .text_sm()
                                         .theme(theme),
                                 ),
@@ -139,7 +139,7 @@ pub fn render_day_tab(
                                 )
                                 .child(div().text_xs().text_color(theme.text_muted).child(t_args(
                                     loc,
-                                    "report.daily_avg_label",
+                                    |m| m.report.daily_avg_label,
                                     &[("amount", &format_rwf(snap.day.baseline_daily_avg))],
                                 ))),
                         ),
@@ -154,7 +154,7 @@ pub fn render_day_tab(
                         .theme(theme)
                         .child(
                             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                                CardTitle::new(t(loc, "report.wallets_touched_title"))
+                                CardTitle::new(t(loc, |m| m.report.wallets_touched_title))
                                     .text_sm()
                                     .theme(theme),
                             ),
@@ -164,7 +164,7 @@ pub fn render_day_tab(
                                 div()
                                     .text_xs()
                                     .text_color(theme.text_muted)
-                                    .child(t(loc, "report.no_wallets_touched"))
+                                    .child(t(loc, |m| m.report.no_wallets_touched))
                                     .into_any_element()
                             } else {
                                 div()
@@ -212,7 +212,7 @@ pub fn render_day_tab(
                 .theme(theme)
                 .child(
                     CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                        CardTitle::new(t(loc, "report.day_transactions_title"))
+                        CardTitle::new(t(loc, |m| m.report.day_transactions_title))
                             .text_sm()
                             .theme(theme),
                     ),
@@ -231,7 +231,7 @@ pub fn render_day_tab(
                                                 .theme(theme),
                                         )
                                         .child(
-                                            EmptyDescription::new(t(loc, "report.no_day_activity"))
+                                            EmptyDescription::new(t(loc, |m| m.report.no_day_activity))
                                                 .theme(theme),
                                         ),
                                 )
@@ -245,27 +245,27 @@ pub fn render_day_tab(
                                             .theme(theme)
                                             .child(
                                                 TableHead::new()
-                                                    .label(t(loc, "report.col_date"))
+                                                    .label(t(loc, |m| m.report.col_date))
                                                     .theme(theme),
                                             )
                                             .child(
                                                 TableHead::new()
-                                                    .label(t(loc, "report.col_category"))
+                                                    .label(t(loc, |m| m.report.col_category))
                                                     .theme(theme),
                                             )
                                             .child(
                                                 TableHead::new()
-                                                    .label(t(loc, "report.col_description"))
+                                                    .label(t(loc, |m| m.report.col_description))
                                                     .theme(theme),
                                             )
                                             .child(
                                                 TableHead::new()
-                                                    .label(t(loc, "report.col_wallet"))
+                                                    .label(t(loc, |m| m.report.col_wallet))
                                                     .theme(theme),
                                             )
                                             .child(
                                                 TableHead::new()
-                                                    .label(t(loc, "report.col_amount"))
+                                                    .label(t(loc, |m| m.report.col_amount))
                                                     .align_right()
                                                     .theme(theme),
                                             ),
@@ -328,7 +328,7 @@ pub fn render_day_tab(
                 .theme(theme)
                 .child(
                     CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                        CardTitle::new(t(loc, "report.day_events_tasks_title"))
+                        CardTitle::new(t(loc, |m| m.report.day_events_tasks_title))
                             .text_sm()
                             .theme(theme),
                     ),
@@ -338,7 +338,7 @@ pub fn render_day_tab(
                         div()
                             .text_xs()
                             .text_color(theme.text_muted)
-                            .child(t(loc, "report.no_tasks_recorded"))
+                            .child(t(loc, |m| m.report.no_tasks_recorded))
                             .into_any_element()
                     } else {
                         render_events_and_tasks_list(&snap.day.events, &snap.day.tasks, loc, theme)
@@ -373,18 +373,18 @@ pub fn render_week_tab(
                 .flex_wrap()
                 .gap(px(if is_mobile { 12.0 } else { 16.0 }))
                 .child(kpi_box(
-                    t(loc, "report.avg_spend_per_day"),
+                    t(loc, |m| m.report.avg_spend_per_day),
                     format_rwf(snap.week.avg_spend_per_day),
                     snap.window.range_label.clone(),
                     theme.expense_color,
                     theme,
                 ))
                 .child(kpi_box(
-                    t(loc, "report.weekly_task_score"),
+                    t(loc, |m| m.report.weekly_task_score),
                     format!("{}/{}", snap.week.tasks_done, snap.week.tasks_total),
                     t_args(
                         loc,
-                        "report.tasks_completed_ratio",
+                        |m| m.report.tasks_completed_ratio,
                         &[
                             ("done", &snap.week.tasks_done.to_string()),
                             ("total", &snap.week.tasks_total.to_string()),
@@ -408,7 +408,7 @@ pub fn render_week_tab(
                         .min_w(px(300.0))
                         .child(render_cashflow_bars_card(
                             "report-week-cashflow",
-                            t(loc, "report.mon_sun_cashflow_title"),
+                            t(loc, |m| m.report.mon_sun_cashflow_title),
                             snap.window.range_label.clone(),
                             &snap.week.y_ticks,
                             &snap.week.mon_sun_bars,
@@ -423,7 +423,7 @@ pub fn render_week_tab(
                         .min_w(px(300.0))
                         .child(render_category_breakdown_card(
                             "report-week-cats",
-                            t(loc, "report.top_spending_categories"),
+                            t(loc, |m| m.report.top_spending_categories),
                             CategoryKind::Expense,
                             &snap.week.top_categories,
                             false,
@@ -451,7 +451,7 @@ pub fn render_week_tab(
                         .theme(theme)
                         .child(
                             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                                CardTitle::new(t(loc, "report.recurring_paid_due_title"))
+                                CardTitle::new(t(loc, |m| m.report.recurring_paid_due_title))
                                     .text_sm()
                                     .theme(theme),
                             ),
@@ -461,7 +461,7 @@ pub fn render_week_tab(
                                 div()
                                     .text_xs()
                                     .text_color(theme.text_muted)
-                                    .child(t(loc, "report.no_recurring_recorded"))
+                                    .child(t(loc, |m| m.report.no_recurring_recorded))
                                     .into_any_element()
                             } else {
                                 div()
@@ -470,9 +470,9 @@ pub fn render_week_tab(
                                     .gap(px(6.0))
                                     .children(snap.week.recurring_bills.iter().take(6).map(|r| {
                                         let badge = if r.paid_in_window {
-                                            t(loc, "report.recurring_paid_badge")
+                                            t(loc, |m| m.report.recurring_paid_badge)
                                         } else {
-                                            t(loc, "report.recurring_due_next_7d")
+                                            t(loc, |m| m.report.recurring_due_next_7d)
                                         };
                                         Item::new()
                                             .size(ItemSize::Xs)
@@ -520,7 +520,7 @@ pub fn render_week_tab(
                         .theme(theme)
                         .child(
                             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                                CardTitle::new(t(loc, "report.weekly_project_allocs"))
+                                CardTitle::new(t(loc, |m| m.report.weekly_project_allocs))
                                     .text_sm()
                                     .theme(theme),
                             ),
@@ -530,7 +530,7 @@ pub fn render_week_tab(
                                 div()
                                     .text_xs()
                                     .text_color(theme.text_muted)
-                                    .child(t(loc, "report.no_projects_recorded"))
+                                    .child(t(loc, |m| m.report.no_projects_recorded))
                                     .into_any_element()
                             } else {
                                 div()
@@ -601,7 +601,7 @@ pub fn render_week_tab(
                             CardAction::new().child(
                                 Badge::new(t_args(
                                     loc,
-                                    "report.tasks_completed_ratio",
+                                    |m| m.report.tasks_completed_ratio,
                                     &[
                                         ("done", &snap.week.tasks_done.to_string()),
                                         ("total", &snap.week.tasks_total.to_string()),
@@ -613,7 +613,7 @@ pub fn render_week_tab(
                         )
                         .theme(theme)
                         .child(
-                            CardTitle::new(t(loc, "report.weekly_task_score"))
+                            CardTitle::new(t(loc, |m| m.report.weekly_task_score))
                                 .text_sm()
                                 .theme(theme),
                         ),
@@ -632,7 +632,7 @@ pub fn render_week_tab(
                                 div()
                                     .text_xs()
                                     .text_color(theme.text_muted)
-                                    .child(t(loc, "report.no_tasks_recorded"))
+                                    .child(t(loc, |m| m.report.no_tasks_recorded))
                                     .into_any_element()
                             } else {
                                 render_events_and_tasks_list(

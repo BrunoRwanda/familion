@@ -122,7 +122,7 @@ fn test_error_and_notification_interpolations() {
     // 1. Insufficient custody error interpolation
     let en_err = t_args(
         Locale::En,
-        "errors.insufficient_custody",
+        |m| m.errors.insufficient_custody,
         &[
             ("wallet", "MoMo Main"),
             ("available", "5,000"),
@@ -136,7 +136,7 @@ fn test_error_and_notification_interpolations() {
 
     let rw_err = t_args(
         Locale::Rw,
-        "errors.insufficient_custody",
+        |m| m.errors.insufficient_custody,
         &[
             ("wallet", "MoMo Main"),
             ("available", "5,000"),
@@ -151,7 +151,7 @@ fn test_error_and_notification_interpolations() {
     // 2. Handover completed notification interpolation
     let en_handover = t_args(
         Locale::En,
-        "notifications.handover_completed",
+        |m| m.notifications.handover_completed,
         &[
             ("actor", "Gisa"),
             ("amount", "100,000"),
@@ -166,7 +166,7 @@ fn test_error_and_notification_interpolations() {
 
     let rw_handover = t_args(
         Locale::Rw,
-        "notifications.handover_completed",
+        |m| m.notifications.handover_completed,
         &[
             ("actor", "Gisa"),
             ("amount", "100,000"),
@@ -180,6 +180,6 @@ fn test_error_and_notification_interpolations() {
     );
 
     // 3. Simple translation
-    assert_eq!(t(Locale::En, "common.save"), "Save");
-    assert_eq!(t(Locale::Rw, "common.save"), "Bika");
+    assert_eq!(t(Locale::En, |m| m.common.save), "Save");
+    assert_eq!(t(Locale::Rw, |m| m.common.save), "Bika");
 }

@@ -35,7 +35,7 @@ impl RootView {
         let code = self.state.onboarding_join_code.trim().to_ascii_uppercase();
         if code.len() != 4 {
             self.state.set_toast(
-                umuryango_i18n::t(locale, "errors.invalid_invite_code"),
+                umuryango_i18n::t(locale, |m| m.errors.invalid_invite_code),
                 true,
             );
             cx.notify();
@@ -49,7 +49,7 @@ impl RootView {
             .filter(|rel| allowed_roles.contains(rel))
         else {
             self.state
-                .set_toast(umuryango_i18n::t(locale, "onboarding.role_required"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.onboarding.role_required), true);
             cx.notify();
             return;
         };
@@ -89,7 +89,7 @@ impl RootView {
             .filter(|rel| allowed_roles.contains(rel))
         else {
             self.state
-                .set_toast(umuryango_i18n::t(locale, "onboarding.role_required"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.onboarding.role_required), true);
             cx.notify();
             return;
         };
@@ -161,7 +161,7 @@ impl RootView {
                             this.state.set_toast(
                                 umuryango_i18n::t_args(
                                     locale,
-                                    "onboarding.join_request_sent",
+                                    |m| m.onboarding.join_request_sent,
                                     &[("family_name", &joined.family_name)],
                                 ),
                                 false,
@@ -201,14 +201,14 @@ impl RootView {
                                 this.state.settings_family_setup_open = false;
                                 this.state.settings_inputs_dirty = true;
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "onboarding.joined_family_success"),
+                                    umuryango_i18n::t(locale, |m| m.onboarding.joined_family_success),
                                     false,
                                 );
                             } else {
                                 this.state.onboarding_step = OnboardingStep::Choose;
                                 this.state.current_screen = Screen::Dashboard;
                                 this.state.set_toast(
-                                    Translator::t(locale, terms::CONTINUE_TO_DASHBOARD, None),
+                                    Translator::t_dyn(locale, terms::CONTINUE_TO_DASHBOARD, None),
                                     false,
                                 );
                             }
@@ -277,7 +277,7 @@ impl RootView {
                             this.state.set_toast(
                                 umuryango_i18n::t_args(
                                     locale,
-                                    "members.request_accepted_toast",
+                                    |m| m.members.request_accepted_toast,
                                     &[("name", &requester_name)],
                                 ),
                                 false,
@@ -348,7 +348,7 @@ impl RootView {
                             this.state.set_toast(
                                 umuryango_i18n::t_args(
                                     locale,
-                                    "members.request_declined_toast",
+                                    |m| m.members.request_declined_toast,
                                     &[("name", &requester_name)],
                                 ),
                                 false,

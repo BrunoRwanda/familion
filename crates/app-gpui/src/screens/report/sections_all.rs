@@ -54,7 +54,7 @@ pub fn render_all_tab(
                 )
                 .theme(theme)
                 .child(
-                    CardTitle::new(t(loc, "report.identity_scope_header"))
+                    CardTitle::new(t(loc, |m| m.report.identity_scope_header))
                         .text_sm()
                         .theme(theme),
                 ),
@@ -72,22 +72,22 @@ pub fn render_all_tab(
                             .flex_wrap()
                             .gap(px(14.0))
                             .child(kpi_box(
-                                t(loc, "report.family_name_label"),
+                                t(loc, |m| m.report.family_name_label),
                                 snap.all
                                     .family_name
                                     .clone()
                                     .unwrap_or_else(|| snap.scope_title.clone()),
-                                t(loc, "report.family_scope_title"),
+                                t(loc, |m| m.report.family_scope_title),
                                 theme.text_primary,
                                 theme,
                             ))
                             .child(kpi_box(
-                                t(loc, "report.family_invite_code_label"),
+                                t(loc, |m| m.report.family_invite_code_label),
                                 snap.all
                                     .invite_code
                                     .clone()
                                     .unwrap_or_else(|| "\u{2014}".to_string()),
-                                t(loc, "report.member_directory_title"),
+                                t(loc, |m| m.report.member_directory_title),
                                 theme.primary,
                                 theme,
                             )),
@@ -99,7 +99,7 @@ pub fn render_all_tab(
                             .text_xs()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text_muted)
-                            .child(t(loc, "report.member_directory_title")),
+                            .child(t(loc, |m| m.report.member_directory_title)),
                     )
                     .child(
                         Table::new("report-all-members-table")
@@ -110,17 +110,17 @@ pub fn render_all_tab(
                                         .theme(theme)
                                         .child(
                                             TableHead::new()
-                                                .label(t(loc, "report.col_member"))
+                                                .label(t(loc, |m| m.report.col_member))
                                                 .theme(theme),
                                         )
                                         .child(
                                             TableHead::new()
-                                                .label(t(loc, "report.col_role"))
+                                                .label(t(loc, |m| m.report.col_role))
                                                 .theme(theme),
                                         )
                                         .child(
                                             TableHead::new()
-                                                .label(t(loc, "report.col_held"))
+                                                .label(t(loc, |m| m.report.col_held))
                                                 .align_right()
                                                 .theme(theme),
                                         ),
@@ -156,7 +156,7 @@ pub fn render_all_tab(
                         div()
                             .text_xs()
                             .text_color(theme.text_secondary)
-                            .child(t(loc, "report.personal_isolation_notice")),
+                            .child(t(loc, |m| m.report.personal_isolation_notice)),
                     )
                 }),
         );
@@ -181,12 +181,12 @@ pub fn render_all_tab(
                 )
                 .theme(theme)
                 .child(
-                    CardTitle::new(t(loc, "report.true_net_worth_title"))
+                    CardTitle::new(t(loc, |m| m.report.true_net_worth_title))
                         .text_sm()
                         .theme(theme),
                 )
                 .child(
-                    CardDescription::new(t(loc, "report.net_worth_formula"))
+                    CardDescription::new(t(loc, |m| m.report.net_worth_formula))
                         .text_xs()
                         .theme(theme),
                 ),
@@ -200,30 +200,30 @@ pub fn render_all_tab(
                     .flex_wrap()
                     .gap(px(if is_mobile { 10.0 } else { 14.0 }))
                     .child(kpi_box(
-                        t(loc, "report.liquid_wallets_label"),
+                        t(loc, |m| m.report.liquid_wallets_label),
                         format_rwf(snap.all.liquid_wallets),
                         snap.scope_title.clone(),
                         theme.income_color,
                         theme,
                     ))
                     .child(kpi_box(
-                        t(loc, "report.allocated_projects_label"),
+                        t(loc, |m| m.report.allocated_projects_label),
                         format_rwf(snap.all.allocated_projects),
-                        t(loc, "report.active_projects"),
+                        t(loc, |m| m.report.active_projects),
                         theme.income_color,
                         theme,
                     ))
                     .child(kpi_box(
-                        t(loc, "report.owed_to_us_label"),
+                        t(loc, |m| m.report.owed_to_us_label),
                         format_rwf(snap.all.owed_to_us),
-                        t(loc, "report.direction_lent"),
+                        t(loc, |m| m.report.direction_lent),
                         theme.text_primary,
                         theme,
                     ))
                     .child(kpi_box(
-                        t(loc, "report.we_owe_label"),
+                        t(loc, |m| m.report.we_owe_label),
                         format_rwf(snap.all.we_owe),
-                        t(loc, "report.direction_borrowed"),
+                        t(loc, |m| m.report.direction_borrowed),
                         theme.expense_color,
                         theme,
                     )),
@@ -251,12 +251,12 @@ pub fn render_all_tab(
                 )
                 .theme(theme)
                 .child(
-                    CardTitle::new(t(loc, "report.include_full_tx_list"))
+                    CardTitle::new(t(loc, |m| m.report.include_full_tx_list))
                         .text_sm()
                         .theme(theme),
                 )
                 .child(
-                    CardDescription::new(t(loc, "report.full_tx_list_hint"))
+                    CardDescription::new(t(loc, |m| m.report.full_tx_list_hint))
                         .text_xs()
                         .theme(theme),
                 ),
@@ -281,7 +281,7 @@ pub fn render_all_tab(
                 .theme(theme)
                 .child(
                     CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                        CardTitle::new(t(loc, "report.lifetime_statement_title"))
+                        CardTitle::new(t(loc, |m| m.report.lifetime_statement_title))
                             .text_sm()
                             .theme(theme),
                     ),
@@ -299,7 +299,7 @@ pub fn render_all_tab(
                 .theme(theme)
                 .child(
                     CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                        CardTitle::new(t(loc, "report.year_by_year_history"))
+                        CardTitle::new(t(loc, |m| m.report.year_by_year_history))
                             .text_sm()
                             .theme(theme),
                     ),
@@ -309,7 +309,7 @@ pub fn render_all_tab(
                         div()
                             .text_xs()
                             .text_color(theme.text_muted)
-                            .child(t(loc, "report.no_data_in_period"))
+                            .child(t(loc, |m| m.report.no_data_in_period))
                             .into_any_element()
                     } else {
                         Table::new("report-all-years-table")
@@ -320,30 +320,30 @@ pub fn render_all_tab(
                                         .theme(theme)
                                         .child(
                                             TableHead::new()
-                                                .label(t(loc, "report.col_year"))
+                                                .label(t(loc, |m| m.report.col_year))
                                                 .theme(theme),
                                         )
                                         .child(
                                             TableHead::new()
-                                                .label(t(loc, "report.external_income"))
+                                                .label(t(loc, |m| m.report.external_income))
                                                 .align_right()
                                                 .theme(theme),
                                         )
                                         .child(
                                             TableHead::new()
-                                                .label(t(loc, "report.expenses"))
+                                                .label(t(loc, |m| m.report.expenses))
                                                 .align_right()
                                                 .theme(theme),
                                         )
                                         .child(
                                             TableHead::new()
-                                                .label(t(loc, "report.col_net"))
+                                                .label(t(loc, |m| m.report.col_net))
                                                 .align_right()
                                                 .theme(theme),
                                         )
                                         .child(
                                             TableHead::new()
-                                                .label(t(loc, "report.col_count"))
+                                                .label(t(loc, |m| m.report.col_count))
                                                 .align_right()
                                                 .theme(theme),
                                         ),
@@ -406,7 +406,7 @@ pub fn render_all_tab(
                 .theme(theme)
                 .child(
                     CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                        CardTitle::new(t(loc, "report.projects_events_tasks_archive"))
+                        CardTitle::new(t(loc, |m| m.report.projects_events_tasks_archive))
                             .text_sm()
                             .theme(theme),
                     ),
@@ -438,7 +438,7 @@ pub fn render_all_tab(
                                 CardAction::new().child(
                                     Badge::new(t_args(
                                         loc,
-                                        "report.showing_rows",
+                                        |m| m.report.showing_rows,
                                         &[
                                             ("shown", &shown_rows.to_string()),
                                             ("total", &total_rows.to_string()),
@@ -450,7 +450,7 @@ pub fn render_all_tab(
                             )
                             .theme(theme)
                             .child(
-                                CardTitle::new(t(loc, "report.ledger_appendix_title"))
+                                CardTitle::new(t(loc, |m| m.report.ledger_appendix_title))
                                     .text_sm()
                                     .theme(theme),
                             ),
@@ -460,7 +460,7 @@ pub fn render_all_tab(
                             div()
                                 .text_xs()
                                 .text_color(theme.text_muted)
-                                .child(t(loc, "report.no_data_in_period"))
+                                .child(t(loc, |m| m.report.no_data_in_period))
                                 .into_any_element()
                         } else {
                             Table::new("report-all-appendix-table")
@@ -471,27 +471,27 @@ pub fn render_all_tab(
                                             .theme(theme)
                                             .child(
                                                 TableHead::new()
-                                                    .label(t(loc, "report.col_date"))
+                                                    .label(t(loc, |m| m.report.col_date))
                                                     .theme(theme),
                                             )
                                             .child(
                                                 TableHead::new()
-                                                    .label(t(loc, "report.col_type"))
+                                                    .label(t(loc, |m| m.report.col_type))
                                                     .theme(theme),
                                             )
                                             .child(
                                                 TableHead::new()
-                                                    .label(t(loc, "report.col_category"))
+                                                    .label(t(loc, |m| m.report.col_category))
                                                     .theme(theme),
                                             )
                                             .child(
                                                 TableHead::new()
-                                                    .label(t(loc, "report.col_wallet"))
+                                                    .label(t(loc, |m| m.report.col_wallet))
                                                     .theme(theme),
                                             )
                                             .child(
                                                 TableHead::new()
-                                                    .label(t(loc, "report.col_amount"))
+                                                    .label(t(loc, |m| m.report.col_amount))
                                                     .align_right()
                                                     .theme(theme),
                                             ),
@@ -507,13 +507,13 @@ pub fn render_all_tab(
                                             .map(|(i, tx)| {
                                                 let tlabel = match tx.tx_type {
                                                     TransactionType::Income => {
-                                                        t(loc, "transactions.income")
+                                                        t(loc, |m| m.transactions.income)
                                                     }
                                                     TransactionType::Expense => {
-                                                        t(loc, "transactions.expense")
+                                                        t(loc, |m| m.transactions.expense)
                                                     }
                                                     TransactionType::Handover => {
-                                                        t(loc, "transactions.handover")
+                                                        t(loc, |m| m.transactions.handover)
                                                     }
                                                 };
                                                 TableRow::new()

@@ -335,7 +335,7 @@ pub async fn register(
         && !is_valid_birth_date(dob, Utc::now().date_naive())
     {
         return Err(ApiError::conflict(
-            umuryango_i18n::t(loc, "auth.dob_invalid"),
+            umuryango_i18n::t(loc, |m| m.auth.dob_invalid),
             loc,
         ));
     }
@@ -347,7 +347,7 @@ pub async fn register(
         .filter(|s| !s.is_empty())
     {
         let claims = decode_google_signup_token(tok, &data.jwt_secret).map_err(|_| {
-            ApiError::conflict(umuryango_i18n::t(loc, "auth.google_signup_expired"), loc)
+            ApiError::conflict(umuryango_i18n::t(loc, |m| m.auth.google_signup_expired), loc)
         })?;
         (Some(claims.sub), claims.email, claims.avatar_url)
     } else {
@@ -384,7 +384,7 @@ pub async fn register(
     // Validate password confirmation if provided
     if let Some(confirm) = &payload.confirm_password {
         if confirm != &payload.password {
-            let msg = Translator::t(loc, terms::ERR_PASSWORD_MISMATCH, None);
+            let msg = Translator::t_dyn(loc, terms::ERR_PASSWORD_MISMATCH, None);
             return Err(ApiError::conflict(msg, loc));
         }
     }
@@ -407,7 +407,7 @@ pub async fn register(
             .map_err(|e| ApiError::database(e, loc))?;
 
         if existing > 0 {
-            let msg = Translator::t(loc, terms::ERR_PHONE_ALREADY_EXISTS, None);
+            let msg = Translator::t_dyn(loc, terms::ERR_PHONE_ALREADY_EXISTS, None);
             return Err(ApiError::conflict(msg, loc));
         }
     }
@@ -421,7 +421,7 @@ pub async fn register(
                 .map_err(|e| ApiError::database(e, loc))?;
         if existing > 0 {
             return Err(ApiError::conflict(
-                umuryango_i18n::t(loc, "auth.email_already_exists"),
+                umuryango_i18n::t(loc, |m| m.auth.email_already_exists),
                 loc,
             ));
         }
@@ -437,7 +437,7 @@ pub async fn register(
         .map_err(|e| ApiError::database(e, loc))?;
         if existing > 0 {
             return Err(ApiError::conflict(
-                umuryango_i18n::t(loc, "auth.email_already_exists"),
+                umuryango_i18n::t(loc, |m| m.auth.email_already_exists),
                 loc,
             ));
         }
@@ -630,7 +630,7 @@ pub async fn login(
         .trim();
 
     if raw_login.is_empty() || payload.password.is_empty() {
-        let msg = umuryango_i18n::t(loc, "errors.phone_password_required");
+        let msg = umuryango_i18n::t(loc, |m| m.errors.phone_password_required);
         return Err(ApiError::unauthorized(msg, loc));
     }
 
@@ -666,7 +666,7 @@ pub async fn login(
     .map_err(|e| ApiError::database(e, loc))?;
 
     let Some(user_row) = row else {
-        let msg = Translator::t(loc, terms::ERR_INVALID_CREDENTIALS, None);
+        let msg = Translator::t_dyn(loc, terms::ERR_INVALID_CREDENTIALS, None);
         return Err(ApiError::unauthorized(msg, loc));
     };
 
@@ -680,7 +680,7 @@ pub async fn login(
     }
 
     let Some(password_hash) = user_row.password_hash.as_deref() else {
-        let msg = umuryango_i18n::t(loc, "auth.google_no_password_hint");
+        let msg = umuryango_i18n::t(loc, |m| m.auth.google_no_password_hint);
         return Err(ApiError::unauthorized(msg, loc));
     };
 
@@ -692,7 +692,7 @@ pub async fn login(
         .verify_password(payload.password.as_bytes(), &parsed_hash)
         .is_err()
     {
-        let msg = Translator::t(loc, terms::ERR_INVALID_CREDENTIALS, None);
+        let msg = Translator::t_dyn(loc, terms::ERR_INVALID_CREDENTIALS, None);
         return Err(ApiError::unauthorized(msg, loc));
     }
 
@@ -752,7 +752,7 @@ pub async fn get_me(
     .map_err(|e| ApiError::database(e, user.locale))?;
 
     let Some(user_row) = row else {
-        let msg = Translator::t(user.locale, terms::ERR_INVALID_CREDENTIALS, None);
+        let msg = Translator::t_dyn(user.locale, terms::ERR_INVALID_CREDENTIALS, None);
         return Err(ApiError::unauthorized(msg, user.locale));
     };
 

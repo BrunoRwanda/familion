@@ -5,7 +5,7 @@ use gpui_kit::{
     StatefulInteractiveElement, Styled, div, px,
 };
 use umuryango_core_domain::models::{LoanDirection, LoanStatus, TransactionType};
-use umuryango_i18n::t;
+use umuryango_i18n::{t, t_dyn};
 
 use super::surface::{DashboardSurface, render_icon_well};
 use crate::RootView;
@@ -56,14 +56,14 @@ impl HomeCommitments {
                     div()
                         .text_sm()
                         .text_color(theme.text_muted)
-                        .child(t(locale, "loans.empty")),
+                        .child(t_dyn(locale, "loans.empty")),
                 )
                 .child(
                     Button::new("home-loans-empty-add")
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Xs)
                         .icon_start(AppIcon::Add)
-                        .label(t(locale, "money_page.add_short_btn"))
+                        .label(t(locale, |m| m.money_page.add_short_btn))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_modal(ActiveModal::AddLoan, window, cx);
@@ -97,13 +97,13 @@ impl HomeCommitments {
                 };
                 let (dir_label, amt_color, icon_bg, icon_fg) = match loan.direction {
                     LoanDirection::Lent => (
-                        t(locale, "loans.lent_out"),
+                        t(locale, |m| m.loans.lent_out),
                         surface.emerald,
                         surface.emerald_tint,
                         surface.emerald,
                     ),
                     LoanDirection::Borrowed => (
-                        t(locale, "loans.borrowed"),
+                        t(locale, |m| m.loans.borrowed),
                         surface.coral,
                         surface.coral_tint,
                         surface.coral,
@@ -203,14 +203,14 @@ impl HomeCommitments {
                             .text_base()
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme.text_primary)
-                            .child(t(locale, "money_page.subtab_loans")),
+                            .child(t(locale, |m| m.money_page.subtab_loans)),
                     )
                     .child(
                         Button::new("home-loans-view-all")
                             .variant(ButtonVariant::Ghost)
                             .size(ButtonSize::Xs)
                             .icon_end(AppIcon::ArrowRight)
-                            .label(t(locale, "dashboard.view_all"))
+                            .label(t(locale, |m| m.dashboard.view_all))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.open_money_loans_tab(MoneyLoanFilter::All, cx);
@@ -256,14 +256,14 @@ impl HomeCommitments {
                     div()
                         .text_sm()
                         .text_color(theme.text_muted)
-                        .child(t(locale, "money_page.recurring_empty")),
+                        .child(t(locale, |m| m.money_page.recurring_empty)),
                 )
                 .child(
                     Button::new("home-recurring-empty-add")
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Xs)
                         .icon_start(AppIcon::Add)
-                        .label(t(locale, "money_page.add_short_btn"))
+                        .label(t(locale, |m| m.money_page.add_short_btn))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_modal(ActiveModal::AddRecurring, window, cx);
@@ -395,14 +395,14 @@ impl HomeCommitments {
                             .text_base()
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme.text_primary)
-                            .child(t(locale, "money_page.subtab_recurring")),
+                            .child(t(locale, |m| m.money_page.subtab_recurring)),
                     )
                     .child(
                         Button::new("home-recurring-view-all")
                             .variant(ButtonVariant::Ghost)
                             .size(ButtonSize::Xs)
                             .icon_end(AppIcon::ArrowRight)
-                            .label(t(locale, "dashboard.view_all"))
+                            .label(t(locale, |m| m.dashboard.view_all))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.set_money_tab(MoneyTab::Commit, cx);

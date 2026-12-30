@@ -112,7 +112,7 @@ pub async fn list_categories(
 
     let rows = if scope_str == "family" {
         let Some(family_id) = query.family_id else {
-            let msg = t(user.locale, "errors.family_id_required");
+            let msg = t(user.locale, |m| m.errors.family_id_required);
             return Err(ApiError::conflict(msg, user.locale));
         };
         require_family_membership(&data.db, user.user_id, family_id, user.locale).await?;
@@ -169,14 +169,14 @@ pub async fn create_category(
 ) -> Result<HttpResponse, ApiError> {
     let trimmed_name = payload.name.trim();
     if trimmed_name.is_empty() {
-        let msg = t(user.locale, "categories.name_required");
+        let msg = t(user.locale, |m| m.categories.name_required);
         return Err(ApiError::conflict(msg, user.locale));
     }
 
     let scope_str = payload.scope.trim().to_lowercase();
     let (scope_type, family_id, user_id) = if scope_str == "family" {
         let Some(fid) = payload.family_id else {
-            let msg = t(user.locale, "errors.family_id_required");
+            let msg = t(user.locale, |m| m.errors.family_id_required);
             return Err(ApiError::conflict(msg, user.locale));
         };
         require_family_membership(&data.db, user.user_id, fid, user.locale).await?;
@@ -208,7 +208,7 @@ pub async fn create_category(
         sqlx::Error::Database(db_err) if db_err.code().as_deref() == Some("23505") => {
             let msg = t_args(
                 user.locale,
-                "categories.duplicate_error",
+                |m| m.categories.duplicate_error,
                 &[("name", trimmed_name)],
             );
             ApiError::conflict(msg, user.locale)
@@ -261,7 +261,7 @@ pub async fn update_category(
     let cat_id = path.into_inner();
     let trimmed_name = payload.name.trim();
     if trimmed_name.is_empty() {
-        let msg = t(user.locale, "categories.name_required");
+        let msg = t(user.locale, |m| m.categories.name_required);
         return Err(ApiError::conflict(msg, user.locale));
     }
 
@@ -279,7 +279,7 @@ pub async fn update_category(
     .ok_or_else(|| ApiError::not_found(user.locale))?;
 
     if existing.user_id != Some(user.user_id) {
-        let msg = t(user.locale, "categories.only_own_category_error");
+        let msg = t(user.locale, |m| m.categories.only_own_category_error);
         return Err(ApiError::forbidden(msg, user.locale));
     }
 
@@ -313,7 +313,7 @@ pub async fn update_category(
         sqlx::Error::Database(db_err) if db_err.code().as_deref() == Some("23505") => {
             let msg = t_args(
                 user.locale,
-                "categories.duplicate_error",
+                |m| m.categories.duplicate_error,
                 &[("name", trimmed_name)],
             );
             ApiError::conflict(msg, user.locale)
@@ -418,7 +418,7 @@ pub async fn delete_category(
     .ok_or_else(|| ApiError::not_found(user.locale))?;
 
     if existing.user_id != Some(user.user_id) {
-        let msg = t(user.locale, "categories.only_own_category_error");
+        let msg = t(user.locale, |m| m.categories.only_own_category_error);
         return Err(ApiError::forbidden(msg, user.locale));
     }
 
@@ -460,7 +460,7 @@ pub async fn delete_category(
     if linked_count > 0 {
         let msg = t_args(
             user.locale,
-            "categories.cannot_delete_in_use",
+            |m| m.categories.cannot_delete_in_use,
             &[("name", &existing.name)],
         );
         return Err(ApiError::conflict(msg, user.locale));

@@ -1,7 +1,7 @@
 //! Printable 0px A4 PDF report renderer (2-page summary by default + optional multi-page appendix).
 
 use umuryango_core_domain::models::{LoanDirection, TransactionType};
-use umuryango_i18n::{t, t_args};
+use umuryango_i18n::{t, t_args, t_dyn};
 
 use crate::screens::dashboard::formatters::{format_rwf, format_signed_rwf};
 
@@ -43,9 +43,9 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
     draw_pdf_header(&mut pdf, snap, false);
 
     let notice = if snap.is_family {
-        t(loc, "report.family_audit_notice")
+        t(loc, |m| m.report.family_audit_notice)
     } else {
-        t(loc, "report.personal_isolation_notice")
+        t(loc, |m| m.report.personal_isolation_notice)
     };
     pdf.fill_rounded_rect(36.0, 102.0, 523.0, 26.0, 6.0, PDF_SURFACE);
     pdf.stroke_rounded_rect(36.0, 102.0, 523.0, 26.0, 6.0, 0.75, PDF_BORDER);
@@ -62,25 +62,25 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
     // 4 KPI Cards
     let kpis = [
         (
-            t(loc, "report.opening_balance"),
+            t(loc, |m| m.report.opening_balance),
             format_rwf(snap.metrics.opening_balance),
             PDF_PURPLE,
             PDF_DARK,
         ),
         (
-            t(loc, "report.external_income"),
+            t(loc, |m| m.report.external_income),
             format_rwf(snap.metrics.external_income),
             PDF_TEAL,
             PDF_TEAL,
         ),
         (
-            t(loc, "report.expenses"),
+            t(loc, |m| m.report.expenses),
             format_rwf(snap.metrics.expenses),
             PDF_RED,
             PDF_RED,
         ),
         (
-            t(loc, "report.closing_balance"),
+            t(loc, |m| m.report.closing_balance),
             format_rwf(snap.metrics.closing_balance),
             PDF_PURPLE_DEEP,
             PDF_PURPLE_DEEP,
@@ -125,7 +125,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
         PDF_PURPLE_DEEP,
         &format!(
             "{}: {}",
-            t(loc, "report.net_cash_flow"),
+            t(loc, |m| m.report.net_cash_flow),
             format_rwf(snap.metrics.net_cash_flow)
         ),
     );
@@ -137,7 +137,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
         net_col,
         &format!(
             "{}: {:.1}%",
-            t(loc, "report.savings_rate"),
+            t(loc, |m| m.report.savings_rate),
             snap.metrics.savings_rate_pct
         ),
     );
@@ -150,29 +150,29 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
         10.5,
         true,
         PDF_PURPLE_DEEP,
-        &t(loc, "report.money_velocity_title"),
+        &t(loc, |m| m.report.money_velocity_title),
     );
     y += 8.0;
     pdf.fill_rounded_rect(36.0, y, 523.0, 58.0, 6.0, PDF_SURFACE);
     pdf.stroke_rounded_rect(36.0, y, 523.0, 58.0, 6.0, 0.75, PDF_BORDER);
     let vcols = [
         (
-            t(loc, "report.velocity_per_day"),
+            t(loc, |m| m.report.velocity_per_day),
             snap.metrics.income_velocity.per_day,
             snap.metrics.expense_velocity.per_day,
         ),
         (
-            t(loc, "report.velocity_per_week"),
+            t(loc, |m| m.report.velocity_per_week),
             snap.metrics.income_velocity.per_week,
             snap.metrics.expense_velocity.per_week,
         ),
         (
-            t(loc, "report.velocity_per_month"),
+            t(loc, |m| m.report.velocity_per_month),
             snap.metrics.income_velocity.per_month,
             snap.metrics.expense_velocity.per_month,
         ),
         (
-            t(loc, "report.velocity_per_year"),
+            t(loc, |m| m.report.velocity_per_year),
             snap.metrics.income_velocity.per_year,
             snap.metrics.expense_velocity.per_year,
         ),
@@ -201,7 +201,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
     // Period Cashflow Table
     y += 80.0;
     let (bars_key, bars) = active_bars(snap);
-    pdf.text(36.0, y, 10.5, true, PDF_DARK, &t(loc, bars_key));
+    pdf.text(36.0, y, 10.5, true, PDF_DARK, &t_dyn(loc, bars_key));
     y += 10.0;
     for b in bars.iter().take(12) {
         pdf.stroke_rect(36.0, y, 523.0, 18.0, 0.5, PDF_BORDER);
@@ -248,7 +248,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
         10.5,
         true,
         PDF_DARK,
-        &t(loc, "report.expenses_by_category"),
+        &t(loc, |m| m.report.expenses_by_category),
     );
     y += 10.0;
     let cats = active_categories(snap);
@@ -259,7 +259,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
             8.5,
             false,
             PDF_MUTED,
-            &t(loc, "report.no_categories_in_period"),
+            &t(loc, |m| m.report.no_categories_in_period),
         );
     } else {
         for cat in cats.iter().take(6) {
@@ -299,9 +299,9 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
     let mut y2 = 108.0;
 
     let wallets_title = if snap.is_family {
-        t(loc, "report.custody_who_holds_what")
+        t(loc, |m| m.report.custody_who_holds_what)
     } else {
-        t(loc, "report.personal_wallets_breakdown")
+        t(loc, |m| m.report.personal_wallets_breakdown)
     };
     pdf.text(36.0, y2, 10.5, true, PDF_DARK, &wallets_title);
     y2 += 10.0;
@@ -344,7 +344,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
         9.0,
         true,
         PDF_PURPLE_DEEP,
-        &t(loc, "report.handover_audit_title"),
+        &t(loc, |m| m.report.handover_audit_title),
     );
     pdf.text(
         48.0,
@@ -354,7 +354,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
         PDF_DARK,
         &format!(
             "{}: {} ({} transfers)",
-            t(loc, "report.handover_audit_total"),
+            t(loc, |m| m.report.handover_audit_total),
             format_rwf(snap.metrics.handover_audit_total),
             snap.metrics.handover_count
         ),
@@ -367,7 +367,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
         10.5,
         true,
         PDF_PURPLE_DEEP,
-        &t(loc, "report.true_net_worth_title"),
+        &t(loc, |m| m.report.true_net_worth_title),
     );
     y2 += 8.0;
     pdf.fill_rounded_rect(36.0, y2, 523.0, 38.0, 6.0, PDF_PURPLE_DEEP);
@@ -378,7 +378,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
         8.0,
         false,
         PDF_LAVENDER_TEXT,
-        &truncate_chars(&t(loc, "report.net_worth_formula"), 66),
+        &truncate_chars(&t(loc, |m| m.report.net_worth_formula), 66),
     );
     pdf.text_right(
         548.0,
@@ -396,14 +396,14 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
         10.5,
         true,
         PDF_DARK,
-        &t(loc, "report.loans_debts_title"),
+        &t(loc, |m| m.report.loans_debts_title),
     );
     y2 += 10.0;
     for l in snap.all.loans.iter().take(6) {
         pdf.stroke_rect(36.0, y2, 523.0, 18.0, 0.5, PDF_BORDER);
         let dir = match l.direction {
-            LoanDirection::Lent => t(loc, "report.direction_lent"),
-            LoanDirection::Borrowed => t(loc, "report.direction_borrowed"),
+            LoanDirection::Lent => t(loc, |m| m.report.direction_lent),
+            LoanDirection::Borrowed => t(loc, |m| m.report.direction_borrowed),
         };
         pdf.text(
             44.0,
@@ -439,7 +439,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
         10.5,
         true,
         PDF_DARK,
-        &t(loc, "report.completed_active_projects"),
+        &t(loc, |m| m.report.completed_active_projects),
     );
     y2 += 10.0;
     for p in snap.all.projects.iter().take(6) {
@@ -492,7 +492,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
                 10.0,
                 true,
                 PDF_DARK,
-                &t(loc, "report.ledger_appendix_title"),
+                &t(loc, |m| m.report.ledger_appendix_title),
             );
             ay += 10.0;
             pdf.fill_rounded_rect(36.0, ay, 523.0, 18.0, 4.0, PDF_PURPLE_DEEP);
@@ -502,7 +502,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
                 7.5,
                 true,
                 PDF_WHITE,
-                &t(loc, "report.col_date"),
+                &t(loc, |m| m.report.col_date),
             );
             pdf.text(
                 98.0,
@@ -510,7 +510,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
                 7.5,
                 true,
                 PDF_WHITE,
-                &t(loc, "report.col_category"),
+                &t(loc, |m| m.report.col_category),
             );
             pdf.text(
                 196.0,
@@ -518,7 +518,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
                 7.5,
                 true,
                 PDF_WHITE,
-                &t(loc, "report.col_description"),
+                &t(loc, |m| m.report.col_description),
             );
             pdf.text(
                 366.0,
@@ -526,7 +526,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
                 7.5,
                 true,
                 PDF_WHITE,
-                &t(loc, "report.col_wallet"),
+                &t(loc, |m| m.report.col_wallet),
             );
             pdf.text_right(
                 552.0,
@@ -534,7 +534,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
                 7.5,
                 true,
                 PDF_WHITE,
-                &t(loc, "report.col_amount"),
+                &t(loc, |m| m.report.col_amount),
             );
             ay += 18.0;
 
@@ -545,7 +545,7 @@ pub fn render_report_pdf(snap: &ReportSnapshot, include_appendix: bool) -> Vec<u
                     8.5,
                     false,
                     PDF_MUTED,
-                    &t(loc, "report.no_data_in_period"),
+                    &t(loc, |m| m.report.no_data_in_period),
                 );
             } else {
                 for row in *chunk {
@@ -615,9 +615,9 @@ fn draw_pdf_header(pdf: &mut PdfBuilder, snap: &ReportSnapshot, is_appendix: boo
 
     pdf.text(86.0, 33.0, 16.5, true, PDF_WHITE, "FAMILION");
     let sub = if is_appendix {
-        t(loc, "report.pdf_appendix_subtitle")
+        t(loc, |m| m.report.pdf_appendix_subtitle)
     } else {
-        t(loc, "report.pdf_summary_subtitle")
+        t(loc, |m| m.report.pdf_summary_subtitle)
     };
     pdf.text(
         86.0,
@@ -640,11 +640,11 @@ fn draw_pdf_footer(pdf: &mut PdfBuilder, snap: &ReportSnapshot, page: usize, tot
         8.0,
         false,
         PDF_MUTED,
-        &t(loc, "report.footer_tagline"),
+        &t(loc, |m| m.report.footer_tagline),
     );
     let page_lbl = t_args(
         loc,
-        "report.pdf_page_label",
+        |m| m.report.pdf_page_label,
         &[("page", &page.to_string()), ("total", &total.to_string())],
     );
     pdf.text_right(559.0, 822.0, 8.0, false, PDF_MUTED, &page_lbl);

@@ -217,7 +217,7 @@ pub(super) fn collect_events(
         }
         rows.push(EventSummaryRow {
             id: Uuid::from_u128(uid.as_u128() ^ BIRTHDAY_EVENT_ID_SALT),
-            title: format!("{} - {}", name, t(locale, "report.birthday_tag")),
+            title: format!("{} - {}", name, t(locale, |m| m.report.birthday_tag)),
             date: Some(next_bday),
             date_label: format_short_month_day(locale, next_bday),
             organizer: Some(name),
@@ -258,7 +258,7 @@ pub(super) fn collect_tasks(
             due_label: p
                 .target_end_date
                 .map(|d| format_short_month_day(locale, d))
-                .unwrap_or_else(|| t(locale, "projects.ongoing_label")),
+                .unwrap_or_else(|| t(locale, |m| m.projects.ongoing_label)),
             target_time: p.target_time.clone(),
             assignee: p.assigned_to.and_then(|id| actor_map.get(&id).cloned()),
             is_completed: p.is_completed || p.status == ProjectStatus::Completed,

@@ -49,7 +49,7 @@ use crate::handlers::{
 };
 use crate::state::GoogleProfilePrefill;
 use umuryango_core_domain::models::{
-    CategoryKind, DeletePushTokenRequest, Family, FamilyJoinRequestView, FamilyMember, FamilyRole,
+    CategoryKind, ChangePasswordRequest, ChangePasswordResponse, DeletePushTokenRequest, Family, FamilyJoinRequestView, FamilyMember, FamilyRole,
     FuturePlan, Loan, LoanDirection, LoanStatus, MoneyCategory, PendingFamilyInvite, Project,
     ProjectItemKind, ProjectStatus, PushTokenStatusResponse, RegisterDeviceRequest,
     RegisterPushTokenRequest, Transaction, TransactionType, UpdateFamilyRequest,
@@ -94,6 +94,7 @@ impl Modify for SecurityAddon {
         auth::get_me,
         auth::update_locale,
         profile::update_profile,
+        profile::change_password,
         profile::google_link_start,
         devices::list_devices,
         devices::register_device,
@@ -169,6 +170,8 @@ impl Modify for SecurityAddon {
             LoanStatus,
             User,
             UpdateProfileRequest,
+            ChangePasswordRequest,
+            ChangePasswordResponse,
             UpdateFamilyRequest,
             RegisterDeviceRequest,
             RegisterPushTokenRequest,

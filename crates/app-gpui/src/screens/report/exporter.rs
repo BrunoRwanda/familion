@@ -122,7 +122,7 @@ pub fn write_report_export(
     if cfg!(target_arch = "wasm32") {
         return Err(umuryango_i18n::t(
             snap.locale,
-            "report.export_wasm_unavailable",
+            |m| m.report.export_wasm_unavailable,
         ));
     }
 

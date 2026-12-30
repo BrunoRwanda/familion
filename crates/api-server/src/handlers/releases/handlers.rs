@@ -175,7 +175,7 @@ pub async fn get_latest_release(
     let loc = locale.0;
     let platform = normalize_platform(&query.platform).ok_or_else(|| {
         ApiError::domain(
-            DomainError::ValidationError(t(loc, "errors.release_invalid_platform")),
+            DomainError::ValidationError(t(loc, |m| m.errors.release_invalid_platform)),
             loc,
         )
     })?;
@@ -387,7 +387,7 @@ async fn parse_multipart_publish(
 
     while let Some(mut field) = multipart.try_next().await.map_err(|_| {
         ApiError::domain(
-            DomainError::ValidationError(t(loc, "errors.release_invalid_payload")),
+            DomainError::ValidationError(t(loc, |m| m.errors.release_invalid_payload)),
             loc,
         )
     })? {
@@ -479,13 +479,13 @@ async fn parse_json_publish(
     while let Some(chunk) = payload.next().await {
         let bytes = chunk.map_err(|_| {
             ApiError::domain(
-                DomainError::ValidationError(t(loc, "errors.release_invalid_payload")),
+                DomainError::ValidationError(t(loc, |m| m.errors.release_invalid_payload)),
                 loc,
             )
         })?;
         if body.len() + bytes.len() > 16 * 1024 * 1024 {
             return Err(ApiError::domain(
-                DomainError::ValidationError(t(loc, "errors.release_invalid_payload")),
+                DomainError::ValidationError(t(loc, |m| m.errors.release_invalid_payload)),
                 loc,
             ));
         }
@@ -493,7 +493,7 @@ async fn parse_json_publish(
     }
     let json: PublishReleasePayload = serde_json::from_slice(&body).map_err(|_| {
         ApiError::domain(
-            DomainError::ValidationError(t(loc, "errors.release_invalid_payload")),
+            DomainError::ValidationError(t(loc, |m| m.errors.release_invalid_payload)),
             loc,
         )
     })?;
@@ -638,7 +638,7 @@ pub async fn publish_release(
     let loc = locale.0;
     if !verify_release_token(&req) {
         return Err(ApiError::unauthorized(
-            t(loc, "errors.release_unauthorized"),
+            t(loc, |m| m.errors.release_unauthorized),
             loc,
         ));
     }
@@ -666,7 +666,7 @@ pub async fn publish_release(
         None => {
             cleanup_tmp(&parsed.uploaded_temp_path);
             return Err(ApiError::domain(
-                DomainError::ValidationError(t(loc, "errors.release_invalid_platform")),
+                DomainError::ValidationError(t(loc, |m| m.errors.release_invalid_platform)),
                 loc,
             ));
         }
@@ -687,7 +687,7 @@ pub async fn publish_release(
         (Some(computed), Some(provided)) if computed != provided => {
             cleanup_tmp(&parsed.uploaded_temp_path);
             return Err(ApiError::domain(
-                DomainError::ValidationError(t(loc, "errors.release_checksum_mismatch")),
+                DomainError::ValidationError(t(loc, |m| m.errors.release_checksum_mismatch)),
                 loc,
             ));
         }
@@ -697,7 +697,7 @@ pub async fn publish_release(
         (None, _) => {
             cleanup_tmp(&parsed.uploaded_temp_path);
             return Err(ApiError::domain(
-                DomainError::ValidationError(t(loc, "errors.release_missing_artifact")),
+                DomainError::ValidationError(t(loc, |m| m.errors.release_missing_artifact)),
                 loc,
             ));
         }
@@ -729,7 +729,7 @@ pub async fn publish_release(
         None if platform == "ota" => "/api/v1/releases/ota-bundle".to_string(),
         None => {
             return Err(ApiError::domain(
-                DomainError::ValidationError(t(loc, "errors.release_missing_artifact")),
+                DomainError::ValidationError(t(loc, |m| m.errors.release_missing_artifact)),
                 loc,
             ));
         }
@@ -837,7 +837,7 @@ pub async fn publish_ota_bundle(
     let loc = locale.0;
     if !verify_release_token(&req) {
         return Err(ApiError::unauthorized(
-            t(loc, "errors.release_unauthorized"),
+            t(loc, |m| m.errors.release_unauthorized),
             loc,
         ));
     }

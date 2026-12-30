@@ -7,7 +7,7 @@ use gpui_kit::{
     StatefulInteractiveElement, Styled, div, px,
 };
 use umuryango_core_domain::models::{CategoryKind, RecurringFrequency, TransactionType};
-use umuryango_i18n::{Locale, t, t_args};
+use umuryango_i18n::{Locale, t, t_args, t_dyn};
 use uuid::Uuid;
 
 use crate::RootView;
@@ -60,7 +60,7 @@ impl RecurringForm {
                     div()
                         .text_xs()
                         .text_color(theme.text_muted)
-                        .child(t(locale, "money_page.recurring_daily_note")),
+                        .child(t(locale, |m| m.money_page.recurring_daily_note)),
                 )
                 .into_any_element()
         } else if freq == RecurringFrequency::Weekly {
@@ -107,13 +107,13 @@ impl RecurringForm {
             ))
             .child(EntityModalDialog::render_floating_input(
                 "modal-recurring-title",
-                t(locale, "money_page.recurring_title_label"),
+                t(locale, |m| m.money_page.recurring_title_label),
                 &inputs.primary,
                 theme,
             ))
             .child(EntityModalDialog::render_money_input(
                 "modal-recurring-amount",
-                t(locale, "common.amount"),
+                t(locale, |m| m.common.amount),
                 &inputs.amount,
                 theme,
             ))
@@ -188,7 +188,7 @@ impl RecurringForm {
         Field::new()
             .gap(px(8.0))
             .theme(theme)
-            .child(Label::new(t(locale, "money_page.col_type")).theme(theme))
+            .child(Label::new(t(locale, |m| m.money_page.col_type)).theme(theme))
             .child(
                 RadioGroupContainer::horizontal("modal-recurring-type-radio")
                     .gap(px(24.0))
@@ -196,12 +196,12 @@ impl RecurringForm {
                     .disabled(false)
                     .item(
                         RadioGroupItem::new("modal-rec-type-income")
-                            .label(t(locale, "money_page.legend_income"))
+                            .label(t(locale, |m| m.money_page.legend_income))
                             .primary_accent(true),
                     )
                     .item(
                         RadioGroupItem::new("modal-rec-type-expense")
-                            .label(t(locale, "money_page.legend_expenses"))
+                            .label(t(locale, |m| m.money_page.legend_expenses))
                             .primary_accent(true),
                     )
                     .theme(theme)
@@ -258,7 +258,7 @@ impl RecurringForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "money_page.frequency_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.money_page.frequency_label)).theme(theme))
             .child(select)
     }
 
@@ -327,7 +327,7 @@ impl RecurringForm {
         items.push(SelectItem::new(
             ElementId::Name("modal-rec-proj-none".into()),
             "none",
-            t(locale, "money_page.recurring_linked_none"),
+            t(locale, |m| m.money_page.recurring_linked_none),
         ));
         for (pid, pname) in projects {
             items.push(SelectItem::new(
@@ -339,7 +339,7 @@ impl RecurringForm {
 
         let select = styled_outlined_select("modal-recurring-project-select", theme)
             .value(selected_val)
-            .placeholder(t(locale, "money_page.recurring_linked_none"))
+            .placeholder(t(locale, |m| m.money_page.recurring_linked_none))
             .max_content_height(200.0)
             .items(items)
             .on_value_change(move |val: &SharedString, _window, cx| {
@@ -360,7 +360,7 @@ impl RecurringForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "money_page.recurring_linked_project_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.money_page.recurring_linked_project_label)).theme(theme))
             .child(select)
     }
 
@@ -391,7 +391,7 @@ impl RecurringForm {
         items.push(SelectItem::new(
             ElementId::Name("modal-rec-loan-none".into()),
             "none",
-            t(locale, "money_page.recurring_linked_none"),
+            t(locale, |m| m.money_page.recurring_linked_none),
         ));
         for (lid, lname) in loans {
             items.push(SelectItem::new(
@@ -403,7 +403,7 @@ impl RecurringForm {
 
         let select = styled_outlined_select("modal-recurring-loan-select", theme)
             .value(selected_val)
-            .placeholder(t(locale, "money_page.recurring_linked_none"))
+            .placeholder(t(locale, |m| m.money_page.recurring_linked_none))
             .max_content_height(200.0)
             .items(items)
             .on_value_change(move |val: &SharedString, _window, cx| {
@@ -424,7 +424,7 @@ impl RecurringForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "money_page.recurring_linked_loan_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.money_page.recurring_linked_loan_label)).theme(theme))
             .child(select)
     }
 
@@ -503,7 +503,7 @@ impl RecurringForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "money_page.recurring_weekday_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.money_page.recurring_weekday_label)).theme(theme))
             .child(row)
     }
 
@@ -518,7 +518,7 @@ impl RecurringForm {
         let day_str = active_day.to_string();
         let display_label = t_args(
             locale,
-            "money_page.recurring_day_number",
+            |m| m.money_page.recurring_day_number,
             &[("day", &day_str)],
         );
 
@@ -601,7 +601,7 @@ impl RecurringForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "money_page.recurring_month_day_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.money_page.recurring_month_day_label)).theme(theme))
             .child(popover)
     }
 
@@ -615,7 +615,7 @@ impl RecurringForm {
         let active_day = selected_weekday.min(6);
         let select = styled_outlined_select("modal-recurring-weekday-select", theme)
             .value(active_day.to_string())
-            .placeholder(t(locale, "money_page.recurring_select_day_placeholder"))
+            .placeholder(t(locale, |m| m.money_page.recurring_select_day_placeholder))
             .max_content_height(240.0)
             .items((0u32..=6u32).map(|day_idx| {
                 SelectItem::new(
@@ -651,7 +651,7 @@ impl RecurringForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "money_page.recurring_weekday_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.money_page.recurring_weekday_label)).theme(theme))
             .child(select)
     }
 
@@ -671,7 +671,7 @@ impl RecurringForm {
         };
         let select = styled_outlined_select("modal-recurring-monthday-select", theme)
             .value(active_day.to_string())
-            .placeholder(t(locale, "money_page.recurring_select_day_placeholder"))
+            .placeholder(t(locale, |m| m.money_page.recurring_select_day_placeholder))
             .max_content_height(220.0)
             .items((1u32..=31u32).map(|day| {
                 let day_str = day.to_string();
@@ -680,7 +680,7 @@ impl RecurringForm {
                     day_str.clone(),
                     t_args(
                         locale,
-                        "money_page.recurring_day_number",
+                        |m| m.money_page.recurring_day_number,
                         &[("day", &day_str)],
                     ),
                 )
@@ -712,7 +712,7 @@ impl RecurringForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, label_key)).theme(theme))
+            .child(Label::new(t_dyn(locale, label_key)).theme(theme))
             .child(select)
     }
 
@@ -737,7 +737,7 @@ impl RecurringForm {
         let day_str = day_num.to_string();
         let display_label = t_args(
             locale,
-            "money_page.recurring_yearly_month_day",
+            |m| m.money_page.recurring_yearly_month_day,
             &[("month", &month_label), ("day", &day_str)],
         );
 
@@ -873,7 +873,7 @@ impl RecurringForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "money_page.recurring_yearly_date_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.money_page.recurring_yearly_date_label)).theme(theme))
             .child(popover)
     }
 
@@ -945,7 +945,7 @@ impl RecurringForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "money_page.recurring_next_due_label")).theme(theme))
+            .child(Label::new(t(locale, |m| m.money_page.recurring_next_due_label)).theme(theme))
             .child(popover)
     }
 
@@ -963,9 +963,9 @@ impl RecurringForm {
             .or_else(|| wallets.first().map(|w| w.id));
 
         let wallet_label = if state.entity_form.recurring_tx_type == TransactionType::Expense {
-            t(locale, "money_page.recurring_source_wallet_label")
+            t(locale, |m| m.money_page.recurring_source_wallet_label)
         } else {
-            t(locale, "money_page.recurring_income_wallet_label")
+            t(locale, |m| m.money_page.recurring_income_wallet_label)
         };
 
         let view = cx.entity().clone();
@@ -973,9 +973,9 @@ impl RecurringForm {
             .max_content_height(200.0)
             .disabled(wallets.is_empty())
             .placeholder(if wallets.is_empty() {
-                t(locale, "money_page.recurring_no_wallets_available")
+                t(locale, |m| m.money_page.recurring_no_wallets_available)
             } else {
-                t(locale, "money_page.recurring_select_wallet_placeholder")
+                t(locale, |m| m.money_page.recurring_select_wallet_placeholder)
             })
             .items(wallets.iter().map(|w| {
                 SelectItem::new(
@@ -1021,7 +1021,7 @@ impl RecurringForm {
             .disabled(categories.is_empty())
             .placeholder(t(
                 locale,
-                "money_page.recurring_select_category_placeholder",
+                |m| m.money_page.recurring_select_category_placeholder,
             ))
             .items(categories.iter().enumerate().map(|(idx, cat)| {
                 SelectItem::new(
@@ -1044,7 +1044,7 @@ impl RecurringForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, "transactions.category")).theme(theme))
+            .child(Label::new(t(locale, |m| m.transactions.category)).theme(theme))
             .child(select)
     }
 }
@@ -1055,13 +1055,13 @@ fn localized_month_names(locale: Locale) -> [SharedString; 12] {
 
 fn localized_weekday_labels(locale: Locale) -> [SharedString; 7] {
     [
-        t(locale, "projects.wk_sun").into(),
-        t(locale, "projects.wk_mon").into(),
-        t(locale, "projects.wk_tue").into(),
-        t(locale, "projects.wk_wed").into(),
-        t(locale, "projects.wk_thu").into(),
-        t(locale, "projects.wk_fri").into(),
-        t(locale, "projects.wk_sat").into(),
+        t(locale, |m| m.projects.wk_sun).into(),
+        t(locale, |m| m.projects.wk_mon).into(),
+        t(locale, |m| m.projects.wk_tue).into(),
+        t(locale, |m| m.projects.wk_wed).into(),
+        t(locale, |m| m.projects.wk_thu).into(),
+        t(locale, |m| m.projects.wk_fri).into(),
+        t(locale, |m| m.projects.wk_sat).into(),
     ]
 }
 
@@ -1219,7 +1219,7 @@ fn frequency_label(locale: Locale, freq: RecurringFrequency) -> String {
         RecurringFrequency::Quarterly => "money_page.freq_quarterly",
         RecurringFrequency::Yearly => "money_page.freq_yearly",
     };
-    t(locale, key)
+    t_dyn(locale, key)
 }
 
 fn weekday_full_name(locale: Locale, weekday_num_from_mon: u32) -> String {
@@ -1232,7 +1232,7 @@ fn weekday_full_name(locale: Locale, weekday_num_from_mon: u32) -> String {
         5 => "projects.weekday_sat",
         _ => "projects.weekday_sun",
     };
-    t(locale, key)
+    t_dyn(locale, key)
 }
 
 fn control_border_color(theme: &SemanticTheme) -> gpui_kit::Hsla {

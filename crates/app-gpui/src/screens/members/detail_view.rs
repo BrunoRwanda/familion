@@ -65,7 +65,7 @@ impl MemberDetailView {
                             .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Sm)
                             .icon_start(AppIcon::ArrowLeft)
-                            .label(t(loc, "members.back_to_members"))
+                            .label(t(loc, |m| m.members.back_to_members))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.close_member_detail(cx);
@@ -76,7 +76,7 @@ impl MemberDetailView {
                             .text_xs()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text_muted)
-                            .child(t(loc, "members.detail_title")),
+                            .child(t(loc, |m| m.members.detail_title)),
                     ),
             );
         }
@@ -196,7 +196,7 @@ fn render_not_found(
                         EmptyHeader::new()
                             .child(EmptyMedia::from_icon(AppIcon::Members).theme(theme))
                             .child(
-                                EmptyDescription::new(t(loc, "members.member_not_found"))
+                                EmptyDescription::new(t(loc, |m| m.members.member_not_found))
                                     .theme(theme),
                             ),
                     )
@@ -205,7 +205,7 @@ fn render_not_found(
                             Button::new("member-not-found-back-btn")
                                 .size(ButtonSize::Sm)
                                 .icon_start(AppIcon::ArrowLeft)
-                                .label(t(loc, "members.back_to_members"))
+                                .label(t(loc, |m| m.members.back_to_members))
                                 .theme(theme)
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.close_member_detail(cx);
@@ -350,7 +350,7 @@ fn render_profile_hero(
                             div()
                                 .text_xs()
                                 .text_color(theme.text_muted)
-                                .child(t(loc, "members.income_label")),
+                                .child(t(loc, |m| m.members.income_label)),
                         )
                         .child(render_rwf_inline(
                             &inc_num,
@@ -374,7 +374,7 @@ fn render_profile_hero(
                             div()
                                 .text_xs()
                                 .text_color(theme.text_muted)
-                                .child(t(loc, "members.expenses_label")),
+                                .child(t(loc, |m| m.members.expenses_label)),
                         )
                         .child(render_rwf_inline(
                             &exp_num,

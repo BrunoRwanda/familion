@@ -48,7 +48,7 @@ impl ApiClientError {
             ApiClientError::ServerError { message, .. } if !message.trim().is_empty() => {
                 message.clone()
             }
-            ApiClientError::Reqwest(_) => umuryango_i18n::t(locale, "errors.network_offline"),
+            ApiClientError::Reqwest(_) => umuryango_i18n::t(locale, |m| m.errors.network_offline),
             other => other.to_string(),
         }
     }

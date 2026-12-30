@@ -21,7 +21,7 @@ pub(super) fn render(
     let loc = state.locale;
     let is_checking = state.updater.status.is_busy();
     let build_str = current_build_number().to_string();
-    let build_label = t_args(loc, "updater.build_label", &[("build", &build_str)]);
+    let build_label = t_args(loc, |m| m.updater.build_label, &[("build", &build_str)]);
     let version_line = format!("v{} ({})", env!("CARGO_PKG_VERSION"), build_label);
 
     div()
@@ -40,7 +40,7 @@ pub(super) fn render(
                 .theme(theme)
                 .child(
                     CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                        CardTitle::new(t(loc, "settings.about_app"))
+                        CardTitle::new(t(loc, |m| m.settings.about_app))
                             .text_base()
                             .theme(theme),
                     ),
@@ -70,7 +70,7 @@ pub(super) fn render(
                                                 .text_base()
                                                 .font_weight(FontWeight::BOLD)
                                                 .text_color(theme.text_primary)
-                                                .child(t(loc, "common.app_name")),
+                                                .child(t(loc, |m| m.common.app_name)),
                                         )
                                         .child(
                                             div()
@@ -84,7 +84,7 @@ pub(super) fn render(
                             UpdateStatus::UpToDate { .. } => {
                                 Some(div().text_xs().text_color(theme.income_color).child(t_args(
                                     loc,
-                                    "updater.up_to_date",
+                                    |m| m.updater.up_to_date,
                                     &[
                                         ("version", env!("CARGO_PKG_VERSION")),
                                         ("build", &build_str),
@@ -99,9 +99,9 @@ pub(super) fn render(
                                 .size(ButtonSize::Sm)
                                 .icon_start(AppIcon::UpdateAvailable)
                                 .label(if is_checking {
-                                    t(loc, "updater.checking")
+                                    t(loc, |m| m.updater.checking)
                                 } else {
-                                    t(loc, "updater.check_updates_btn")
+                                    t(loc, |m| m.updater.check_updates_btn)
                                 })
                                 .loading(is_checking)
                                 .disabled(is_checking)
@@ -126,7 +126,7 @@ pub(super) fn render(
                             .w_full()
                             .outline()
                             .icon_start(AppIcon::Info)
-                            .label(t(loc, "legal.title"))
+                            .label(t(loc, |m| m.legal.title))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.open_terms_screen(cx);
@@ -145,14 +145,14 @@ fn render_developer_contact_card(
         (
             "about-link-website",
             AppIcon::Language,
-            t(loc, "settings.dev_website"),
+            t(loc, |m| m.settings.dev_website),
             "Familion — Family & Personal Financial Accountability",
             "https://familion-app.vercel.app/",
         ),
         (
             "about-link-phone",
             AppIcon::Phone,
-            t(loc, "settings.dev_phone"),
+            t(loc, |m| m.settings.dev_phone),
             "+250781419525",
             "tel:+250781419525",
         ),
@@ -166,7 +166,7 @@ fn render_developer_contact_card(
         (
             "about-link-email",
             AppIcon::Email,
-            t(loc, "settings.dev_email"),
+            t(loc, |m| m.settings.dev_email),
             "brunorwanda4@gmail.com",
             "mailto:brunorwanda4@gmail.com",
         ),
@@ -250,7 +250,7 @@ fn render_developer_contact_card(
         .theme(theme)
         .child(
             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                CardTitle::new(t(loc, "settings.dev_contact_title"))
+                CardTitle::new(t(loc, |m| m.settings.dev_contact_title))
                     .text_base()
                     .theme(theme),
             ),

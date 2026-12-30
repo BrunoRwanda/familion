@@ -28,7 +28,7 @@ pub(crate) fn validate_creator_protection(
         } else {
             "errors.cannot_demote_family_creator"
         };
-        return Err(ApiError::forbidden(umuryango_i18n::t(locale, key), locale));
+        return Err(ApiError::forbidden(umuryango_i18n::t_dyn(locale, key), locale));
     }
     Ok(())
 }
@@ -66,7 +66,7 @@ pub async fn update_family(
     let family_name = payload.name.trim();
     if family_name.is_empty() {
         return Err(ApiError::conflict(
-            umuryango_i18n::t(user.locale, "onboarding.family_name_required"),
+            umuryango_i18n::t(user.locale, |m| m.onboarding.family_name_required),
             user.locale,
         ));
     }

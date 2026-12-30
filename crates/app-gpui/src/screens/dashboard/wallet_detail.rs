@@ -6,7 +6,7 @@ use gpui_kit::{
 };
 use rust_decimal::Decimal;
 use umuryango_core_domain::models::{TransactionType, WalletChannel};
-use umuryango_i18n::t;
+use umuryango_i18n::{t, t_dyn};
 use uuid::Uuid;
 
 use super::metrics::{DESKTOP_SIDEBAR_WIDTH_PX, DashboardLayoutTier};
@@ -74,7 +74,7 @@ impl WalletDetailView {
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::Sm)
                         .icon_start(AppIcon::ArrowLeft)
-                        .label(t(locale, "common.back"))
+                        .label(t(locale, |m| m.common.back))
                         .theme(theme)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.state.selected_wallet_id = None;
@@ -85,7 +85,7 @@ impl WalletDetailView {
                     div()
                         .text_sm()
                         .text_color(theme.text_muted)
-                        .child(t(locale, "common.no_results")),
+                        .child(t(locale, |m| m.common.no_results)),
                 )
                 .into_any_element();
         };
@@ -94,9 +94,9 @@ impl WalletDetailView {
         let can_manage = state.can_create_wallet();
         let hidden = state.hide_balances;
         let channel_label = match wallet.channel {
-            WalletChannel::Bank => t(locale, "wallets.channel_bank"),
-            WalletChannel::MobileMoney => t(locale, "wallets.channel_momo"),
-            WalletChannel::CashInHand => t(locale, "wallets.channel_cash"),
+            WalletChannel::Bank => t(locale, |m| m.wallets.channel_bank),
+            WalletChannel::MobileMoney => t(locale, |m| m.wallets.channel_momo),
+            WalletChannel::CashInHand => t(locale, |m| m.wallets.channel_cash),
         };
         let channel_icon = match wallet.channel {
             WalletChannel::Bank => AppIcon::Bank,
@@ -105,7 +105,7 @@ impl WalletDetailView {
         };
         let custodian = state
             .custodian_name_for_wallet(wallet)
-            .unwrap_or_else(|| t(locale, "wallets.unassigned_custodian"));
+            .unwrap_or_else(|| t(locale, |m| m.wallets.unassigned_custodian));
         let custodian_avatar = wallet
             .custodian_id
             .and_then(|cid| state.family_members.iter().find(|m| m.user_id == cid))
@@ -191,7 +191,7 @@ impl WalletDetailView {
                     .text_sm()
                     .text_center()
                     .text_color(theme.text_muted)
-                    .child(t(locale, "transactions.empty")),
+                    .child(t_dyn(locale, "transactions.empty")),
             );
         } else {
             for (idx, tx) in wallet_txs.into_iter().enumerate() {
@@ -246,19 +246,19 @@ impl WalletDetailView {
                     .map(str::to_string)
                     .unwrap_or_else(|| {
                         if tx.category.trim().is_empty() {
-                            t(locale, "transactions.general")
+                            t(locale, |m| m.transactions.general)
                         } else {
                             tx.category.clone()
                         }
                     });
                 let actor = state
                     .actor_name(tx.authorized_by)
-                    .unwrap_or_else(|| t(locale, "wallets.unassigned_custodian"));
+                    .unwrap_or_else(|| t(locale, |m| m.wallets.unassigned_custodian));
                 let date_str = tx.tx_date.format("%b %d, %Y").to_string();
                 let cat_str = if tx.tx_type == TransactionType::Handover {
-                    t(locale, "transactions.handover")
+                    t(locale, |m| m.transactions.handover)
                 } else if tx.category.trim().is_empty() {
-                    t(locale, "transactions.general")
+                    t(locale, |m| m.transactions.general)
                 } else {
                     tx.category.clone()
                 };
@@ -407,7 +407,7 @@ impl WalletDetailView {
                             .items_center()
                             .gap(px(8.0))
                             .children((!wallet.is_active).then(|| {
-                                Badge::new(t(locale, "wallets.inactive_badge"))
+                                Badge::new(t_dyn(locale, "wallets.inactive_badge"))
                                     .variant(BadgeVariant::Destructive)
                                     .theme(theme)
                             }))
@@ -416,7 +416,7 @@ impl WalletDetailView {
                                     .variant(ButtonVariant::Outline)
                                     .size(ButtonSize::Xs)
                                     .icon_start(AppIcon::Settings)
-                                    .label(t(locale, "wallets.edit_wallet"))
+                                    .label(t(locale, |m| m.wallets.edit_wallet))
                                     .theme(theme)
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         this.open_modal(
@@ -546,7 +546,7 @@ impl WalletDetailView {
                                     .text_xs()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(theme.text_muted)
-                                    .child(t(locale, "transactions.expense")),
+                                    .child(t(locale, |m| m.transactions.expense)),
                             )
                             .child(render_rwf_inline(
                                 &out_str,
@@ -572,7 +572,7 @@ impl WalletDetailView {
                                     .text_xs()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(theme.text_muted)
-                                    .child(t(locale, "transactions.income")),
+                                    .child(t(locale, |m| m.transactions.income)),
                             )
                             .child(render_rwf_inline(
                                 &in_str,
@@ -593,7 +593,7 @@ impl WalletDetailView {
                     .child(render_quick_action_tile(
                         "wallet-detail-add-expense",
                         AppIcon::Expense,
-                        t(locale, "transactions.expense"),
+                        t(locale, |m| m.transactions.expense),
                         true,
                         theme,
                         &surface,
@@ -606,7 +606,7 @@ impl WalletDetailView {
                     .child(render_quick_action_tile(
                         "wallet-detail-add-income",
                         AppIcon::Income,
-                        t(locale, "transactions.income"),
+                        t(locale, |m| m.transactions.income),
                         false,
                         theme,
                         &surface,
@@ -620,7 +620,7 @@ impl WalletDetailView {
                         render_quick_action_tile(
                             "wallet-detail-handover",
                             AppIcon::Handover,
-                            t(locale, "dashboard.quick_handover_short"),
+                            t(locale, |m| m.dashboard.quick_handover_short),
                             false,
                             theme,
                             &surface,
@@ -644,7 +644,7 @@ impl WalletDetailView {
                             .text_base()
                             .font_weight(FontWeight::BOLD)
                             .text_color(theme.text_primary)
-                            .child(t(locale, "dashboard.recent_transactions_title")),
+                            .child(t(locale, |m| m.dashboard.recent_transactions_title)),
                     )
                     .child(list_col),
             );

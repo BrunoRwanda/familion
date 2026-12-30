@@ -331,18 +331,18 @@ impl Screen {
 
     pub fn label(&self, locale: Locale) -> String {
         match self {
-            Screen::Auth => Translator::t(locale, terms::LOGIN_TITLE, None),
-            Screen::Onboarding => Translator::t(locale, terms::ONBOARDING_TITLE, None),
-            Screen::Dashboard => Translator::t(locale, terms::NAV_DASHBOARD, None),
-            Screen::Transactions => Translator::t(locale, terms::NAV_TRANSACTIONS, None),
-            Screen::Reports => Translator::t(locale, terms::NAV_REPORTS, None),
-            Screen::Projects => Translator::t(locale, terms::NAV_PROJECTS, None),
-            Screen::Loans => Translator::t(locale, terms::NAV_LOANS, None),
-            Screen::Plans => Translator::t(locale, terms::NAV_PLANS, None),
-            Screen::Notifications => umuryango_i18n::t(locale, "nav.notifications"),
-            Screen::Members => Translator::t(locale, terms::NAV_MEMBERS, None),
-            Screen::Settings => umuryango_i18n::t(locale, "settings.title"),
-            Screen::Terms => umuryango_i18n::t(locale, "legal.title"),
+            Screen::Auth => Translator::t_dyn(locale, terms::LOGIN_TITLE, None),
+            Screen::Onboarding => Translator::t_dyn(locale, terms::ONBOARDING_TITLE, None),
+            Screen::Dashboard => Translator::t_dyn(locale, terms::NAV_DASHBOARD, None),
+            Screen::Transactions => Translator::t_dyn(locale, terms::NAV_TRANSACTIONS, None),
+            Screen::Reports => Translator::t_dyn(locale, terms::NAV_REPORTS, None),
+            Screen::Projects => Translator::t_dyn(locale, terms::NAV_PROJECTS, None),
+            Screen::Loans => Translator::t_dyn(locale, terms::NAV_LOANS, None),
+            Screen::Plans => Translator::t_dyn(locale, terms::NAV_PLANS, None),
+            Screen::Notifications => umuryango_i18n::t(locale, |m| m.nav.notifications),
+            Screen::Members => Translator::t_dyn(locale, terms::NAV_MEMBERS, None),
+            Screen::Settings => umuryango_i18n::t(locale, |m| m.settings.title),
+            Screen::Terms => umuryango_i18n::t(locale, |m| m.legal.title),
         }
     }
 }

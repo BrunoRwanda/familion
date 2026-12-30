@@ -30,12 +30,12 @@ impl SmsPendingBanner {
             return None;
         }
         let label = if pending_count == 1 {
-            t(locale, "sms_capture.pending_banner_one")
+            t(locale, |m| m.sms_capture.pending_banner_one)
         } else {
             let count_str = pending_count.to_string();
             t_args(
                 locale,
-                "sms_capture.pending_banner_many",
+                |m| m.sms_capture.pending_banner_many,
                 &[("count", &count_str)],
             )
         };
@@ -79,7 +79,7 @@ impl SmsPendingBanner {
                         .variant(ButtonVariant::Default)
                         .size(ButtonSize::Sm)
                         .theme(theme)
-                        .label(t(locale, "sms_capture.pending_banner_cta"))
+                        .label(t(locale, |m| m.sms_capture.pending_banner_cta))
                         .on_click(move |_, _, cx| {
                             view.update(cx, |this, cx| {
                                 this.sms_capture.show_inbox_sheet = true;
@@ -129,7 +129,7 @@ impl SmsInboxSheet {
                     })
                     .child(
                         SheetHeader::new().child(
-                            SheetTitle::new(t(locale, "sms_capture.inbox_title")).theme(theme),
+                            SheetTitle::new(t(locale, |m| m.sms_capture.inbox_title)).theme(theme),
                         ),
                     )
                     .child(
@@ -149,7 +149,7 @@ impl SmsInboxSheet {
                                         .py(px(24.0))
                                         .text_size(px(13.0))
                                         .text_color(theme.text_muted)
-                                        .child(t(locale, "sms_capture.inbox_empty"))
+                                        .child(t(locale, |m| m.sms_capture.inbox_empty))
                                         .into_any_element(),
                                 ]
                             } else {
@@ -178,12 +178,12 @@ fn render_pending_row(
     let amt = format_money_with_commas(&effective_amount(item).normalize().to_string());
     let (badge_label, badge_variant) = match item.kind {
         SmsKind::Income => (
-            t(locale, "sms_capture.kind_income"),
+            t(locale, |m| m.sms_capture.kind_income),
             BadgeVariant::Secondary,
         ),
-        SmsKind::Expense => (t(locale, "sms_capture.kind_expense"), BadgeVariant::Default),
+        SmsKind::Expense => (t(locale, |m| m.sms_capture.kind_expense), BadgeVariant::Default),
         SmsKind::Transfer { .. } => (
-            t(locale, "sms_capture.kind_transfer"),
+            t(locale, |m| m.sms_capture.kind_transfer),
             BadgeVariant::Outline,
         ),
     };
@@ -259,7 +259,7 @@ fn render_pending_row(
                         .variant(ButtonVariant::Default)
                         .size(ButtonSize::Xs)
                         .theme(theme)
-                        .label(t(locale, "sms_capture.btn_personal"))
+                        .label(t(locale, |m| m.sms_capture.btn_personal))
                         .on_click(move |_, window, cx| {
                             let fp = fp_personal.clone();
                             view_p.update(cx, |this, cx| {
@@ -272,7 +272,7 @@ fn render_pending_row(
                         .variant(ButtonVariant::Secondary)
                         .size(ButtonSize::Xs)
                         .theme(theme)
-                        .label(t(locale, "sms_capture.btn_family"))
+                        .label(t(locale, |m| m.sms_capture.btn_family))
                         .on_click(move |_, window, cx| {
                             let fp = fp_family.clone();
                             view_f.update(cx, |this, cx| {
@@ -285,7 +285,7 @@ fn render_pending_row(
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::Xs)
                         .theme(theme)
-                        .label(t(locale, "sms_capture.btn_ignore"))
+                        .label(t(locale, |m| m.sms_capture.btn_ignore))
                         .on_click(move |_, _, cx| {
                             let fp = fp_ignore.clone();
                             view_i.update(cx, |this, cx| {

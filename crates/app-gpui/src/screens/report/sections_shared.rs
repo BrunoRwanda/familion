@@ -54,7 +54,7 @@ pub fn render_core_kpis_grid(
 
     let savings_rate_label = format!(
         "{}: {:.1}%",
-        t(loc, "report.savings_rate"),
+        t(loc, |m| m.report.savings_rate),
         snap.metrics.savings_rate_pct
     );
 
@@ -112,32 +112,32 @@ pub fn render_core_kpis_grid(
                     .grid_cols(2)
                     .gap(px(8.0))
                     .child(stat_tile(
-                        t(loc, "report.external_income"),
+                        t(loc, |m| m.report.external_income),
                         income_str,
                         Some(t_args(
                             loc,
-                            "report.transactions_count",
+                            |m| m.report.transactions_count,
                             &[("count", &snap.metrics.income_tx_count.to_string())],
                         )),
                         surface.emerald,
                     ))
                     .child(stat_tile(
-                        t(loc, "report.expenses"),
+                        t(loc, |m| m.report.expenses),
                         expense_str,
                         Some(t_args(
                             loc,
-                            "report.transactions_count",
+                            |m| m.report.transactions_count,
                             &[("count", &snap.metrics.expense_tx_count.to_string())],
                         )),
                         surface.coral,
                     )),
             )
             .child(stat_tile(
-                t(loc, "report.net_cash_flow"),
+                t(loc, |m| m.report.net_cash_flow),
                 net_str,
                 Some(format!(
                     "{}: {}",
-                    t(loc, "report.opening_balance"),
+                    t(loc, |m| m.report.opening_balance),
                     opening_str
                 )),
                 net_col,
@@ -150,31 +150,31 @@ pub fn render_core_kpis_grid(
             .grid_cols(3)
             .gap(px(10.0))
             .child(stat_tile(
-                t(loc, "report.external_income"),
+                t(loc, |m| m.report.external_income),
                 income_str,
                 Some(t_args(
                     loc,
-                    "report.transactions_count",
+                    |m| m.report.transactions_count,
                     &[("count", &snap.metrics.income_tx_count.to_string())],
                 )),
                 surface.emerald,
             ))
             .child(stat_tile(
-                t(loc, "report.expenses"),
+                t(loc, |m| m.report.expenses),
                 expense_str,
                 Some(t_args(
                     loc,
-                    "report.transactions_count",
+                    |m| m.report.transactions_count,
                     &[("count", &snap.metrics.expense_tx_count.to_string())],
                 )),
                 surface.coral,
             ))
             .child(stat_tile(
-                t(loc, "report.net_cash_flow"),
+                t(loc, |m| m.report.net_cash_flow),
                 net_str,
                 Some(format!(
                     "{}: {}",
-                    t(loc, "report.opening_balance"),
+                    t(loc, |m| m.report.opening_balance),
                     opening_str
                 )),
                 net_col,
@@ -207,7 +207,7 @@ pub fn render_core_kpis_grid(
                         .text_color(theme.text_muted)
                         .child(format!(
                             "{} · {}",
-                            t(loc, "report.closing_balance").to_uppercase(),
+                            t(loc, |m| m.report.closing_balance).to_uppercase(),
                             snap.window.title
                         )),
                 )
@@ -289,19 +289,19 @@ pub fn render_velocity_strip(
     let inc = &snap.metrics.income_velocity;
     let exp = &snap.metrics.expense_velocity;
     let cols = [
-        (t(loc, "report.velocity_per_day"), inc.per_day, exp.per_day),
+        (t(loc, |m| m.report.velocity_per_day), inc.per_day, exp.per_day),
         (
-            t(loc, "report.velocity_per_week"),
+            t(loc, |m| m.report.velocity_per_week),
             inc.per_week,
             exp.per_week,
         ),
         (
-            t(loc, "report.velocity_per_month"),
+            t(loc, |m| m.report.velocity_per_month),
             inc.per_month,
             exp.per_month,
         ),
         (
-            t(loc, "report.velocity_per_year"),
+            t(loc, |m| m.report.velocity_per_year),
             inc.per_year,
             exp.per_year,
         ),
@@ -320,7 +320,7 @@ pub fn render_velocity_strip(
                     CardAction::new().child(
                         Badge::new(t_args(
                             loc,
-                            "report.savings_rate_value",
+                            |m| m.report.savings_rate_value,
                             &[("pct", &format!("{:.1}", snap.metrics.savings_rate_pct))],
                         ))
                         .variant(BadgeVariant::Outline)
@@ -329,15 +329,15 @@ pub fn render_velocity_strip(
                 )
                 .theme(theme)
                 .child(
-                    CardTitle::new(t(loc, "report.money_velocity_title"))
+                    CardTitle::new(t(loc, |m| m.report.money_velocity_title))
                         .text_sm()
                         .theme(theme),
                 )
                 .child(
                     CardDescription::new(format!(
                         "{} · {}",
-                        t(loc, "report.velocity_income_sub"),
-                        t(loc, "report.velocity_expense_sub")
+                        t(loc, |m| m.report.velocity_income_sub),
+                        t(loc, |m| m.report.velocity_expense_sub)
                     ))
                     .text_xs()
                     .theme(theme),
@@ -390,9 +390,9 @@ pub fn render_wallets_custody_card(
 ) -> impl IntoElement + use<> {
     let loc = snap.locale;
     let title = if snap.is_family {
-        t(loc, "report.custody_who_holds_what")
+        t(loc, |m| m.report.custody_who_holds_what)
     } else {
-        t(loc, "report.personal_wallets_breakdown")
+        t(loc, |m| m.report.personal_wallets_breakdown)
     };
 
     Card::new()
@@ -418,7 +418,7 @@ pub fn render_wallets_custody_card(
                             EmptyHeader::new()
                                 .child(EmptyMedia::from_icon(AppIcon::PersonalWallet).theme(theme))
                                 .child(
-                                    EmptyDescription::new(t(loc, "report.no_wallets_in_report"))
+                                    EmptyDescription::new(t(loc, |m| m.report.no_wallets_in_report))
                                         .theme(theme),
                                 ),
                         )
@@ -569,12 +569,12 @@ pub fn render_handover_audit_box(
                 )
                 .theme(theme)
                 .child(
-                    CardTitle::new(t(loc, "report.handover_audit_title"))
+                    CardTitle::new(t(loc, |m| m.report.handover_audit_title))
                         .text_sm()
                         .theme(theme),
                 )
                 .child(
-                    CardDescription::new(t(loc, "report.handover_audit_desc"))
+                    CardDescription::new(t(loc, |m| m.report.handover_audit_desc))
                         .text_xs()
                         .theme(theme),
                 ),
@@ -586,7 +586,7 @@ pub fn render_handover_audit_box(
                     div()
                         .text_xs()
                         .text_color(theme.text_muted)
-                        .child(t(loc, "report.no_handovers_recorded"))
+                        .child(t(loc, |m| m.report.no_handovers_recorded))
                         .into_any_element()
                 } else {
                     div()
@@ -649,7 +649,7 @@ pub fn render_commitments_pair(
         .theme(theme)
         .child(
             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                CardTitle::new(t(locale, "report.recurring_bills_title"))
+                CardTitle::new(t(locale, |m| m.report.recurring_bills_title))
                     .text_sm()
                     .theme(theme),
             ),
@@ -661,7 +661,7 @@ pub fn render_commitments_pair(
                     div()
                         .text_xs()
                         .text_color(theme.text_muted)
-                        .child(t(locale, "report.no_recurring_recorded"))
+                        .child(t(locale, |m| m.report.no_recurring_recorded))
                         .into_any_element()
                 } else {
                     div()
@@ -670,13 +670,13 @@ pub fn render_commitments_pair(
                         .gap(px(6.0))
                         .children(recurring.iter().take(6).map(|r| {
                             let badge = if r.paid_in_window {
-                                t(locale, "report.recurring_paid_badge")
+                                t(locale, |m| m.report.recurring_paid_badge)
                             } else if r.due_in_next_7d {
-                                t(locale, "report.recurring_due_next_7d")
+                                t(locale, |m| m.report.recurring_due_next_7d)
                             } else if r.is_active {
-                                t(locale, "report.status_active")
+                                t(locale, |m| m.report.status_active)
                             } else {
-                                t(locale, "report.status_paused")
+                                t(locale, |m| m.report.status_paused)
                             };
                             Item::new()
                                 .size(ItemSize::Xs)
@@ -725,7 +725,7 @@ pub fn render_commitments_pair(
         .theme(theme)
         .child(
             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                CardTitle::new(t(locale, "report.loans_debts_title"))
+                CardTitle::new(t(locale, |m| m.report.loans_debts_title))
                     .text_sm()
                     .theme(theme),
             ),
@@ -737,7 +737,7 @@ pub fn render_commitments_pair(
                     div()
                         .text_xs()
                         .text_color(theme.text_muted)
-                        .child(t(locale, "report.no_loans_recorded"))
+                        .child(t(locale, |m| m.report.no_loans_recorded))
                         .into_any_element()
                 } else {
                     Table::new("report-loans-table")
@@ -748,12 +748,12 @@ pub fn render_commitments_pair(
                                     .theme(theme)
                                     .child(
                                         TableHead::new()
-                                            .label(t(locale, "report.col_description"))
+                                            .label(t(locale, |m| m.report.col_description))
                                             .theme(theme),
                                     )
                                     .child(
                                         TableHead::new()
-                                            .label(t(locale, "report.col_remaining"))
+                                            .label(t(locale, |m| m.report.col_remaining))
                                             .align_right()
                                             .theme(theme),
                                     ),
@@ -763,17 +763,17 @@ pub fn render_commitments_pair(
                             TableBody::new().children(loans.iter().take(6).enumerate().map(
                                 |(i, l)| {
                                     let dir = match l.direction {
-                                        LoanDirection::Lent => t(locale, "report.direction_lent"),
+                                        LoanDirection::Lent => t(locale, |m| m.report.direction_lent),
                                         LoanDirection::Borrowed => {
-                                            t(locale, "report.direction_borrowed")
+                                            t(locale, |m| m.report.direction_borrowed)
                                         }
                                     };
                                     let st = match l.status {
-                                        LoanStatus::Repaid => t(locale, "report.status_repaid"),
+                                        LoanStatus::Repaid => t(locale, |m| m.report.status_repaid),
                                         LoanStatus::Defaulted => {
-                                            t(locale, "report.status_defaulted")
+                                            t(locale, |m| m.report.status_defaulted)
                                         }
-                                        LoanStatus::Active => t(locale, "report.status_active"),
+                                        LoanStatus::Active => t(locale, |m| m.report.status_active),
                                     };
                                     TableRow::new()
                                         .last(i + 1 == loans.len().min(6))
@@ -840,9 +840,9 @@ pub fn render_events_and_tasks_list(
                 .child(
                     ItemActions::new().child(
                         Badge::new(if e.is_completed {
-                            t(locale, "report.status_completed")
+                            t(locale, |m| m.report.status_completed)
                         } else {
-                            t(locale, "report.status_pending")
+                            t(locale, |m| m.report.status_pending)
                         })
                         .variant(BadgeVariant::Outline)
                         .theme(theme),
@@ -876,9 +876,9 @@ pub fn render_events_and_tasks_list(
                 .child(
                     ItemActions::new().child(
                         Badge::new(if tsk.is_completed {
-                            t(locale, "report.status_completed")
+                            t(locale, |m| m.report.status_completed)
                         } else {
-                            t(locale, "report.status_pending")
+                            t(locale, |m| m.report.status_pending)
                         })
                         .variant(if tsk.is_completed {
                             BadgeVariant::Secondary
@@ -914,21 +914,21 @@ pub fn render_mothers_report_dialog(
     let copy_text = match &state.last_report_share_url {
         Some(url) => format!(
             "{whatsapp_text}\n\n{}\n{url}",
-            t(loc, "report.zero_login_secure_link")
+            t(loc, |m| m.report.zero_login_secure_link)
         ),
         None => whatsapp_text,
     };
-    let copy_ok = t(loc, "report.share_copied");
-    let link_copied_ok = t(loc, "report.link_copied");
+    let copy_ok = t(loc, |m| m.report.share_copied);
+    let link_copied_ok = t(loc, |m| m.report.link_copied);
     let generated_url = state.last_report_share_url.clone();
     let view_for_close = cx.entity().clone();
     let period_range = format!("{} - {}", start.format("%Y-%m-%d"), now.format("%Y-%m-%d"));
 
     let header = DialogHeader::new()
         .pr(px(36.0))
-        .child(DialogTitle::new(t(loc, "report.mothers_report_title")).theme(theme))
+        .child(DialogTitle::new(t(loc, |m| m.report.mothers_report_title)).theme(theme))
         .child(
-            DialogDescription::new(t(loc, "report.mothers_report_dialog_desc"))
+            DialogDescription::new(t(loc, |m| m.report.mothers_report_dialog_desc))
                 .text_xs()
                 .theme(theme),
         );
@@ -956,7 +956,7 @@ pub fn render_mothers_report_dialog(
                         .text_xs()
                         .font_weight(FontWeight::BOLD)
                         .text_color(theme.text_muted)
-                        .child(t(loc, "report.closing_balance").to_uppercase()),
+                        .child(t(loc, |m| m.report.closing_balance).to_uppercase()),
                 )
                 .child(
                     div()
@@ -998,7 +998,7 @@ pub fn render_mothers_report_dialog(
                             div()
                                 .text_size(px(10.5))
                                 .text_color(theme.text_muted)
-                                .child(t(loc, "report.external_income")),
+                                .child(t(loc, |m| m.report.external_income)),
                         )
                         .child(
                             div()
@@ -1022,7 +1022,7 @@ pub fn render_mothers_report_dialog(
                             div()
                                 .text_size(px(10.5))
                                 .text_color(theme.text_muted)
-                                .child(t(loc, "report.expenses")),
+                                .child(t(loc, |m| m.report.expenses)),
                         )
                         .child(
                             div()
@@ -1111,7 +1111,7 @@ pub fn render_mothers_report_dialog(
                                         .text_xs()
                                         .font_weight(FontWeight::SEMIBOLD)
                                         .text_color(theme.accent_primary)
-                                        .child(t(loc, "report.zero_login_secure_link")),
+                                        .child(t(loc, |m| m.report.zero_login_secure_link)),
                                 )
                                 .child(
                                     div()
@@ -1127,7 +1127,7 @@ pub fn render_mothers_report_dialog(
                                 .outline()
                                 .size(ButtonSize::Sm)
                                 .icon_start(AppIcon::Copy)
-                                .label(t(loc, "common.copy"))
+                                .label(t(loc, |m| m.common.copy))
                                 .theme(theme)
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.copy_to_clipboard(
@@ -1152,7 +1152,7 @@ pub fn render_mothers_report_dialog(
                 .outline()
                 .size(ButtonSize::Sm)
                 .icon_start(AppIcon::Language)
-                .label(t(loc, "report.share_magic_link"))
+                .label(t(loc, |m| m.report.share_magic_link))
                 .w_full()
                 .theme(theme)
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -1163,7 +1163,7 @@ pub fn render_mothers_report_dialog(
             Button::new("mothers-dialog-copy-btn")
                 .size(ButtonSize::Sm)
                 .icon_start(AppIcon::Share)
-                .label(t(loc, "report.copy_whatsapp"))
+                .label(t(loc, |m| m.report.copy_whatsapp))
                 .bg(theme.income_color)
                 .w_full()
                 .theme(theme)

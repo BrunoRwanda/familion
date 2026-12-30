@@ -263,7 +263,7 @@ impl RootView {
     ) {
         if crate::theme_presets::apply_brand_accent(&mut self.state.theme_config, raw_hex).is_none()
         {
-            let msg = umuryango_i18n::t(self.state.locale, "settings.invalid_hex_toast");
+            let msg = umuryango_i18n::t(self.state.locale, |m| m.settings.invalid_hex_toast);
             self.state.set_toast(msg, true);
             cx.notify();
             return;
@@ -279,7 +279,7 @@ impl RootView {
     ) {
         if crate::theme_presets::apply_hero_accent(&mut self.state.theme_config, raw_hex).is_none()
         {
-            let msg = umuryango_i18n::t(self.state.locale, "settings.invalid_hex_toast");
+            let msg = umuryango_i18n::t(self.state.locale, |m| m.settings.invalid_hex_toast);
             self.state.set_toast(msg, true);
             cx.notify();
             return;
@@ -311,7 +311,7 @@ impl RootView {
         self.state.theme_config = crate::theme::ThemeConfig::default();
         self.state.set_radius_preset(CornerRadiusPreset::Default);
         self.persist_and_sync_theme_config(window, cx);
-        let msg = umuryango_i18n::t(self.state.locale, "settings.appearance_reset_toast");
+        let msg = umuryango_i18n::t(self.state.locale, |m| m.settings.appearance_reset_toast);
         self.state.set_toast(msg, false);
         cx.notify();
     }
@@ -329,7 +329,7 @@ impl RootView {
         let full_name = self.state.settings_profile_name_draft.trim().to_string();
         if full_name.is_empty() {
             self.state
-                .set_toast(umuryango_i18n::t(locale, "auth.full_name_required"), true);
+                .set_toast(umuryango_i18n::t(locale, |m| m.auth.full_name_required), true);
             cx.notify();
             return;
         }
@@ -337,7 +337,7 @@ impl RootView {
         let phone = match normalize_rw_phone_input(&self.state.settings_profile_phone_draft) {
             Ok(p) => p,
             Err(key) => {
-                self.state.set_toast(umuryango_i18n::t(locale, key), true);
+                self.state.set_toast(umuryango_i18n::t_dyn(locale, key), true);
                 cx.notify();
                 return;
             }
@@ -352,7 +352,7 @@ impl RootView {
             (d, m, y) => match validate_birth_date(d, m, y, Utc::now().date_naive()) {
                 Ok(dob) => Some(dob),
                 Err(key) => {
-                    self.state.set_toast(umuryango_i18n::t(locale, key), true);
+                    self.state.set_toast(umuryango_i18n::t_dyn(locale, key), true);
                     cx.notify();
                     return;
                 }
@@ -386,7 +386,7 @@ impl RootView {
                         Ok(user) => {
                             this.apply_updated_user_profile(user);
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "settings.profile_saved"),
+                                umuryango_i18n::t(locale, |m| m.settings.profile_saved),
                                 false,
                             );
                         }
@@ -454,7 +454,7 @@ impl RootView {
                         this.apply_updated_user_profile(user);
                         this.save_web_session();
                         this.state
-                            .set_toast(umuryango_i18n::t(locale, success_key), false);
+                            .set_toast(umuryango_i18n::t_dyn(locale, success_key), false);
                     }
                     Err((401, _)) => {
                         this.handle_session_expired(cx);
@@ -499,7 +499,7 @@ impl RootView {
                         Ok(user) => {
                             this.apply_updated_user_profile(user);
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "settings.avatar_updated"),
+                                umuryango_i18n::t(locale, |m| m.settings.avatar_updated),
                                 false,
                             );
                         }
@@ -539,7 +539,7 @@ impl RootView {
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         {
             let prompt: gpui_kit::SharedString =
-                umuryango_i18n::t(locale, "settings.pick_avatar_prompt").into();
+                umuryango_i18n::t(locale, |m| m.settings.pick_avatar_prompt).into();
             let receiver = cx.prompt_for_paths(gpui_kit::PathPromptOptions {
                 files: true,
                 directories: false,
@@ -556,7 +556,7 @@ impl RootView {
                 let Ok(bytes) = std::fs::read(&path) else {
                     let _ = this.update(cx, |this, cx| {
                         this.state.set_toast(
-                            umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                            umuryango_i18n::t(locale, |m| m.settings.avatar_invalid_file),
                             true,
                         );
                         cx.notify();
@@ -566,7 +566,7 @@ impl RootView {
                 if bytes.is_empty() {
                     let _ = this.update(cx, |this, cx| {
                         this.state.set_toast(
-                            umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                            umuryango_i18n::t(locale, |m| m.settings.avatar_invalid_file),
                             true,
                         );
                         cx.notify();
@@ -585,7 +585,7 @@ impl RootView {
                     Err(_) => {
                         let _ = this.update(cx, |this, cx| {
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                                umuryango_i18n::t(locale, |m| m.settings.avatar_invalid_file),
                                 true,
                             );
                             cx.notify();
@@ -604,7 +604,7 @@ impl RootView {
         #[cfg(target_os = "android")]
         {
             self.state.set_toast(
-                umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                umuryango_i18n::t(locale, |m| m.settings.avatar_invalid_file),
                 true,
             );
             cx.notify();
@@ -619,7 +619,7 @@ impl RootView {
                 if bytes.is_empty() {
                     let _ = this.update(cx, |this, cx| {
                         this.state.set_toast(
-                            umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                            umuryango_i18n::t(locale, |m| m.settings.avatar_invalid_file),
                             true,
                         );
                         cx.notify();
@@ -632,7 +632,7 @@ impl RootView {
                     Err(_) => {
                         let _ = this.update(cx, |this, cx| {
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                                umuryango_i18n::t(locale, |m| m.settings.avatar_invalid_file),
                                 true,
                             );
                             cx.notify();
@@ -695,7 +695,7 @@ impl RootView {
                 Ok(b) => b,
                 Err(_) => {
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                        umuryango_i18n::t(locale, |m| m.settings.avatar_invalid_file),
                         true,
                     );
                     cx.notify();
@@ -733,7 +733,7 @@ impl RootView {
                             this.apply_updated_user_profile(user);
                             this.save_web_session();
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "settings.avatar_updated"),
+                                umuryango_i18n::t(locale, |m| m.settings.avatar_updated),
                                 false,
                             );
                         }
@@ -759,7 +759,7 @@ impl RootView {
                 Ok(b) => b,
                 Err(_) => {
                     self.state.set_toast(
-                        umuryango_i18n::t(locale, "settings.avatar_invalid_file"),
+                        umuryango_i18n::t(locale, |m| m.settings.avatar_invalid_file),
                         true,
                     );
                     cx.notify();
@@ -785,7 +785,7 @@ impl RootView {
                             this.avatar_crop = None;
                             this.apply_updated_user_profile(user);
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "settings.avatar_updated"),
+                                umuryango_i18n::t(locale, |m| m.settings.avatar_updated),
                                 false,
                             );
                         }
@@ -902,7 +902,7 @@ impl RootView {
                                 this.apply_updated_user_profile(user);
                             }
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "settings.google_link_success"),
+                                umuryango_i18n::t(locale, |m| m.settings.google_link_success),
                                 false,
                             );
                             cx.notify();
@@ -914,7 +914,7 @@ impl RootView {
                             this.state.settings_profile_google_link_pending = false;
                             this.state.set_toast(
                                 poll.error.unwrap_or_else(|| {
-                                    umuryango_i18n::t(locale, "auth.google_auth_failed")
+                                    umuryango_i18n::t(locale, |m| m.auth.google_auth_failed)
                                 }),
                                 true,
                             );
@@ -936,7 +936,7 @@ impl RootView {
             let _ = this.update(cx, |this, cx| {
                 this.state.settings_profile_google_link_pending = false;
                 this.state.set_toast(
-                    umuryango_i18n::t(locale, "auth.google_auth_cancelled"),
+                    umuryango_i18n::t(locale, |m| m.auth.google_auth_cancelled),
                     true,
                 );
                 cx.notify();
@@ -982,7 +982,7 @@ impl RootView {
                                 this.state.set_toast(err, true);
                             } else {
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "settings.google_link_opening"),
+                                    umuryango_i18n::t(locale, |m| m.settings.google_link_opening),
                                     false,
                                 );
                                 this.spawn_google_browser_link_poll(start.state, locale, cx);
@@ -991,7 +991,7 @@ impl RootView {
                         Ok(_) => {
                             this.state.settings_profile_google_link_pending = false;
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "auth.google_auth_not_configured"),
+                                umuryango_i18n::t(locale, |m| m.auth.google_auth_not_configured),
                                 true,
                             );
                         }
@@ -1001,7 +1001,7 @@ impl RootView {
                                 umuryango_api_client::ApiClientError::ServerError {
                                     status: 409,
                                     ..
-                                } => umuryango_i18n::t(locale, "auth.google_auth_not_configured"),
+                                } => umuryango_i18n::t(locale, |m| m.auth.google_auth_not_configured),
                                 _ => err.user_message(locale),
                             };
                             this.state.set_toast(msg, true);
@@ -1041,7 +1041,7 @@ impl RootView {
 
         self.state.settings_profile_google_link_pending = true;
         self.state.set_toast(
-            umuryango_i18n::t(locale, "auth.google_auth_signing_in"),
+            umuryango_i18n::t(locale, |m| m.auth.google_auth_signing_in),
             false,
         );
         cx.notify();
@@ -1073,7 +1073,7 @@ impl RootView {
                             let _ = this.update(cx, |this, cx| {
                                 this.state.settings_profile_google_link_pending = false;
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, "auth.google_auth_not_configured"),
+                                    umuryango_i18n::t(locale, |m| m.auth.google_auth_not_configured),
                                     true,
                                 );
                                 cx.notify();
@@ -1109,7 +1109,7 @@ impl RootView {
                                 Ok(user) => {
                                     this.apply_updated_user_profile(user);
                                     this.state.set_toast(
-                                        umuryango_i18n::t(locale, "settings.google_link_success"),
+                                        umuryango_i18n::t(locale, |m| m.settings.google_link_success),
                                         false,
                                     );
                                 }
@@ -1130,7 +1130,7 @@ impl RootView {
                                             ..
                                         } if message.trim().is_empty() => umuryango_i18n::t(
                                             locale,
-                                            "auth.google_auth_invalid_token",
+                                            |m| m.auth.google_auth_invalid_token,
                                         ),
                                         _ => err.user_message(locale),
                                     };
@@ -1145,7 +1145,7 @@ impl RootView {
                         let _ = this.update(cx, |this, cx| {
                             this.state.settings_profile_google_link_pending = false;
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "auth.google_auth_cancelled_native"),
+                                umuryango_i18n::t(locale, |m| m.auth.google_auth_cancelled_native),
                                 false,
                             );
                             cx.notify();
@@ -1184,20 +1184,20 @@ impl RootView {
                     Ok(start) if can_use_browser_oauth_fallback(&api_base_url, &start.auth_url) => {
                         if open_oauth_browser_url(&start.auth_url, cx).is_ok() {
                             this.state.set_toast(
-                                umuryango_i18n::t(locale, "settings.google_link_opening"),
+                                umuryango_i18n::t(locale, |m| m.settings.google_link_opening),
                                 false,
                             );
                             this.spawn_google_browser_link_poll(start.state, locale, cx);
                         } else {
                             this.state.settings_profile_google_link_pending = false;
                             this.state
-                                .set_toast(umuryango_i18n::t(locale, fallback_key), true);
+                                .set_toast(umuryango_i18n::t_dyn(locale, fallback_key), true);
                         }
                     }
                     Ok(_) => {
                         this.state.settings_profile_google_link_pending = false;
                         this.state
-                            .set_toast(umuryango_i18n::t(locale, fallback_key), true);
+                            .set_toast(umuryango_i18n::t_dyn(locale, fallback_key), true);
                     }
                     Err(umuryango_api_client::ApiClientError::ServerError {
                         status: 409,
@@ -1205,7 +1205,7 @@ impl RootView {
                     }) => {
                         this.state.settings_profile_google_link_pending = false;
                         this.state.set_toast(
-                            umuryango_i18n::t(
+                            umuryango_i18n::t_dyn(
                                 locale,
                                 if web_client_id.is_some() {
                                     fallback_key
@@ -1219,7 +1219,7 @@ impl RootView {
                     Err(err) => {
                         this.state.settings_profile_google_link_pending = false;
                         let msg = if web_client_id.is_some() {
-                            umuryango_i18n::t(locale, fallback_key)
+                            umuryango_i18n::t_dyn(locale, fallback_key)
                         } else {
                             err.user_message(locale)
                         };

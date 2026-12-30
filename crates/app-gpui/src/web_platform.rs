@@ -254,14 +254,14 @@ pub async fn web_fetch_json<T: serde::de::DeserializeOwned>(
     locale: umuryango_i18n::Locale,
 ) -> Result<T, (u16, String)> {
     let window = web_sys::window()
-        .ok_or_else(|| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .ok_or_else(|| (0u16, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
 
     let opts = web_sys::RequestInit::new();
     opts.set_method(method);
     opts.set_mode(web_sys::RequestMode::Cors);
 
     let headers = web_sys::Headers::new()
-        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
     let _ = headers.set("Accept", "application/json");
     let _ = headers.set(
         "Accept-Language",
@@ -280,22 +280,22 @@ pub async fn web_fetch_json<T: serde::de::DeserializeOwned>(
     opts.set_headers(headers.as_ref());
 
     let request = web_sys::Request::new_with_str_and_init(url, &opts)
-        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
 
     let resp_value = wasm_bindgen_futures::JsFuture::from(window.fetch_with_request(&request))
         .await
-        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
     let resp: web_sys::Response = resp_value
         .dyn_into()
-        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
 
     let status = resp.status();
     let text_promise = resp
         .text()
-        .map_err(|_| (status, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .map_err(|_| (status, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
     let text_val = wasm_bindgen_futures::JsFuture::from(text_promise)
         .await
-        .map_err(|_| (status, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .map_err(|_| (status, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
     let text = text_val.as_string().unwrap_or_default();
 
     if !resp.ok() {
@@ -310,7 +310,7 @@ pub async fn web_fetch_json<T: serde::de::DeserializeOwned>(
                     None
                 }
             })
-            .unwrap_or_else(|| umuryango_i18n::t(locale, "errors.network_offline"));
+            .unwrap_or_else(|| umuryango_i18n::t(locale, |m| m.errors.network_offline));
         return Err((status, msg));
     }
 
@@ -397,19 +397,19 @@ pub async fn web_upload_multipart_file<T: serde::de::DeserializeOwned>(
     locale: umuryango_i18n::Locale,
 ) -> Result<T, (u16, String)> {
     let window = web_sys::window()
-        .ok_or_else(|| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .ok_or_else(|| (0u16, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
 
     let u8_arr = js_sys::Uint8Array::from(bytes);
     let parts = js_sys::Array::of1(&u8_arr.buffer());
     let blob_opts = web_sys::BlobPropertyBag::new();
     blob_opts.set_type(content_type);
     let blob = web_sys::Blob::new_with_buffer_source_sequence_and_options(&parts, &blob_opts)
-        .map_err(|_| (0u16, umuryango_i18n::t(locale, "settings.avatar_invalid_file")))?;
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, |m| m.settings.avatar_invalid_file)))?;
 
     let form = web_sys::FormData::new()
-        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
     form.append_with_blob_and_filename(field_name, &blob, filename)
-        .map_err(|_| (0u16, umuryango_i18n::t(locale, "settings.avatar_invalid_file")))?;
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, |m| m.settings.avatar_invalid_file)))?;
 
     let init = web_sys::RequestInit::new();
     init.set_method("POST");
@@ -417,7 +417,7 @@ pub async fn web_upload_multipart_file<T: serde::de::DeserializeOwned>(
     init.set_body(&form.into());
 
     let headers = web_sys::Headers::new()
-        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
     let _ = headers.set("Accept", "application/json");
     let _ = headers.set(
         "Accept-Language",
@@ -435,21 +435,21 @@ pub async fn web_upload_multipart_file<T: serde::de::DeserializeOwned>(
     init.set_headers(&headers);
 
     let request = web_sys::Request::new_with_str_and_init(url, &init)
-        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
     let resp_value = wasm_bindgen_futures::JsFuture::from(window.fetch_with_request(&request))
         .await
-        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
     let resp: web_sys::Response = resp_value
         .dyn_into()
-        .map_err(|_| (0u16, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .map_err(|_| (0u16, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
 
     let status = resp.status();
     let text_promise = resp
         .text()
-        .map_err(|_| (status, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .map_err(|_| (status, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
     let text_val = wasm_bindgen_futures::JsFuture::from(text_promise)
         .await
-        .map_err(|_| (status, umuryango_i18n::t(locale, "errors.network_offline")))?;
+        .map_err(|_| (status, umuryango_i18n::t(locale, |m| m.errors.network_offline)))?;
     let text = text_val.as_string().unwrap_or_default();
 
     if !(200..300).contains(&status) {
@@ -461,7 +461,7 @@ pub async fn web_upload_multipart_file<T: serde::de::DeserializeOwned>(
                     .and_then(|m| m.as_str())
                     .map(ToOwned::to_owned)
             })
-            .unwrap_or_else(|| umuryango_i18n::t(locale, "errors.network_offline"));
+            .unwrap_or_else(|| umuryango_i18n::t(locale, |m| m.errors.network_offline));
         return Err((status, msg));
     }
 

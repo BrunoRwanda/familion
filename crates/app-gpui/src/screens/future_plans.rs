@@ -20,7 +20,7 @@ impl FuturePlansScreen {
         theme: &SemanticTheme,
         cx: &Context<RootView>,
     ) -> impl IntoElement {
-        let title = Translator::t(state.locale, terms::FUTURE_PLANS, None);
+        let title = Translator::t_dyn(state.locale, terms::FUTURE_PLANS, None);
 
         let pad_bottom = px(24.0) + state.safe_area.total_bottom_px();
         let pad_left = px(24.0) + state.safe_area.left_px();
@@ -65,7 +65,7 @@ impl FuturePlansScreen {
                         Button::new("future-plans-add-btn")
                             .size(ButtonSize::Sm)
                             .icon_start(AppIcon::Add)
-                            .label(umuryango_i18n::t(state.locale, "future_plans.new_plan"))
+                            .label(umuryango_i18n::t(state.locale, |m| m.future_plans.new_plan))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.open_modal(ActiveModal::AddPlan, window, cx);
@@ -87,7 +87,7 @@ impl FuturePlansScreen {
                                     .child(
                                         EmptyDescription::new(umuryango_i18n::t(
                                             state.locale,
-                                            "future_plans.no_plans",
+                                            |m| m.future_plans.no_plans,
                                         ))
                                         .theme(theme),
                                     ),
@@ -114,12 +114,12 @@ impl FuturePlansScreen {
     ) -> impl IntoElement {
         let (status_label, status_color) = if plan.is_achieved {
             (
-                umuryango_i18n::t(locale, "future_plans.status_achieved"),
+                umuryango_i18n::t(locale, |m| m.future_plans.status_achieved),
                 theme.income_color,
             )
         } else {
             (
-                umuryango_i18n::t(locale, "future_plans.status_planned"),
+                umuryango_i18n::t(locale, |m| m.future_plans.status_planned),
                 theme.text_muted,
             )
         };
@@ -181,14 +181,14 @@ impl FuturePlansScreen {
                             .text_color(theme.income_color)
                             .child(format!(
                                 "{}: {} RWF",
-                                umuryango_i18n::t(locale, "future_plans.estimated_cost"),
+                                umuryango_i18n::t(locale, |m| m.future_plans.estimated_cost),
                                 plan.estimated_cost
                             )),
                     )
                     .child(
                         Button::new(format!("plan-alloc-{}", plan_id))
                             .size(ButtonSize::Xs)
-                            .label(umuryango_i18n::t(locale, "future_plans.allocate_funds"))
+                            .label(umuryango_i18n::t(locale, |m| m.future_plans.allocate_funds))
                             .theme(theme)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.open_modal(

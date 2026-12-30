@@ -8,7 +8,7 @@ use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use umuryango_core_domain::models::{Project, ProjectItemKind, ProjectStatus};
 use umuryango_core_domain::next_birthday_occurrence;
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t, t_dyn};
 use uuid::Uuid;
 
 use crate::common::currencies::{format_display_compact_short, format_display_money};
@@ -111,22 +111,22 @@ impl ProjectsBoardSnapshot {
             0.0
         };
         let funded_pct_text =
-            t(locale, "projects.funded_pct_label").replace("{pct}", &format!("{funded_tenths:.1}"));
+            t(locale, |m| m.projects.funded_pct_label).replace("{pct}", &format!("{funded_tenths:.1}"));
         let code = &state.display_currency;
         let rate = state.currency_rate_from_rwf;
         let target_rwf = format_display_money(total_target, code, rate);
 
         let upcoming_label = if upcoming_count == 1 {
-            t(locale, "projects.item_single")
+            t(locale, |m| m.projects.item_single)
         } else {
-            t(locale, "projects.items_count").replace("{count}", &upcoming_count.to_string())
+            t(locale, |m| m.projects.items_count).replace("{count}", &upcoming_count.to_string())
         };
 
         let hero = ProjectsHeroViewModel {
-            caption_caps: t(locale, "projects.hero_committed_caps"),
+            caption_caps: t(locale, |m| m.projects.hero_committed_caps),
             funded_pct_text,
             saved_total_text: format_display_money(total_saved, code, rate),
-            target_sub_text: t(locale, "projects.combined_target_sub")
+            target_sub_text: t(locale, |m| m.projects.combined_target_sub)
                 .replace("{target}", &target_rwf),
             saved_compact: format_display_compact_short(total_saved, code, rate),
             remaining_compact: format_display_compact_short(remaining_total, code, rate),
@@ -196,7 +196,7 @@ impl ProjectsBoardSnapshot {
                     format!("{:02}", d.day()),
                 ),
                 None => (
-                    t(locale, "projects.upcoming_caps")
+                    t(locale, |m| m.projects.upcoming_caps)
                         .chars()
                         .take(3)
                         .collect::<String>(),
@@ -206,13 +206,13 @@ impl ProjectsBoardSnapshot {
             let organizer_subtitle = p
                 .assigned_to
                 .and_then(|uid| state.actor_name(uid))
-                .map(|name| t(locale, "projects.assigned_to_prefix").replace("{name}", &name));
+                .map(|name| t(locale, |m| m.projects.assigned_to_prefix).replace("{name}", &name));
             let is_linked = p.is_linked_to_savings();
             let status_text = if is_linked {
-                t(locale, "projects.linked_funded_pct")
+                t(locale, |m| m.projects.linked_funded_pct)
                     .replace("{pct}", &p.funding_pct().to_string())
             } else {
-                t(locale, "projects.no_money_needed")
+                t(locale, |m| m.projects.no_money_needed)
             };
             let is_completed = p.is_completed || p.status == ProjectStatus::Completed;
             let sort_key = (
@@ -264,7 +264,7 @@ impl ProjectsBoardSnapshot {
                 let assignee_subtitle = p
                     .assigned_to
                     .and_then(|uid| state.actor_name(uid))
-                    .map(|name| t(locale, "projects.assigned_to_prefix").replace("{name}", &name));
+                    .map(|name| t(locale, |m| m.projects.assigned_to_prefix).replace("{name}", &name));
                 let due_label = format_task_due_datetime(
                     locale,
                     p.target_end_date,
@@ -368,24 +368,24 @@ fn build_birthday_event_rows(
             let month_badge = month_short_name(locale, occ.next_date.month()).to_uppercase();
             let day_badge = format!("{:02}", occ.next_date.day());
             let title = if name.is_empty() {
-                t(locale, "projects.birthday_my_title")
+                t(locale, |m| m.projects.birthday_my_title)
             } else {
-                t(locale, "projects.birthday_event_title").replace("{name}", &name)
+                t(locale, |m| m.projects.birthday_event_title).replace("{name}", &name)
             };
-            let badge = t(locale, "projects.birthday_badge");
+            let badge = t(locale, |m| m.projects.birthday_badge);
             let organizer_subtitle = Some(if occ.turning_age > 0 {
                 let age_key = if is_today {
                     "projects.birthday_turned_age_today"
                 } else {
                     "projects.birthday_turning_age"
                 };
-                let age_text = t(locale, age_key).replace("{age}", &occ.turning_age.to_string());
+                let age_text = t_dyn(locale, age_key).replace("{age}", &occ.turning_age.to_string());
                 format!("{badge} · {age_text}")
             } else {
                 badge
             });
             let status_text = if is_today {
-                t(locale, "projects.birthday_today_badge")
+                t(locale, |m| m.projects.birthday_today_badge)
             } else {
                 format_relative_countdown(locale, occ.next_date, today)
             };
@@ -442,7 +442,7 @@ fn build_savings_subtitle(
     {
         parts.push(desc.to_string());
     } else {
-        parts.push(t(locale, "projects.ongoing_label"));
+        parts.push(t(locale, |m| m.projects.ongoing_label));
     }
 
     if let Some(w_name) = wallet_name.filter(|w| !w.is_empty() && *w != "\u{2014}") {
@@ -450,7 +450,7 @@ fn build_savings_subtitle(
     } else if let Some(uid) = p.assigned_to
         && let Some(actor) = state.actor_name(uid)
     {
-        parts.push(t(locale, "projects.assigned_to_prefix").replace("{name}", &actor));
+        parts.push(t(locale, |m| m.projects.assigned_to_prefix).replace("{name}", &actor));
     }
 
     parts.join(" · ")
@@ -459,13 +459,13 @@ fn build_savings_subtitle(
 pub fn format_relative_countdown(locale: Locale, date: NaiveDate, today: NaiveDate) -> String {
     let delta = (date - today).num_days();
     if delta < 0 {
-        return t(locale, "projects.overdue_label");
+        return t(locale, |m| m.projects.overdue_label);
     }
     if delta == 0 {
-        return t(locale, "projects.today_label");
+        return t(locale, |m| m.projects.today_label);
     }
     if delta == 1 {
-        return t(locale, "projects.tomorrow_label");
+        return t(locale, |m| m.projects.tomorrow_label);
     }
     if delta <= 13 {
         let day_name = weekday_name(locale, date.weekday());
@@ -475,29 +475,29 @@ pub fn format_relative_countdown(locale: Locale, date: NaiveDate, today: NaiveDa
         } else {
             "projects.next_weekday"
         };
-        return t(locale, key).replace("{day}", &day_name);
+        return t_dyn(locale, key).replace("{day}", &day_name);
     }
     if delta < 25 {
-        return t(locale, "projects.in_days").replace("{count}", &delta.to_string());
+        return t(locale, |m| m.projects.in_days).replace("{count}", &delta.to_string());
     }
     let months = ((delta + 15) / 30).max(1);
     if months == 1 {
-        t(locale, "projects.in_one_month")
+        t(locale, |m| m.projects.in_one_month)
     } else {
-        t(locale, "projects.in_months").replace("{count}", &months.to_string())
+        t(locale, |m| m.projects.in_months).replace("{count}", &months.to_string())
     }
 }
 
 pub fn format_task_due_label(locale: Locale, date: Option<NaiveDate>, today: NaiveDate) -> String {
     let Some(d) = date else {
-        return t(locale, "projects.ongoing_label");
+        return t(locale, |m| m.projects.ongoing_label);
     };
     let delta = (d - today).num_days();
     if delta == 0 {
-        return t(locale, "projects.today_label");
+        return t(locale, |m| m.projects.today_label);
     }
     if delta == 1 {
-        return t(locale, "projects.tomorrow_label");
+        return t(locale, |m| m.projects.tomorrow_label);
     }
     if (2..=13).contains(&delta) {
         let day_name = weekday_name(locale, d.weekday());
@@ -506,7 +506,7 @@ pub fn format_task_due_label(locale: Locale, date: Option<NaiveDate>, today: Nai
         } else {
             "projects.next_weekday"
         };
-        return t(locale, key).replace("{day}", &day_name);
+        return t_dyn(locale, key).replace("{day}", &day_name);
     }
     format_short_month_day(locale, d)
 }
@@ -534,7 +534,7 @@ fn weekday_name(locale: Locale, day: Weekday) -> String {
         Weekday::Sat => "projects.weekday_sat",
         Weekday::Sun => "projects.weekday_sun",
     };
-    t(locale, key)
+    t_dyn(locale, key)
 }
 
 #[cfg(test)]
@@ -792,7 +792,7 @@ mod tests {
         assert_eq!(snap.event_rows[0].day_badge, "28");
         assert_eq!(
             snap.event_rows[0].title,
-            t(Locale::Rw, "projects.birthday_my_title")
+            t(Locale::Rw, |m| m.projects.birthday_my_title)
         );
     }
 

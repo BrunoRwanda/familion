@@ -9,7 +9,7 @@ use gpui_kit::{
     Subscription, Window, div, px,
 };
 use umuryango_core_domain::models::{CategoryKind, MoneyCategory};
-use umuryango_i18n::{Locale, t, t_args};
+use umuryango_i18n::{Locale, t, t_args, t_dyn_args};
 use uuid::Uuid;
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -130,17 +130,17 @@ impl MoneyCategoryForm {
         let view_save = cx.entity().clone();
 
         let dialog_title = if is_editing {
-            t(locale, "categories.edit_dialog_title")
+            t(locale, |m| m.categories.edit_dialog_title)
         } else {
-            t(locale, "categories.dialog_title")
+            t(locale, |m| m.categories.dialog_title)
         };
 
         let save_btn_label = if state.is_busy {
-            t(locale, "common.loading")
+            t(locale, |m| m.common.loading)
         } else if is_editing {
-            t(locale, "categories.update_action")
+            t(locale, |m| m.categories.update_action)
         } else {
-            t(locale, "common.save")
+            t(locale, |m| m.common.save)
         };
 
         let content = AlertDialogContent::new(format!("{dialog_key}-content"))
@@ -157,20 +157,20 @@ impl MoneyCategoryForm {
                         Field::new()
                             .gap(px(8.0))
                             .theme(theme)
-                            .child(Label::new(t(locale, "categories.type_label")).theme(theme))
+                            .child(Label::new(t(locale, |m| m.categories.type_label)).theme(theme))
                             .child(
                                 RadioGroupContainer::horizontal(format!("{dialog_key}-kind-radio"))
                                     .gap(px(10.0))
                                     .selected_index(Some(selected_radio_idx))
                                     .item(
                                         RadioGroupItem::new(format!("{dialog_key}-kind-income"))
-                                            .label(t(locale, "categories.income"))
+                                            .label(t(locale, |m| m.categories.income))
                                             .primary_accent(true)
                                             .flex_1(),
                                     )
                                     .item(
                                         RadioGroupItem::new(format!("{dialog_key}-kind-expense"))
-                                            .label(t(locale, "categories.expense"))
+                                            .label(t(locale, |m| m.categories.expense))
                                             .primary_accent(true)
                                             .flex_1(),
                                     )
@@ -200,7 +200,7 @@ impl MoneyCategoryForm {
                     .child(
                         AlertDialogCancel::new(
                             format!("{dialog_key}-cancel"),
-                            t(locale, "common.cancel"),
+                            t(locale, |m| m.common.cancel),
                         )
                         .theme(theme)
                         .on_click(move |_, window, cx| {
@@ -242,7 +242,7 @@ impl MoneyCategoryForm {
                     .outline()
                     .size(ButtonSize::Sm)
                     .icon_start(AppIcon::Add)
-                    .label(t(locale, "money_page.add_category_btn"))
+                    .label(t(locale, |m| m.money_page.add_category_btn))
                     .theme(theme),
             );
             dialog = dialog.trigger(trigger);
@@ -264,7 +264,7 @@ impl MoneyCategoryForm {
 
         FloatingInput::new(
             "money-category-name",
-            t(locale, "categories.name_label"),
+            t(locale, |m| m.categories.name_label),
             input_state,
         )
         .outlined()
@@ -285,7 +285,7 @@ impl MoneyCategoryForm {
     pub fn build_category(state: &AppState, raw_name: &str) -> Result<MoneyCategory, String> {
         let trimmed = raw_name.trim();
         if trimmed.is_empty() {
-            return Err(t(state.locale, "categories.name_required"));
+            return Err(t(state.locale, |m| m.categories.name_required));
         }
 
         let editing_id = state.editing_category_id;
@@ -293,7 +293,7 @@ impl MoneyCategoryForm {
         if let Some(existing) = existing_cat
             && !state.is_own_category(existing)
         {
-            return Err(t(state.locale, "categories.only_own_category_error"));
+            return Err(t(state.locale, |m| m.categories.only_own_category_error));
         }
 
         let kind = state.category_form_kind;
@@ -305,7 +305,7 @@ impl MoneyCategoryForm {
         if is_duplicate {
             return Err(t_args(
                 state.locale,
-                "categories.duplicate_error",
+                |m| m.categories.duplicate_error,
                 &[("name", trimmed)],
             ));
         }
@@ -370,7 +370,7 @@ impl RootView {
 
         if !self.state.is_own_category(&cat) {
             self.state.set_toast(
-                t(self.state.locale, "categories.only_own_category_error"),
+                t(self.state.locale, |m| m.categories.only_own_category_error),
                 true,
             );
             cx.notify();
@@ -469,7 +469,7 @@ impl RootView {
                 );
             }
 
-            let toast_msg = t_args(locale, "categories.updated_toast", &[("name", &saved_name)]);
+            let toast_msg = t_args(locale, |m| m.categories.updated_toast, &[("name", &saved_name)]);
             self.state.editing_category_id = None;
             self.state.active_category_dialog = None;
             self.state.category_form_name.clear();
@@ -501,7 +501,7 @@ impl RootView {
             };
         }
 
-        let toast_msg = t_args(locale, "categories.saved_toast", &[("name", &saved_name)]);
+        let toast_msg = t_args(locale, |m| m.categories.saved_toast, &[("name", &saved_name)]);
 
         self.state.editing_category_id = None;
         self.state.active_category_dialog = None;
@@ -576,7 +576,7 @@ impl RootView {
         let locale = self.state.locale;
         if !self.state.is_own_category(&cat) {
             self.state
-                .set_toast(t(locale, "categories.only_own_category_error"), true);
+                .set_toast(t(locale, |m| m.categories.only_own_category_error), true);
             cx.notify();
             return;
         }
@@ -599,7 +599,7 @@ impl RootView {
         } else {
             "categories.disabled_toast"
         };
-        let msg = t_args(locale, toast_key, &[("name", &cat.name)]);
+        let msg = t_dyn_args(locale, toast_key, &[("name", &cat.name)]);
         self.state.set_toast(msg, false);
         cx.notify();
 
@@ -626,7 +626,7 @@ impl RootView {
         let locale = self.state.locale;
         if !self.state.is_own_category(&cat) {
             self.state
-                .set_toast(t(locale, "categories.only_own_category_error"), true);
+                .set_toast(t(locale, |m| m.categories.only_own_category_error), true);
             cx.notify();
             return;
         }
@@ -640,7 +640,7 @@ impl RootView {
         if has_relationship {
             let msg = t_args(
                 locale,
-                "categories.cannot_delete_in_use",
+                |m| m.categories.cannot_delete_in_use,
                 &[("name", &cat.name)],
             );
             self.state.set_toast(msg, true);
@@ -658,7 +658,7 @@ impl RootView {
             );
         }
 
-        let msg = t_args(locale, "categories.deleted_toast", &[("name", &cat.name)]);
+        let msg = t_args(locale, |m| m.categories.deleted_toast, &[("name", &cat.name)]);
         self.state.set_toast(msg, false);
         cx.notify();
 

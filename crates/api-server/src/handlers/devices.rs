@@ -116,7 +116,7 @@ pub async fn register_device(
     let fingerprint = payload.device_fingerprint.trim();
     if fingerprint.is_empty() {
         return Err(ApiError::conflict(
-            umuryango_i18n::t(user.locale, "settings.devices_error_invalid"),
+            umuryango_i18n::t(user.locale, |m| m.settings.devices_error_invalid),
             user.locale,
         ));
     }

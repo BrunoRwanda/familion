@@ -33,7 +33,7 @@ pub(in crate::screens) fn render_pending_invites(
         .border_color(theme.accent_primary.opacity(0.4))
         .theme(theme)
         .child(
-            AlertTitle::new(Translator::t(
+            AlertTitle::new(Translator::t_dyn(
                 locale,
                 terms::PENDING_FAMILY_INVITES,
                 None,
@@ -51,7 +51,7 @@ pub(in crate::screens) fn render_pending_invites(
                         let family_name = invite.family_name.clone();
                         let invited_by = umuryango_i18n::t_args(
                             locale,
-                            "onboarding.invited_by",
+                            |m| m.onboarding.invited_by,
                             &[("name", &invite.invited_by_name)],
                         );
                         let selected_role = state
@@ -72,7 +72,7 @@ pub(in crate::screens) fn render_pending_invites(
                                         .into(),
                                     ),
                                     rel.slug(),
-                                    umuryango_i18n::t(locale, rel.i18n_key()),
+                                    umuryango_i18n::t_dyn(locale, rel.i18n_key()),
                                 )
                             })
                             .collect();
@@ -95,7 +95,7 @@ pub(in crate::screens) fn render_pending_invites(
                         .disabled(state.is_busy)
                         .placeholder(umuryango_i18n::t(
                             locale,
-                            "onboarding.select_role_placeholder",
+                            |m| m.onboarding.select_role_placeholder,
                         ))
                         .theme(theme)
                         .items(role_items)
@@ -135,7 +135,7 @@ pub(in crate::screens) fn render_pending_invites(
                                             .text_color(theme.text_primary)
                                             .child(umuryango_i18n::t_args(
                                                 locale,
-                                                "onboarding.you_were_added_to",
+                                                |m| m.onboarding.you_were_added_to,
                                                 &[("family_name", &family_name)],
                                             )),
                                     )
@@ -157,7 +157,7 @@ pub(in crate::screens) fn render_pending_invites(
                                     .child(
                                         Button::new(format!("accept-invite-btn-{idx}"))
                                             .size(ButtonSize::Sm)
-                                            .label(Translator::t(locale, terms::JOIN_BTN, None))
+                                            .label(Translator::t_dyn(locale, terms::JOIN_BTN, None))
                                             .bg(theme.income_color)
                                             .disabled(state.is_busy)
                                             .loading(state.is_busy)
@@ -187,7 +187,7 @@ pub(in crate::screens) fn render_my_join_requests(
         .child(
             AlertTitle::new(umuryango_i18n::t(
                 locale,
-                "onboarding.pending_requests_title",
+                |m| m.onboarding.pending_requests_title,
             ))
             .text_color(theme.text_primary),
         )
@@ -199,15 +199,15 @@ pub(in crate::screens) fn render_my_join_requests(
                     .filter(|s| !s.trim().is_empty())
                     .map(|raw| {
                         FamilyRelationship::from_slug(raw)
-                            .map(|r| umuryango_i18n::t(locale, r.i18n_key()))
+                            .map(|r| umuryango_i18n::t_dyn(locale, r.i18n_key()))
                             .unwrap_or_else(|| raw.to_string())
                     })
                     .unwrap_or_else(|| {
-                        umuryango_i18n::t(locale, FamilyRelationship::Other.i18n_key())
+                        umuryango_i18n::t_dyn(locale, FamilyRelationship::Other.i18n_key())
                     });
                 let status_text = umuryango_i18n::t_args(
                     locale,
-                    "onboarding.waiting_approval_status",
+                    |m| m.onboarding.waiting_approval_status,
                     &[("role", &role_label)],
                 );
 
@@ -235,7 +235,7 @@ pub(in crate::screens) fn render_my_join_requests(
                             ),
                     )
                     .child(
-                        Badge::new(umuryango_i18n::t(locale, "members.pending_approval_badge"))
+                        Badge::new(umuryango_i18n::t(locale, |m| m.members.pending_approval_badge))
                             .secondary()
                             .theme(theme),
                     )

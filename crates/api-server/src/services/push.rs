@@ -348,10 +348,10 @@ pub fn format_push_payload(
             channel: "family_approvals",
             target_screen: "notifications",
             item_id: request_id.map(|id| id.to_string()).unwrap_or_default(),
-            title: t(locale, "notifications.push_title_family_approvals"),
+            title: t(locale, |m| m.notifications.push_title_family_approvals),
             body: t_args(
                 locale,
-                "notifications.family_join_requested",
+                |m| m.notifications.family_join_requested,
                 &[("name", requester_name), ("family", family_name)],
             ),
             priority: "HIGH",
@@ -365,10 +365,10 @@ pub fn format_push_payload(
             channel: "family_approvals",
             target_screen: "notifications",
             item_id: family_id.to_string(),
-            title: t(locale, "notifications.push_title_family_approvals"),
+            title: t(locale, |m| m.notifications.push_title_family_approvals),
             body: t_args(
                 locale,
-                "notifications.family_join_approved",
+                |m| m.notifications.family_join_approved,
                 &[("actor", actor_name), ("family", family_name)],
             ),
             priority: "HIGH",
@@ -382,10 +382,10 @@ pub fn format_push_payload(
             channel: "family_approvals",
             target_screen: "notifications",
             item_id: family_id.to_string(),
-            title: t(locale, "notifications.push_title_family_approvals"),
+            title: t(locale, |m| m.notifications.push_title_family_approvals),
             body: t_args(
                 locale,
-                "notifications.family_join_declined",
+                |m| m.notifications.family_join_declined,
                 &[("actor", actor_name), ("family", family_name)],
             ),
             priority: "HIGH",
@@ -401,7 +401,7 @@ pub fn format_push_payload(
             let body = if hide_balances_on_lock_screen {
                 t_args(
                     locale,
-                    "notifications.push_handover_hidden",
+                    |m| m.notifications.push_handover_hidden,
                     &[
                         ("actor", actor_name),
                         ("from_wallet", from_wallet),
@@ -411,7 +411,7 @@ pub fn format_push_payload(
             } else {
                 t_args(
                     locale,
-                    "notifications.handover_completed",
+                    |m| m.notifications.handover_completed,
                     &[
                         ("actor", actor_name),
                         ("amount", amount_formatted),
@@ -424,7 +424,7 @@ pub fn format_push_payload(
                 channel: "family_approvals",
                 target_screen: "money",
                 item_id: tx_id.to_string(),
-                title: t(locale, "notifications.push_title_money_activity"),
+                title: t(locale, |m| m.notifications.push_title_money_activity),
                 body,
                 priority: "HIGH",
                 event_type: "custody_handover",
@@ -440,13 +440,13 @@ pub fn format_push_payload(
             let body = if hide_balances_on_lock_screen {
                 t_args(
                     locale,
-                    "notifications.push_income_hidden",
+                    |m| m.notifications.push_income_hidden,
                     &[("actor", actor_name), ("wallet", wallet_name)],
                 )
             } else {
                 t_args(
                     locale,
-                    "notifications.income_added",
+                    |m| m.notifications.income_added,
                     &[
                         ("actor", actor_name),
                         ("amount", amount_formatted),
@@ -459,7 +459,7 @@ pub fn format_push_payload(
                 channel: "money_activity",
                 target_screen: "money",
                 item_id: tx_id.to_string(),
-                title: t(locale, "notifications.push_title_money_activity"),
+                title: t(locale, |m| m.notifications.push_title_money_activity),
                 body,
                 priority: "NORMAL",
                 event_type: "income_added",
@@ -475,7 +475,7 @@ pub fn format_push_payload(
             let body = if hide_balances_on_lock_screen {
                 t_args(
                     locale,
-                    "notifications.push_expense_hidden",
+                    |m| m.notifications.push_expense_hidden,
                     &[
                         ("actor", actor_name),
                         ("wallet", wallet_name),
@@ -485,7 +485,7 @@ pub fn format_push_payload(
             } else {
                 t_args(
                     locale,
-                    "notifications.expense_logged",
+                    |m| m.notifications.expense_logged,
                     &[
                         ("actor", actor_name),
                         ("amount", amount_formatted),
@@ -498,7 +498,7 @@ pub fn format_push_payload(
                 channel: "money_activity",
                 target_screen: "money",
                 item_id: tx_id.to_string(),
-                title: t(locale, "notifications.push_title_money_activity"),
+                title: t(locale, |m| m.notifications.push_title_money_activity),
                 body,
                 priority: "NORMAL",
                 event_type: "expense_logged",

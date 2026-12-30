@@ -54,7 +54,7 @@ pub(super) fn render_wallets_section(
                         .text_sm()
                         .font_weight(FontWeight::BOLD)
                         .text_color(theme.text_primary)
-                        .child(t(loc, "members.wallets_held_title")),
+                        .child(t(loc, |m| m.members.wallets_held_title)),
                 )
                 .child(
                     Badge::new(snap.wallets_count_label.clone())
@@ -70,7 +70,7 @@ pub(super) fn render_wallets_section(
                 .py(px(12.0))
                 .text_xs()
                 .text_color(theme.text_muted)
-                .child(t(loc, "members.no_wallets_held")),
+                .child(t(loc, |m| m.members.no_wallets_held)),
         );
     } else {
         card = card.child(
@@ -231,7 +231,7 @@ fn render_plans_and_recurring_card(
                     .text_sm()
                     .font_weight(FontWeight::BOLD)
                     .text_color(theme.text_primary)
-                    .child(t(loc, "members.assigned_plans_title")),
+                    .child(t(loc, |m| m.members.assigned_plans_title)),
             )
             .child(
                 Badge::new(snap.projects.len().to_string())
@@ -245,7 +245,7 @@ fn render_plans_and_recurring_card(
             div()
                 .text_xs()
                 .text_color(theme.text_muted)
-                .child(t(loc, "members.no_assigned_plans")),
+                .child(t(loc, |m| m.members.no_assigned_plans)),
         );
     } else {
         plans_block = plans_block.children(
@@ -280,7 +280,7 @@ fn render_plans_and_recurring_card(
                         .text_sm()
                         .font_weight(FontWeight::BOLD)
                         .text_color(theme.text_primary)
-                        .child(t(loc, "members.recurring_title")),
+                        .child(t(loc, |m| m.members.recurring_title)),
                 )
                 .child(
                     Badge::new(snap.recurring_rules.len().to_string())
@@ -294,7 +294,7 @@ fn render_plans_and_recurring_card(
             div()
                 .text_xs()
                 .text_color(theme.text_muted)
-                .child(t(loc, "members.no_linked_recurring")),
+                .child(t(loc, |m| m.members.no_linked_recurring)),
         );
     } else {
         recurring_block = recurring_block.children(
@@ -459,7 +459,7 @@ fn render_recurring_row(
                         )
                         .when(!rule.is_active, |d| {
                             d.child(
-                                Badge::new(t(loc, "money_page.recurring_paused_badge"))
+                                Badge::new(t(loc, |m| m.money_page.recurring_paused_badge))
                                     .outline()
                                     .theme(theme),
                             )
@@ -497,10 +497,10 @@ pub(super) fn render_transactions_section(
 ) -> impl IntoElement {
     let pad = if mobile { 16.0 } else { 20.0 };
     let labels = vec![
-        t(loc, "dashboard.filter_all"),
-        t(loc, "dashboard.filter_income"),
-        t(loc, "dashboard.filter_expense"),
-        t(loc, "members.filter_handovers"),
+        t(loc, |m| m.dashboard.filter_all),
+        t(loc, |m| m.dashboard.filter_income),
+        t(loc, |m| m.dashboard.filter_expense),
+        t(loc, |m| m.members.filter_handovers),
     ];
 
     let tabs = SegmentedTabBar::render(
@@ -539,7 +539,7 @@ pub(super) fn render_transactions_section(
                         .text_sm()
                         .font_weight(FontWeight::BOLD)
                         .text_color(theme.text_primary)
-                        .child(t(loc, "members.transactions_title")),
+                        .child(t(loc, |m| m.members.transactions_title)),
                 )
                 .child(
                     Badge::new(snap.transactions.len().to_string())
@@ -568,7 +568,7 @@ pub(super) fn render_transactions_section(
                     div()
                         .text_xs()
                         .text_color(theme.text_muted)
-                        .child(t(loc, "members.no_member_transactions")),
+                        .child(t(loc, |m| m.members.no_member_transactions)),
                 ),
         );
     } else {
@@ -612,37 +612,37 @@ pub(super) fn render_member_permissions_card(
         (
             "income",
             "member-perm-income",
-            t(loc, "members.perm_view_income"),
+            t(loc, |m| m.members.perm_view_income),
             perms.can_view_income,
         ),
         (
             "expenses",
             "member-perm-expenses",
-            t(loc, "members.perm_view_expenses"),
+            t(loc, |m| m.members.perm_view_expenses),
             perms.can_view_expenses,
         ),
         (
             "loans",
             "member-perm-loans",
-            t(loc, "members.perm_view_loans"),
+            t(loc, |m| m.members.perm_view_loans),
             perms.can_view_loans,
         ),
         (
             "plans",
             "member-perm-plans",
-            t(loc, "members.perm_view_plans"),
+            t(loc, |m| m.members.perm_view_plans),
             perms.can_view_plans,
         ),
         (
             "reports",
             "member-perm-reports",
-            t(loc, "members.perm_view_reports"),
+            t(loc, |m| m.members.perm_view_reports),
             perms.can_view_reports,
         ),
         (
             "transact",
             "member-perm-transact",
-            t(loc, "members.perm_transact"),
+            t(loc, |m| m.members.perm_transact),
             perms.can_transact,
         ),
     ];
@@ -670,10 +670,10 @@ pub(super) fn render_member_permissions_card(
                         .text_sm()
                         .font_weight(FontWeight::BOLD)
                         .text_color(theme.text_primary)
-                        .child(t(loc, "members.permissions_title")),
+                        .child(t(loc, |m| m.members.permissions_title)),
                 )
                 .children(is_disabled.then(|| {
-                    Badge::new(t(loc, "members.member_disabled_badge"))
+                    Badge::new(t(loc, |m| m.members.member_disabled_badge))
                         .variant(BadgeVariant::Outline)
                         .text_color(theme.expense_color)
                         .border_color(theme.expense_color)
@@ -734,9 +734,9 @@ pub(super) fn render_member_permissions_card(
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Sm)
                         .label(if is_disabled {
-                            t(loc, "members.enable_member")
+                            t(loc, |m| m.members.enable_member)
                         } else {
-                            t(loc, "members.disable_member")
+                            t(loc, |m| m.members.disable_member)
                         })
                         .w_full()
                         .theme(theme)
@@ -748,7 +748,7 @@ pub(super) fn render_member_permissions_card(
                     Button::new("member-detail-remove-btn")
                         .variant(ButtonVariant::Destructive)
                         .size(ButtonSize::Sm)
-                        .label(t(loc, "members.remove_from_family"))
+                        .label(t(loc, |m| m.members.remove_from_family))
                         .w_full()
                         .theme(theme)
                         .on_click(cx.listener(move |this, _, _, cx| {

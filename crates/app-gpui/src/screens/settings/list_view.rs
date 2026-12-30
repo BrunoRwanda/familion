@@ -52,19 +52,19 @@ pub(super) fn render(
         .trim()
         .to_lowercase();
     let language_value = match loc {
-        Locale::En => t(loc, "auth.locale_english"),
-        Locale::Rw => t(loc, "auth.locale_kinyarwanda"),
+        Locale::En => t(loc, |m| m.auth.locale_english),
+        Locale::Rw => t(loc, |m| m.auth.locale_kinyarwanda),
     };
     let appearance_value = match state.theme_preference {
-        ThemePreferenceMode::System => t(loc, "settings.appearance_system"),
-        ThemePreferenceMode::Light => t(loc, "common.light_mode"),
-        ThemePreferenceMode::Dark => t(loc, "common.dark_mode"),
+        ThemePreferenceMode::System => t(loc, |m| m.settings.appearance_system),
+        ThemePreferenceMode::Light => t(loc, |m| m.common.light_mode),
+        ThemePreferenceMode::Dark => t(loc, |m| m.common.dark_mode),
     };
     let active_family_sub = state
         .active_family_name
         .clone()
         .or_else(|| state.families.first().map(|f| f.name.clone()))
-        .unwrap_or_else(|| t(loc, "settings.none_family"));
+        .unwrap_or_else(|| t(loc, |m| m.settings.none_family));
 
     let family_badge = state
         .families
@@ -72,9 +72,9 @@ pub(super) fn render(
         .find(|f| Some(f.id) == state.settings_family_id || Some(f.id) == state.active_family_id)
         .or_else(|| state.families.first())
         .map(|f| match f.role {
-            FamilyRole::Head => t(loc, "members.role_head_short"),
-            FamilyRole::Custodian => t(loc, "members.role_custodian_short"),
-            FamilyRole::Member => t(loc, "members.role_member_short"),
+            FamilyRole::Head => t(loc, |m| m.members.role_head_short),
+            FamilyRole::Custodian => t(loc, |m| m.members.role_custodian_short),
+            FamilyRole::Member => t(loc, |m| m.members.role_member_short),
         });
 
     let profile_sub = {
@@ -110,14 +110,14 @@ pub(super) fn render(
         (!state.user_devices.is_empty()).then(|| state.user_devices.len().to_string());
     let version_val = format!("v{}", env!("CARGO_PKG_VERSION"));
 
-    let profile_title = t(loc, "settings.profile_title");
-    let family_title = t(loc, "settings.family_title");
-    let language_title = t(loc, "settings.language_short");
-    let currency_title = t(loc, "settings.currency_title");
-    let appearance_title = t(loc, "settings.appearance_title");
-    let notifications_title = t(loc, "notifications.title");
-    let devices_title = t(loc, "settings.devices_title");
-    let about_title = t(loc, "settings.about_app");
+    let profile_title = t(loc, |m| m.settings.profile_title);
+    let family_title = t(loc, |m| m.settings.family_title);
+    let language_title = t(loc, |m| m.settings.language_short);
+    let currency_title = t(loc, |m| m.settings.currency_title);
+    let appearance_title = t(loc, |m| m.settings.appearance_title);
+    let notifications_title = t(loc, |m| m.notifications.title);
+    let devices_title = t(loc, |m| m.settings.devices_title);
+    let about_title = t(loc, |m| m.settings.about_app);
 
     let currency_keywords = {
         let mut kw = String::from(
@@ -169,15 +169,15 @@ pub(super) fn render(
         );
     let appearance_keywords = format!(
         "appearance theme dark light system mode color colors hex preset palette brand accent balance hero gold emerald sapphire slate obsidian rose purple corner radius sharp subtle default rounded pill border shape customize ui amabara umukara urumuri imiterere {} {} {} {} {} {} {} {} {}",
-        t(loc, "settings.appearance_mode"),
-        t(loc, "settings.theme_presets_title"),
-        t(loc, "settings.brand_color_title"),
-        t(loc, "settings.hero_color_title"),
-        t(loc, "settings.corner_radius"),
-        t(loc, "settings.corner_radius_desc"),
-        t(loc, "settings.radius_sharp"),
-        t(loc, "settings.radius_rounded"),
-        t(loc, "settings.radius_pill"),
+        t(loc, |m| m.settings.appearance_mode),
+        t(loc, |m| m.settings.theme_presets_title),
+        t(loc, |m| m.settings.brand_color_title),
+        t(loc, |m| m.settings.hero_color_title),
+        t(loc, |m| m.settings.corner_radius),
+        t(loc, |m| m.settings.corner_radius_desc),
+        t(loc, |m| m.settings.radius_sharp),
+        t(loc, |m| m.settings.radius_rounded),
+        t(loc, |m| m.settings.radius_pill),
     );
     let show_appearance = matches_query(
         &query,
@@ -276,7 +276,7 @@ pub(super) fn render(
         )
         // Account group
         .children(
-            show_account.then(|| settings_section_label(t(loc, "settings.section_account"), theme)),
+            show_account.then(|| settings_section_label(t(loc, |m| m.settings.section_account), theme)),
         )
         .children(show_profile.then(|| {
             settings_list_row_with_leading(
@@ -312,7 +312,7 @@ pub(super) fn render(
         // Preferences group
         .children(
             show_preferences
-                .then(|| settings_section_label(t(loc, "settings.preferences_title"), theme)),
+                .then(|| settings_section_label(t(loc, |m| m.settings.preferences_title), theme)),
         )
         .children(show_language.then(|| {
             settings_list_row(
@@ -376,7 +376,7 @@ pub(super) fn render(
         // Security & App group
         .children(
             show_security
-                .then(|| settings_section_label(t(loc, "settings.section_security_app"), theme)),
+                .then(|| settings_section_label(t(loc, |m| m.settings.section_security_app), theme)),
         )
         .children(show_devices.then(|| {
             settings_list_row(
@@ -413,7 +413,7 @@ pub(super) fn render(
                 .justify_center()
                 .text_sm()
                 .text_color(theme.text_muted)
-                .child(t(loc, "common.no_results"))
+                .child(t(loc, |m| m.common.no_results))
         }))
         // Destructive Log Out CTA
         .children(query.is_empty().then(|| {
@@ -422,7 +422,7 @@ pub(super) fn render(
                     .w_full()
                     .destructive()
                     .icon_start(AppIcon::Logout)
-                    .label(t(loc, "auth.logout"))
+                    .label(t(loc, |m| m.auth.logout))
                     .theme(theme)
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.handle_logout(window, cx);

@@ -8,7 +8,7 @@ use gpui_kit::{
     svg,
 };
 use umuryango_core_domain::models::{CornerRadiusPreset, ThemePreferenceMode};
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t, t_dyn};
 
 use super::SettingsScreenInputs;
 use crate::RootView;
@@ -43,8 +43,8 @@ pub(super) fn render(
         .child(render_studio_presets_card(state, loc, theme, cx))
         .child(render_color_swatches_card(
             "settings-brand-color-card",
-            t(loc, "settings.brand_color_title"),
-            t(loc, "settings.brand_color_desc"),
+            t(loc, |m| m.settings.brand_color_title),
+            t(loc, |m| m.settings.brand_color_desc),
             &state.theme_config.primary,
             BRAND_ACCENT_SWATCHES,
             &inputs.brand_hex_input,
@@ -55,8 +55,8 @@ pub(super) fn render(
         ))
         .child(render_color_swatches_card(
             "settings-hero-color-card",
-            t(loc, "settings.hero_color_title"),
-            t(loc, "settings.hero_color_desc"),
+            t(loc, |m| m.settings.hero_color_title),
+            t(loc, |m| m.settings.hero_color_desc),
             &state.theme_config.hero_accent,
             HERO_CARD_SWATCHES,
             &inputs.hero_hex_input,
@@ -79,19 +79,19 @@ fn render_theme_mode_card(
         (
             ThemePreferenceMode::System,
             AppIcon::Device,
-            t(loc, "settings.appearance_system"),
+            t(loc, |m| m.settings.appearance_system),
             "settings-theme-system",
         ),
         (
             ThemePreferenceMode::Light,
             AppIcon::Sun,
-            t(loc, "common.light_mode"),
+            t(loc, |m| m.common.light_mode),
             "settings-theme-light",
         ),
         (
             ThemePreferenceMode::Dark,
             AppIcon::Moon,
-            t(loc, "common.dark_mode"),
+            t(loc, |m| m.common.dark_mode),
             "settings-theme-dark",
         ),
     ];
@@ -114,7 +114,7 @@ fn render_theme_mode_card(
                     .justify_between()
                     .gap(px(8.0))
                     .child(
-                        CardTitle::new(t(loc, "settings.appearance_mode"))
+                        CardTitle::new(t(loc, |m| m.settings.appearance_mode))
                             .text_base()
                             .theme(theme),
                     )
@@ -122,7 +122,7 @@ fn render_theme_mode_card(
                         Button::new("settings-appearance-reset-btn")
                             .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Xs)
-                            .label(t(loc, "settings.reset_appearance_btn"))
+                            .label(t(loc, |m| m.settings.reset_appearance_btn))
                             .theme(theme)
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.reset_theme_customization(window, cx);
@@ -214,7 +214,7 @@ fn render_studio_presets_card(
         .theme(theme)
         .child(
             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                CardTitle::new(t(loc, "settings.theme_presets_title"))
+                CardTitle::new(t(loc, |m| m.settings.theme_presets_title))
                     .text_base()
                     .theme(theme),
             ),
@@ -299,7 +299,7 @@ fn render_studio_presets_card(
                                         .text_xs()
                                         .font_weight(FontWeight::BOLD)
                                         .text_color(theme.text_primary)
-                                        .child(t(loc, preset.label_key)),
+                                        .child(t_dyn(loc, preset.label_key)),
                                 )
                                 .child(
                                     div()
@@ -307,7 +307,7 @@ fn render_studio_presets_card(
                                         .truncate()
                                         .text_size(px(11.0))
                                         .text_color(theme.text_muted)
-                                        .child(t(loc, preset.desc_key)),
+                                        .child(t_dyn(loc, preset.desc_key)),
                                 ),
                         )
                 }),
@@ -438,7 +438,7 @@ fn render_color_swatches_card(
                             Button::new(format!("{card_id}-apply-hex"))
                                 .variant(ButtonVariant::Outline)
                                 .size(ButtonSize::Sm)
-                                .label(t(loc, "settings.apply_hex_btn"))
+                                .label(t(loc, |m| m.settings.apply_hex_btn))
                                 .theme(theme)
                                 .on_click(cx.listener(move |this, _, window, cx| {
                                     if is_brand {
@@ -461,32 +461,32 @@ fn render_corner_radius_card(
     let radius_options = [
         (
             CornerRadiusPreset::Sharp,
-            t(loc, "settings.radius_sharp"),
-            t(loc, "settings.radius_sharp_desc"),
+            t(loc, |m| m.settings.radius_sharp),
+            t(loc, |m| m.settings.radius_sharp_desc),
             "settings-radius-sharp",
         ),
         (
             CornerRadiusPreset::Subtle,
-            t(loc, "settings.radius_subtle"),
-            t(loc, "settings.radius_subtle_desc"),
+            t(loc, |m| m.settings.radius_subtle),
+            t(loc, |m| m.settings.radius_subtle_desc),
             "settings-radius-subtle",
         ),
         (
             CornerRadiusPreset::Default,
-            t(loc, "settings.radius_default"),
-            t(loc, "settings.radius_default_desc"),
+            t(loc, |m| m.settings.radius_default),
+            t(loc, |m| m.settings.radius_default_desc),
             "settings-radius-default",
         ),
         (
             CornerRadiusPreset::Rounded,
-            t(loc, "settings.radius_rounded"),
-            t(loc, "settings.radius_rounded_desc"),
+            t(loc, |m| m.settings.radius_rounded),
+            t(loc, |m| m.settings.radius_rounded_desc),
             "settings-radius-rounded",
         ),
         (
             CornerRadiusPreset::Pill,
-            t(loc, "settings.radius_pill"),
-            t(loc, "settings.radius_pill_desc"),
+            t(loc, |m| m.settings.radius_pill),
+            t(loc, |m| m.settings.radius_pill_desc),
             "settings-radius-pill",
         ),
     ];
@@ -501,7 +501,7 @@ fn render_corner_radius_card(
         .theme(theme)
         .child(
             CardHeader::new().size(CardSize::Sm).theme(theme).child(
-                CardTitle::new(t(loc, "settings.corner_radius"))
+                CardTitle::new(t(loc, |m| m.settings.corner_radius))
                     .text_base()
                     .theme(theme),
             ),

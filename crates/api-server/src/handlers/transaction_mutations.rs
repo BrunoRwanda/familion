@@ -189,13 +189,13 @@ pub async fn update_transaction(
         };
         let member = require_family_membership(&data.db, user.user_id, fid, loc).await?;
         if existing.user_id != user.user_id && member.role != FamilyRole::Head {
-            let msg = t(loc, "money_page.only_own_entry_error");
+            let msg = t(loc, |m| m.money_page.only_own_entry_error);
             return Err(ApiError::forbidden(msg, loc));
         }
         (LedgerScope::Family { family_id: fid }, member.role)
     } else {
         if existing.user_id != user.user_id {
-            let msg = t(loc, "money_page.only_own_entry_error");
+            let msg = t(loc, |m| m.money_page.only_own_entry_error);
             return Err(ApiError::forbidden(msg, loc));
         }
         (
@@ -471,11 +471,11 @@ pub async fn delete_transaction(
         };
         let member = require_family_membership(&data.db, user.user_id, fid, loc).await?;
         if existing.user_id != user.user_id && member.role != FamilyRole::Head {
-            let msg = t(loc, "money_page.only_own_entry_error");
+            let msg = t(loc, |m| m.money_page.only_own_entry_error);
             return Err(ApiError::forbidden(msg, loc));
         }
     } else if existing.user_id != user.user_id {
-        let msg = t(loc, "money_page.only_own_entry_error");
+        let msg = t(loc, |m| m.money_page.only_own_entry_error);
         return Err(ApiError::forbidden(msg, loc));
     }
 

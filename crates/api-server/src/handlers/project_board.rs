@@ -171,7 +171,7 @@ pub async fn list_projects(
     if is_family {
         let Some(fid) = query.family_id else {
             return Err(ApiError::conflict(
-                t(user.locale, "errors.family_id_required"),
+                t(user.locale, |m| m.errors.family_id_required),
                 user.locale,
             ));
         };
@@ -228,7 +228,7 @@ pub async fn create_project(
     let trimmed_name = payload.name.trim().to_string();
     if trimmed_name.is_empty() {
         return Err(ApiError::validation(
-            t(user.locale, "errors.project_name_required"),
+            t(user.locale, |m| m.errors.project_name_required),
             user.locale,
         ));
     }
@@ -241,7 +241,7 @@ pub async fn create_project(
     let (scope_db, fid_opt) = if is_family {
         let Some(fid) = payload.family_id else {
             return Err(ApiError::conflict(
-                t(user.locale, "errors.family_id_required"),
+                t(user.locale, |m| m.errors.family_id_required),
                 user.locale,
             ));
         };
@@ -256,7 +256,7 @@ pub async fn create_project(
         ProjectItemKind::Savings => {
             if payload.target_amount <= Decimal::ZERO {
                 return Err(ApiError::validation(
-                    t(user.locale, "errors.target_amount_positive"),
+                    t(user.locale, |m| m.errors.target_amount_positive),
                     user.locale,
                 ));
             }
@@ -266,7 +266,7 @@ pub async fn create_project(
             if payload.connect_to_savings {
                 if payload.target_amount <= Decimal::ZERO {
                     return Err(ApiError::validation(
-                        t(user.locale, "errors.target_amount_positive"),
+                        t(user.locale, |m| m.errors.target_amount_positive),
                         user.locale,
                     ));
                 }
@@ -280,7 +280,7 @@ pub async fn create_project(
     let target_time = if payload.item_kind == ProjectItemKind::Task {
         match payload.target_time.as_deref() {
             Some(raw) => normalize_target_time(raw).map_err(|_| {
-                ApiError::validation(t(user.locale, "errors.invalid_time_format"), user.locale)
+                ApiError::validation(t(user.locale, |m| m.errors.invalid_time_format), user.locale)
             })?,
             None => None,
         }
@@ -309,7 +309,7 @@ pub async fn create_project(
 
         if !valid_wallet {
             return Err(ApiError::validation(
-                t(user.locale, "errors.invalid_linked_wallet"),
+                t(user.locale, |m| m.errors.invalid_linked_wallet),
                 user.locale,
             ));
         }
@@ -425,7 +425,7 @@ pub async fn allocate_project(
 ) -> Result<HttpResponse, ApiError> {
     if payload.amount <= Decimal::ZERO {
         return Err(ApiError::validation(
-            t(user.locale, "errors.allocation_amount_positive"),
+            t(user.locale, |m| m.errors.allocation_amount_positive),
             user.locale,
         ));
     }
@@ -692,7 +692,7 @@ async fn fetch_and_authorize_project(
         }
     } else if row.user_id != user.user_id {
         return Err(ApiError::forbidden(
-            t(user.locale, "errors.unauthorized_role"),
+            t(user.locale, |m| m.errors.unauthorized_role),
             user.locale,
         ));
     }

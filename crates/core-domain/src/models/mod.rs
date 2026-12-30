@@ -25,9 +25,10 @@ pub use recurring::{
     RecurringFrequency, RecurringPaymentRecord, RecurringPaymentTiming, RecurringRule,
 };
 pub use settings::{
-    CornerRadiusPreset, DeletePushTokenRequest, NotificationPreferences, PushTokenStatusResponse,
-    RegisterDeviceRequest, RegisterPushTokenRequest, ThemePreferenceMode, UpdateFamilyRequest,
-    UpdateProfileRequest, UserDeviceView,
+    ChangePasswordRequest, ChangePasswordResponse, CornerRadiusPreset, DeletePushTokenRequest,
+    NotificationPreferences, PushTokenStatusResponse, RegisterDeviceRequest,
+    RegisterPushTokenRequest, ThemePreferenceMode, UpdateFamilyRequest, UpdateProfileRequest,
+    UserDeviceView,
 };
 pub use transaction::{Transaction, TransactionType};
 pub use user::User;

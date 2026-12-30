@@ -78,7 +78,7 @@ impl NotificationsScreen {
                         .outline()
                         .size(ButtonSize::Xs)
                         .icon_start(AppIcon::Check)
-                        .label(t(loc, "notifications.mark_all_read"))
+                        .label(t(loc, |m| m.notifications.mark_all_read))
                         .disabled(state.unread_notifications_count == 0)
                         .theme(theme)
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -104,7 +104,7 @@ impl NotificationsScreen {
                         EmptyHeader::new()
                             .child(EmptyMedia::from_icon(AppIcon::Bell).theme(theme))
                             .child(
-                                EmptyDescription::new(t(loc, "notifications.empty")).theme(theme),
+                                EmptyDescription::new(t(loc, |m| m.notifications.empty)).theme(theme),
                             ),
                     ),
             );
@@ -176,7 +176,7 @@ fn render_desktop_header(
                                 .text_2xl()
                                 .font_weight(FontWeight::BOLD)
                                 .text_color(theme.text_primary)
-                                .child(t(loc, "notifications.title")),
+                                .child(t(loc, |m| m.notifications.title)),
                         )
                         .children({
                             let total_unread = state.total_unread_notifications_count();
@@ -194,7 +194,7 @@ fn render_desktop_header(
                     div()
                         .text_sm()
                         .text_color(theme.text_muted)
-                        .child(t(loc, "notifications.subtitle")),
+                        .child(t(loc, |m| m.notifications.subtitle)),
                 ),
         )
         .child(
@@ -208,7 +208,7 @@ fn render_desktop_header(
                         .outline()
                         .size(ButtonSize::Sm)
                         .icon_start(AppIcon::Check)
-                        .label(t(loc, "notifications.mark_all_read"))
+                        .label(t(loc, |m| m.notifications.mark_all_read))
                         .disabled(state.unread_notifications_count == 0)
                         .theme(theme)
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -244,11 +244,11 @@ fn render_filter_pills(
     let unread_label = if state.unread_notifications_count > 0 {
         format!(
             "{} ({})",
-            t(loc, "notifications.filter_unread"),
+            t(loc, |m| m.notifications.filter_unread),
             state.unread_notifications_count
         )
     } else {
-        t(loc, "notifications.filter_unread")
+        t(loc, |m| m.notifications.filter_unread)
     };
 
     div()
@@ -269,7 +269,7 @@ fn render_filter_pills(
                 } else {
                     ButtonVariant::Ghost
                 })
-                .label(t(loc, "money_page.filter_all"))
+                .label(t(loc, |m| m.money_page.filter_all))
                 .theme(theme)
                 .on_click(cx.listener(|this, _, _, cx| {
                     if this.state.notifications_unread_only {
@@ -332,13 +332,13 @@ fn render_due_recurring_approvals(
                                 .text_sm()
                                 .font_weight(FontWeight::BOLD)
                                 .text_color(theme.text_primary)
-                                .child(t(loc, "money_page.recurring_approval_title")),
+                                .child(t(loc, |m| m.money_page.recurring_approval_title)),
                         )
                         .child(
                             div()
                                 .text_xs()
                                 .text_color(theme.text_muted)
-                                .child(t(loc, "money_page.recurring_approval_subtitle")),
+                                .child(t(loc, |m| m.money_page.recurring_approval_subtitle)),
                         ),
                 )
                 .child(
@@ -361,11 +361,11 @@ fn render_due_recurring_approvals(
         let freq_label = format_frequency_label(loc, rule.frequency);
         let days_overdue = (today - rule.next_due_date).num_days();
         let due_label = if days_overdue <= 0 {
-            t(loc, "money_page.recurring_due_today")
+            t(loc, |m| m.money_page.recurring_due_today)
         } else {
             t_args(
                 loc,
-                "money_page.recurring_overdue_days",
+                |m| m.money_page.recurring_overdue_days,
                 &[("days", &days_overdue.to_string())],
             )
         };
@@ -388,41 +388,41 @@ fn render_due_recurring_approvals(
             (
                 t_args(
                     loc,
-                    "money_page.recurring_ask_savings",
+                    |m| m.money_page.recurring_ask_savings,
                     &[("amount", &amount_str), ("name", pname)],
                 ),
-                t(loc, "money_page.recurring_yes_saved"),
-                t(loc, "money_page.recurring_skip_btn"),
+                t(loc, |m| m.money_page.recurring_yes_saved),
+                t(loc, |m| m.money_page.recurring_skip_btn),
             )
         } else if let Some(ref lname) = linked_loan_name {
             (
                 t_args(
                     loc,
-                    "money_page.recurring_ask_loan",
+                    |m| m.money_page.recurring_ask_loan,
                     &[("amount", &amount_str), ("name", lname)],
                 ),
-                t(loc, "money_page.recurring_yes_paid"),
-                t(loc, "money_page.recurring_skip_not_paid"),
+                t(loc, |m| m.money_page.recurring_yes_paid),
+                t(loc, |m| m.money_page.recurring_skip_not_paid),
             )
         } else if rule.tx_type == umuryango_core_domain::models::TransactionType::Income {
             (
                 t_args(
                     loc,
-                    "money_page.recurring_ask_income",
+                    |m| m.money_page.recurring_ask_income,
                     &[("amount", &amount_str)],
                 ),
-                t(loc, "money_page.recurring_yes_received"),
-                t(loc, "money_page.recurring_skip_not_received"),
+                t(loc, |m| m.money_page.recurring_yes_received),
+                t(loc, |m| m.money_page.recurring_skip_not_received),
             )
         } else {
             (
                 t_args(
                     loc,
-                    "money_page.recurring_ask_expense",
+                    |m| m.money_page.recurring_ask_expense,
                     &[("amount", &amount_str)],
                 ),
-                t(loc, "money_page.recurring_yes_paid"),
-                t(loc, "money_page.recurring_skip_not_paid"),
+                t(loc, |m| m.money_page.recurring_yes_paid),
+                t(loc, |m| m.money_page.recurring_skip_not_paid),
             )
         };
 

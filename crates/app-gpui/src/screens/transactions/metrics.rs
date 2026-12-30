@@ -8,7 +8,7 @@ use umuryango_core_domain::models::{
     FamilyRole, LoanDirection, LoanStatus, ProjectStatus, RecurringFrequency,
     RecurringPaymentTiming, Transaction, TransactionType,
 };
-use umuryango_i18n::{Locale, t};
+use umuryango_i18n::{Locale, t, t_dyn};
 use uuid::Uuid;
 
 use super::recurring_metrics::{
@@ -184,15 +184,15 @@ impl MoneyPageSnapshot {
             progress_title: dash.balance_hero.progress_title.clone(),
             progress_pill_text: dash.balance_hero.progress_pill_text.clone(),
             expense_ratio_pct: dash.balance_hero.expense_ratio_pct,
-            income_label: t(locale, "dashboard.income_label").to_uppercase(),
+            income_label: t(locale, |m| m.dashboard.income_label).to_uppercase(),
             income_value_text,
             income_sub_text: String::new(),
             income_bar_ratio: dash.balance_hero.income_bar_ratio,
-            expenses_label: t(locale, "dashboard.expenses_label").to_uppercase(),
+            expenses_label: t(locale, |m| m.dashboard.expenses_label).to_uppercase(),
             expenses_value_text,
             expenses_sub_text: String::new(),
             expenses_bar_ratio: dash.balance_hero.expenses_bar_ratio,
-            savings_label: t(locale, "dashboard.savings_label").to_uppercase(),
+            savings_label: t(locale, |m| m.dashboard.savings_label).to_uppercase(),
             savings_value_text,
             savings_sub_text: String::new(),
             savings_bar_ratio: dash.balance_hero.savings_bar_ratio,
@@ -279,14 +279,14 @@ fn build_flow_breakdown(
 
     let mut items = vec![
         CategorySpendingItem {
-            name: t(locale, "money_page.breakdown_expenses"),
+            name: t(locale, |m| m.money_page.breakdown_expenses),
             compact_amount: format_display_compact(expenses, display_currency, rate_from_rwf),
             share_pct: pct(expenses),
             value_f32: expenses.to_f32().unwrap_or(0.0).max(0.0),
             color: theme.primary_hover,
         },
         CategorySpendingItem {
-            name: t(locale, "money_page.breakdown_savings"),
+            name: t(locale, |m| m.money_page.breakdown_savings),
             compact_amount: format_display_compact(savings_pos, display_currency, rate_from_rwf),
             share_pct: pct(savings_pos),
             value_f32: savings_pos.to_f32().unwrap_or(0.0).max(0.0),
@@ -296,7 +296,7 @@ fn build_flow_breakdown(
 
     if include_handovers {
         items.push(CategorySpendingItem {
-            name: t(locale, "money_page.breakdown_handovers"),
+            name: t(locale, |m| m.money_page.breakdown_handovers),
             compact_amount: format_display_compact(handovers, display_currency, rate_from_rwf),
             share_pct: pct(handovers),
             value_f32: handovers.to_f32().unwrap_or(0.0).max(0.0),
@@ -343,7 +343,7 @@ fn build_money_goals(
                 ),
                 target_short,
                 state.display_currency,
-                t(locale, "dashboard.target_date_short")
+                t(locale, |m| m.dashboard.target_date_short)
                     .replace("{date}", &format_month_year_short(locale, d))
             ),
             None => format!("{target_short} {}", state.display_currency),
@@ -388,7 +388,7 @@ fn build_money_goals(
         if let Some(d) = proj.target_end_date {
             subtitle.push_str(" · ");
             subtitle.push_str(
-                &t(locale, "dashboard.target_date_short")
+                &t(locale, |m| m.dashboard.target_date_short)
                     .replace("{date}", &format_month_year_short(locale, d)),
             );
         }
@@ -547,7 +547,7 @@ fn build_tx_display(state: &AppState, tx: &Transaction) -> RecentTxItem {
                 .to_string()
         })
         .or_else(|| state.actor_name(tx.authorized_by))
-        .unwrap_or_else(|| t(locale, "wallets.unassigned_custodian"));
+        .unwrap_or_else(|| t(locale, |m| m.wallets.unassigned_custodian));
 
     let actor_avatar_url = member.and_then(|m| m.avatar_url.clone()).or_else(|| {
         if tx.authorized_by == state.user_id {
@@ -569,7 +569,7 @@ fn build_tx_display(state: &AppState, tx: &Transaction) -> RecentTxItem {
     let actor_role_short = format!("{first_name} ({role_short})");
 
     let cat = if tx.category.trim().is_empty() {
-        t(locale, "transactions.general")
+        t(locale, |m| m.transactions.general)
     } else {
         tx.category.clone()
     };
@@ -659,14 +659,14 @@ fn build_commit_loans(state: &AppState, is_family: bool, locale: Locale) -> Vec<
                 .map(str::trim)
                 .filter(|s| !s.is_empty());
             let due_str = loan.due_date.map(|d| {
-                t(locale, "dashboard.due_date_short")
+                t(locale, |m| m.dashboard.due_date_short)
                     .replace("{date}", &format_short_month_day(locale, d))
             });
             let subtitle = match (notes_opt, due_str) {
                 (Some(n), Some(d)) => format!("{n} · {d}"),
                 (Some(n), None) => n.to_string(),
                 (None, Some(d)) => d,
-                (None, None) => t(locale, "dashboard.no_due_date"),
+                (None, None) => t(locale, |m| m.dashboard.no_due_date),
             };
 
             if !query.is_empty() {
@@ -696,12 +696,12 @@ fn build_commit_loans(state: &AppState, is_family: bool, locale: Locale) -> Vec<
             let direction_label = match loan.direction {
                 LoanDirection::Lent => {
                     if is_family {
-                        t(locale, "money_page.owed_to_us")
+                        t(locale, |m| m.money_page.owed_to_us)
                     } else {
-                        t(locale, "money_page.owed_to_me")
+                        t(locale, |m| m.money_page.owed_to_me)
                     }
                 }
-                LoanDirection::Borrowed => t(locale, "money_page.borrowed_label"),
+                LoanDirection::Borrowed => t(locale, |m| m.money_page.borrowed_label),
             };
 
             Some(CommitLoanItem {
@@ -737,7 +737,7 @@ fn build_commit_handovers(period_txs: &[&Transaction], state: &AppState) -> Vec<
         .filter_map(|tx| {
             let sender_full = state
                 .actor_name(tx.authorized_by)
-                .unwrap_or_else(|| t(locale, "money_page.self_actor"));
+                .unwrap_or_else(|| t(locale, |m| m.money_page.self_actor));
             let sender_short = sender_full
                 .split_whitespace()
                 .next()
@@ -757,7 +757,7 @@ fn build_commit_handovers(period_txs: &[&Transaction], state: &AppState) -> Vec<
                 .unwrap_or_else(|| {
                     tx.destination_wallet_id
                         .map(|wid| state.wallet_name(wid))
-                        .unwrap_or_else(|| t(locale, "wallets.unassigned_custodian"))
+                        .unwrap_or_else(|| t(locale, |m| m.wallets.unassigned_custodian))
                 });
             let recipient_short = recipient_raw
                 .split_whitespace()
@@ -839,15 +839,15 @@ fn build_recurring_items(
                 RecurringFrequency::Quarterly => "money_page.freq_quarterly",
                 RecurringFrequency::Yearly => "money_page.freq_yearly",
             };
-            let freq_label = t(locale, freq_key);
-            let next_str = t(locale, "money_page.next_due_prefix").replace(
+            let freq_label = t_dyn(locale, freq_key);
+            let next_str = t(locale, |m| m.money_page.next_due_prefix).replace(
                 "{date}",
                 &format_short_month_day(locale, rule.next_due_date),
             );
             let wallet_label = rule
                 .wallet_id
                 .map(|wid| state.wallet_name(wid))
-                .unwrap_or_else(|| t(locale, "wallets.unassigned_custodian"));
+                .unwrap_or_else(|| t(locale, |m| m.wallets.unassigned_custodian));
             let subtitle = format!("{freq_label} · {next_str} · {wallet_label}");
 
             let recipient_person = rule
@@ -938,9 +938,9 @@ fn build_recurring_items(
 
 fn short_role_label(locale: Locale, role: FamilyRole) -> String {
     match role {
-        FamilyRole::Head => t(locale, "members.role_head_short"),
-        FamilyRole::Custodian => t(locale, "members.role_custodian_short"),
-        FamilyRole::Member => t(locale, "members.role_member_short"),
+        FamilyRole::Head => t(locale, |m| m.members.role_head_short),
+        FamilyRole::Custodian => t(locale, |m| m.members.role_custodian_short),
+        FamilyRole::Member => t(locale, |m| m.members.role_member_short),
     }
 }
 

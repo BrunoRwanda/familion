@@ -218,7 +218,7 @@ pub async fn check_phone(
     let raw = payload.phone.trim();
     if raw.is_empty() {
         return Err(ApiError::conflict(
-            umuryango_i18n::t(loc, "auth.phone_required"),
+            umuryango_i18n::t(loc, |m| m.auth.phone_required),
             loc,
         ));
     }
@@ -267,7 +267,7 @@ pub async fn google_start(
 
     let Some(ref config) = data.google_oauth else {
         return Err(ApiError::conflict(
-            umuryango_i18n::t(loc, "auth.google_auth_not_configured"),
+            umuryango_i18n::t(loc, |m| m.auth.google_auth_not_configured),
             loc,
         ));
     };
@@ -421,20 +421,20 @@ pub async fn google_callback(
     query: web::Query<GoogleCallbackQuery>,
 ) -> HttpResponse {
     let Some(state) = query.state.as_deref().filter(|s| !s.is_empty()) else {
-        let msg = umuryango_i18n::t(locale.0, "auth.google_auth_failed");
+        let msg = umuryango_i18n::t(locale.0, |m| m.auth.google_auth_failed);
         return oauth_html_page(locale.0, OAuthHtmlOutcome::Failed, &msg);
     };
 
     let (loc, link_user_id) = match data.google_oauth_sessions.get(state) {
         Some(entry) => (entry.locale, entry.link_user_id),
         None => {
-            let msg = umuryango_i18n::t(locale.0, "auth.google_auth_failed");
+            let msg = umuryango_i18n::t(locale.0, |m| m.auth.google_auth_failed);
             return oauth_html_page(locale.0, OAuthHtmlOutcome::Failed, &msg);
         }
     };
 
     if query.error.is_some() {
-        let msg = umuryango_i18n::t(loc, "auth.google_auth_cancelled");
+        let msg = umuryango_i18n::t(loc, |m| m.auth.google_auth_cancelled);
         if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
             entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
         }
@@ -442,7 +442,7 @@ pub async fn google_callback(
     }
 
     let Some(code) = query.code.as_deref().filter(|c| !c.is_empty()) else {
-        let msg = umuryango_i18n::t(loc, "auth.google_auth_failed");
+        let msg = umuryango_i18n::t(loc, |m| m.auth.google_auth_failed);
         if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
             entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
         }
@@ -450,7 +450,7 @@ pub async fn google_callback(
     };
 
     let Some(ref config) = data.google_oauth else {
-        let msg = umuryango_i18n::t(loc, "auth.google_auth_not_configured");
+        let msg = umuryango_i18n::t(loc, |m| m.auth.google_auth_not_configured);
         if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
             entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
         }
@@ -474,7 +474,7 @@ pub async fn google_callback(
         Ok(resp) if resp.status().is_success() => match resp.json::<GoogleTokenResponse>().await {
             Ok(parsed) => parsed.access_token,
             Err(_) => {
-                let msg = umuryango_i18n::t(loc, "auth.google_auth_failed");
+                let msg = umuryango_i18n::t(loc, |m| m.auth.google_auth_failed);
                 if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                     entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
                 }
@@ -482,7 +482,7 @@ pub async fn google_callback(
             }
         },
         _ => {
-            let msg = umuryango_i18n::t(loc, "auth.google_auth_failed");
+            let msg = umuryango_i18n::t(loc, |m| m.auth.google_auth_failed);
             if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                 entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
             }
@@ -501,7 +501,7 @@ pub async fn google_callback(
         Ok(resp) if resp.status().is_success() => match resp.json::<GoogleUserInfo>().await {
             Ok(info) => info,
             Err(_) => {
-                let msg = umuryango_i18n::t(loc, "auth.google_auth_failed");
+                let msg = umuryango_i18n::t(loc, |m| m.auth.google_auth_failed);
                 if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                     entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
                 }
@@ -509,7 +509,7 @@ pub async fn google_callback(
             }
         },
         _ => {
-            let msg = umuryango_i18n::t(loc, "auth.google_auth_failed");
+            let msg = umuryango_i18n::t(loc, |m| m.auth.google_auth_failed);
             if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                 entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
             }
@@ -529,7 +529,7 @@ pub async fn google_callback(
                 let msg = match &err.kind {
                     crate::error::ApiErrorKind::Conflict(m)
                     | crate::error::ApiErrorKind::Forbidden(m) => m.clone(),
-                    _ => umuryango_i18n::t(loc, "auth.google_auth_failed"),
+                    _ => umuryango_i18n::t(loc, |m| m.auth.google_auth_failed),
                 };
                 if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                     entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
@@ -558,7 +558,7 @@ pub async fn google_callback(
         Err(err) => {
             let msg = match &err.kind {
                 crate::error::ApiErrorKind::Forbidden(m) => m.clone(),
-                _ => umuryango_i18n::t(loc, "auth.google_auth_failed"),
+                _ => umuryango_i18n::t(loc, |m| m.auth.google_auth_failed),
             };
             if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                 entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
