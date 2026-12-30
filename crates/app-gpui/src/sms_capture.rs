@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use chrono::{DateTime, Utc};
 use gpui_kit::{Context, Window};
 use rust_decimal::Decimal;
+#[cfg(not(target_arch = "wasm32"))]
 use serde::Deserialize;
 use umuryango_core_domain::models::{CategoryKind, Wallet, WalletChannel};
 use umuryango_core_domain::sms::{
@@ -178,6 +179,7 @@ impl Default for SmsCaptureState {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug, Deserialize)]
 struct RawFallbackSms {
     sender: String,

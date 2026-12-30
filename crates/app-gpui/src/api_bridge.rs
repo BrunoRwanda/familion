@@ -58,6 +58,7 @@ fn non_empty_opt(val: Option<&'static str>) -> Option<String> {
 }
 
 /// Returns `true` when `url` points at a local loopback address (`127.0.0.1` / `localhost` / `::1`).
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn is_loopback_url(url: &str) -> bool {
     let lower = url.trim().to_ascii_lowercase();
     let without_scheme = lower

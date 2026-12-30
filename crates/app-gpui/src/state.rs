@@ -27,9 +27,13 @@ pub use crate::state_types::*;
 use crate::theme::{SemanticTheme, ThemeConfig, ThemeMode};
 use crate::updater::{AppUpdater, RuntimeAppRules};
 
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SESSION_KEY_TOKEN: &str = "session.token";
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SESSION_KEY_USER_ID: &str = "session.user_id";
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SESSION_KEY_USER_NAME: &str = "session.user_name";
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SESSION_KEY_USER_PHONE: &str = "session.user_phone";
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SESSION_KEY_USER_GENDER: &str = "session.user_gender";
@@ -39,7 +43,9 @@ pub(crate) const SESSION_KEY_USER_AVATAR: &str = "session.user_avatar_url";
 pub(crate) const SESSION_KEY_USER_EMAIL: &str = "session.user_email";
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SESSION_KEY_USER_BIRTH_DATE: &str = "session.user_birth_date";
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SESSION_KEY_LOCALE: &str = "session.locale";
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SESSION_KEY_FAMILY_ID: &str = "session.active_family_id";
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SETTINGS_KEY_THEME_PREFERENCE: &str = "settings.theme_preference";

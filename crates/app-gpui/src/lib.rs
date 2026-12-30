@@ -44,6 +44,7 @@ mod state_queries;
 pub mod state_types;
 pub mod theme;
 pub mod theme_presets;
+#[cfg(not(target_arch = "wasm32"))]
 mod ui_session;
 pub mod updater;
 pub mod web;

@@ -12,15 +12,15 @@ use uuid::Uuid;
 
 use crate::RootView;
 use crate::common::{
-    Calendar, CalendarSelection, Field, Label, Popover, PopoverAlign, PopoverContent, PopoverSide,
-    RadioGroupContainer, RadioGroupItem, Select, SelectItem,
+    Field, Label, Popover, PopoverAlign, PopoverContent, PopoverSide, RadioGroupContainer,
+    RadioGroupItem, Select, SelectItem,
 };
 use crate::components::entity_modal_inputs::EntityModalInputs;
 use crate::components::entity_modals::EntityModalDialog;
 use crate::components::icon::{AppIcon, IconSize, IconTone, app_icon};
 use crate::components::quick_entry::QuickEntryDialog;
 use crate::screens::dashboard::formatters::{month_full_name, month_short_name};
-use crate::state::{ActiveModal, AppState};
+use crate::state::AppState;
 use crate::theme::{SemanticTheme, ThemeMode};
 
 pub struct RecurringForm;
@@ -605,117 +605,6 @@ impl RecurringForm {
             .child(popover)
     }
 
-    fn render_weekday_select(
-        selected_weekday: u32,
-        locale: Locale,
-        theme: &SemanticTheme,
-        cx: &Context<RootView>,
-    ) -> impl IntoElement {
-        let view = cx.entity().clone();
-        let active_day = selected_weekday.min(6);
-        let select = styled_outlined_select("modal-recurring-weekday-select", theme)
-            .value(active_day.to_string())
-            .placeholder(t(locale, |m| m.money_page.recurring_select_day_placeholder))
-            .max_content_height(240.0)
-            .items((0u32..=6u32).map(|day_idx| {
-                SelectItem::new(
-                    ElementId::Name(format!("modal-rec-weekday-{day_idx}").into()),
-                    day_idx.to_string(),
-                    weekday_full_name(locale, day_idx),
-                )
-            }))
-            .on_value_change(move |val: &SharedString, _window, cx| {
-                if let Ok(day_idx) = val.parse::<u32>() {
-                    view.update(cx, |this, cx| {
-                        this.state.entity_form.recurring_weekday = day_idx.min(6);
-                        if matches!(
-                            this.state.active_modal,
-                            Some(ActiveModal::EditRecurring { .. })
-                        ) {
-                            let f = &this.state.entity_form;
-                            let recomputed = compute_recurring_next_due_date(
-                                Utc::now().date_naive(),
-                                f.recurring_frequency,
-                                f.recurring_weekday,
-                                f.recurring_month_day,
-                                f.recurring_yearly_month,
-                                f.recurring_yearly_day,
-                            );
-                            this.state.entity_form.recurring_next_due_override = Some(recomputed);
-                        }
-                        cx.notify();
-                    });
-                }
-            });
-
-        Field::new()
-            .gap(px(6.0))
-            .theme(theme)
-            .child(Label::new(t(locale, |m| m.money_page.recurring_weekday_label)).theme(theme))
-            .child(select)
-    }
-
-    fn render_month_day_select(
-        freq: RecurringFrequency,
-        selected_day: u32,
-        locale: Locale,
-        theme: &SemanticTheme,
-        cx: &Context<RootView>,
-    ) -> impl IntoElement {
-        let view = cx.entity().clone();
-        let active_day = selected_day.clamp(1, 31);
-        let label_key = if freq == RecurringFrequency::Quarterly {
-            "money_page.recurring_quarter_day_label"
-        } else {
-            "money_page.recurring_month_day_label"
-        };
-        let select = styled_outlined_select("modal-recurring-monthday-select", theme)
-            .value(active_day.to_string())
-            .placeholder(t(locale, |m| m.money_page.recurring_select_day_placeholder))
-            .max_content_height(220.0)
-            .items((1u32..=31u32).map(|day| {
-                let day_str = day.to_string();
-                SelectItem::new(
-                    ElementId::Name(format!("modal-rec-monthday-{day}").into()),
-                    day_str.clone(),
-                    t_args(
-                        locale,
-                        |m| m.money_page.recurring_day_number,
-                        &[("day", &day_str)],
-                    ),
-                )
-            }))
-            .on_value_change(move |val: &SharedString, _window, cx| {
-                if let Ok(day) = val.parse::<u32>() {
-                    view.update(cx, |this, cx| {
-                        this.state.entity_form.recurring_month_day = day.clamp(1, 31);
-                        if matches!(
-                            this.state.active_modal,
-                            Some(ActiveModal::EditRecurring { .. })
-                        ) {
-                            let f = &this.state.entity_form;
-                            let recomputed = compute_recurring_next_due_date(
-                                Utc::now().date_naive(),
-                                f.recurring_frequency,
-                                f.recurring_weekday,
-                                f.recurring_month_day,
-                                f.recurring_yearly_month,
-                                f.recurring_yearly_day,
-                            );
-                            this.state.entity_form.recurring_next_due_override = Some(recomputed);
-                        }
-                        cx.notify();
-                    });
-                }
-            });
-
-        Field::new()
-            .gap(px(6.0))
-            .theme(theme)
-            .child(Label::new(t_dyn(locale, label_key)).theme(theme))
-            .child(select)
-    }
-
     fn render_yearly_calendar_picker(
         yearly_month: u32,
         yearly_day: u32,
@@ -877,78 +766,6 @@ impl RecurringForm {
             .child(popover)
     }
 
-    fn render_next_due_override_picker(
-        next_due: NaiveDate,
-        is_open: bool,
-        locale: Locale,
-        theme: &SemanticTheme,
-        cx: &Context<RootView>,
-    ) -> impl IntoElement {
-        let display_label = format!(
-            "{} {}, {}",
-            month_short_name(locale, next_due.month()),
-            next_due.day(),
-            next_due.year(),
-        );
-
-        let view_cal = cx.entity().clone();
-        let calendar = Calendar::new("modal-recurring-next-due-calendar")
-            .selected_date(Some(next_due))
-            .month_names(localized_month_names(locale))
-            .weekday_labels(localized_weekday_labels(locale))
-            .transparent_surface(true)
-            .theme(theme)
-            .on_select(move |sel, _window, cx| {
-                if let CalendarSelection::Single(date) = sel {
-                    view_cal.update(cx, |this, cx| {
-                        this.state.entity_form.recurring_next_due_override = Some(*date);
-                        this.state.entity_form.recurring_weekday =
-                            date.weekday().num_days_from_monday();
-                        this.state.entity_form.recurring_month_day = date.day();
-                        this.state.entity_form.recurring_yearly_month = date.month();
-                        this.state.entity_form.recurring_yearly_day = date.day();
-                        this.state.entity_form.recurring_date_picker_open = false;
-                        cx.notify();
-                    });
-                }
-            });
-
-        let trigger = date_trigger(
-            "modal-recurring-next-due-trigger",
-            display_label,
-            is_open,
-            theme,
-        );
-        let view_open = cx.entity().clone();
-        let popover = Popover::new("modal-recurring-next-due-popover")
-            .w_full()
-            .open(is_open)
-            .on_open_change(move |open, _window, cx| {
-                let next = *open;
-                view_open.update(cx, |this, cx| {
-                    this.state.entity_form.recurring_date_picker_open = next;
-                    cx.notify();
-                });
-            })
-            .trigger(trigger)
-            .content(
-                PopoverContent::new()
-                    .side(PopoverSide::Bottom)
-                    .align(PopoverAlign::Start)
-                    .w(px(276.0))
-                    .p(px(6.0))
-                    .gap(px(4.0))
-                    .theme(theme)
-                    .child(calendar),
-            );
-
-        Field::new()
-            .gap(px(6.0))
-            .theme(theme)
-            .child(Label::new(t(locale, |m| m.money_page.recurring_next_due_label)).theme(theme))
-            .child(popover)
-    }
-
     fn render_wallet_select(
         state: &AppState,
         locale: Locale,
@@ -1047,10 +864,6 @@ impl RecurringForm {
             .child(Label::new(t(locale, |m| m.transactions.category)).theme(theme))
             .child(select)
     }
-}
-
-fn localized_month_names(locale: Locale) -> [SharedString; 12] {
-    std::array::from_fn(|i| SharedString::from(month_full_name(locale, (i + 1) as u32)))
 }
 
 fn localized_weekday_labels(locale: Locale) -> [SharedString; 7] {
@@ -1218,19 +1031,6 @@ fn frequency_label(locale: Locale, freq: RecurringFrequency) -> String {
         RecurringFrequency::Monthly => "money_page.freq_monthly",
         RecurringFrequency::Quarterly => "money_page.freq_quarterly",
         RecurringFrequency::Yearly => "money_page.freq_yearly",
-    };
-    t_dyn(locale, key)
-}
-
-fn weekday_full_name(locale: Locale, weekday_num_from_mon: u32) -> String {
-    let key = match weekday_num_from_mon.min(6) {
-        0 => "projects.weekday_mon",
-        1 => "projects.weekday_tue",
-        2 => "projects.weekday_wed",
-        3 => "projects.weekday_thu",
-        4 => "projects.weekday_fri",
-        5 => "projects.weekday_sat",
-        _ => "projects.weekday_sun",
     };
     t_dyn(locale, key)
 }

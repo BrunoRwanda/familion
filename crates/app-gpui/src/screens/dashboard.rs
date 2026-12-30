@@ -15,7 +15,7 @@ pub mod metrics;
 pub mod wallet_detail;
 
 use gpui_kit::{
-    ColorSpace, Context, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement,
+    ColorSpace, Context, ElementId, FontWeight, InteractiveElement, IntoElement,
     ParentElement, StatefulInteractiveElement, Styled, Window, div, linear_color_stop,
     linear_gradient, px, svg,
 };
@@ -409,59 +409,6 @@ impl DashboardScreen {
                     ),
             )
     }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn render_quick_action_pill(
-    id: &'static str,
-    icon: AppIcon,
-    label: String,
-    bg: Hsla,
-    hover_bg: Hsla,
-    border: Option<Hsla>,
-    icon_fg: Hsla,
-    text_fg: Hsla,
-    full_width: bool,
-    theme: &SemanticTheme,
-    on_click: impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut gpui_kit::App) + 'static,
-) -> impl IntoElement {
-    let mut btn = div()
-        .id(id)
-        .h(px(34.0))
-        .px(px(13.0))
-        .rounded(theme.radius_md())
-        .bg(bg)
-        .cursor_pointer()
-        .hover(move |s| s.bg(hover_bg))
-        .flex()
-        .flex_row()
-        .items_center()
-        .justify_center()
-        .gap(px(6.0))
-        .on_click(on_click)
-        .child(
-            svg()
-                .path(icon.asset_path())
-                .size(px(IconSize::Xs.px()))
-                .text_color(icon_fg),
-        )
-        .child(
-            div()
-                .truncate()
-                .text_xs()
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(text_fg)
-                .child(label),
-        );
-
-    if let Some(border_color) = border {
-        btn = btn.border_1().border_color(border_color);
-    }
-
-    if full_width {
-        btn = btn.w_full().min_w_0();
-    }
-    btn
 }
 
 impl DashboardScreen {

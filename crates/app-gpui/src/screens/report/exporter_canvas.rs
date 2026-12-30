@@ -295,24 +295,6 @@ impl PdfBuilder {
         let _ = writeln!(self.current, " S Q");
     }
 
-    pub fn draw_line(
-        &mut self,
-        x1: f32,
-        top_y1: f32,
-        x2: f32,
-        top_y2: f32,
-        line_w: f32,
-        rgb: (f32, f32, f32),
-    ) {
-        let y1 = self.page_height - top_y1;
-        let y2 = self.page_height - top_y2;
-        let _ = writeln!(
-            self.current,
-            "q {:.2} w {:.3} {:.3} {:.3} RG {:.2} {:.2} m {:.2} {:.2} l S Q",
-            line_w, rgb.0, rgb.1, rgb.2, x1, y1, x2, y2
-        );
-    }
-
     pub fn text(
         &mut self,
         x: f32,
