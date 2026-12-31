@@ -7,6 +7,7 @@ pub mod families;
 pub mod family_admin;
 pub mod family_requests;
 pub mod notifications_helper;
+pub mod oauth_page;
 pub mod profile;
 pub mod project_board;
 pub mod projects;

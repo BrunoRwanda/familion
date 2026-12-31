@@ -12,7 +12,8 @@ use crate::error::{ApiError, LocalizedErrorResponse};
 use crate::handlers::auth::{
     AuthResponse, AuthUserRecord, load_auth_response_for_user, normalize_phone,
 };
-use crate::handlers::profile::{OAuthHtmlOutcome, link_google_email_to_user, oauth_html_page};
+use crate::handlers::oauth_page::{OAuthHtmlOutcome, oauth_html_page};
+use crate::handlers::profile::link_google_email_to_user;
 use crate::middleware::RequestLocale;
 use crate::state::{
     AppState, GoogleOAuthConfig, GoogleOAuthSessionEntry, GoogleOAuthSessionStatus,
@@ -422,14 +423,24 @@ pub async fn google_callback(
 ) -> HttpResponse {
     let Some(state) = query.state.as_deref().filter(|s| !s.is_empty()) else {
         let msg = umuryango_i18n::t(locale.0, |m| m.auth.google_auth_failed);
-        return oauth_html_page(locale.0, OAuthHtmlOutcome::Failed, &msg);
+        return oauth_html_page(
+            locale.0,
+            OAuthHtmlOutcome::Failed,
+            &msg,
+            &data.public_web_url,
+        );
     };
 
     let (loc, link_user_id) = match data.google_oauth_sessions.get(state) {
         Some(entry) => (entry.locale, entry.link_user_id),
         None => {
             let msg = umuryango_i18n::t(locale.0, |m| m.auth.google_auth_failed);
-            return oauth_html_page(locale.0, OAuthHtmlOutcome::Failed, &msg);
+            return oauth_html_page(
+                locale.0,
+                OAuthHtmlOutcome::Failed,
+                &msg,
+                &data.public_web_url,
+            );
         }
     };
 
@@ -438,7 +449,7 @@ pub async fn google_callback(
         if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
             entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
         }
-        return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg);
+        return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg, &data.public_web_url);
     }
 
     let Some(code) = query.code.as_deref().filter(|c| !c.is_empty()) else {
@@ -446,7 +457,7 @@ pub async fn google_callback(
         if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
             entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
         }
-        return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg);
+        return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg, &data.public_web_url);
     };
 
     let Some(ref config) = data.google_oauth else {
@@ -454,7 +465,7 @@ pub async fn google_callback(
         if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
             entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
         }
-        return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg);
+        return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg, &data.public_web_url);
     };
 
     let token_resp = data
@@ -478,7 +489,7 @@ pub async fn google_callback(
                 if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                     entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
                 }
-                return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg);
+                return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg, &data.public_web_url);
             }
         },
         _ => {
@@ -486,7 +497,7 @@ pub async fn google_callback(
             if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                 entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
             }
-            return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg);
+            return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg, &data.public_web_url);
         }
     };
 
@@ -505,7 +516,7 @@ pub async fn google_callback(
                 if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                     entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
                 }
-                return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg);
+                return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg, &data.public_web_url);
             }
         },
         _ => {
@@ -513,7 +524,7 @@ pub async fn google_callback(
             if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                 entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
             }
-            return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg);
+            return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg, &data.public_web_url);
         }
     };
 
@@ -523,7 +534,12 @@ pub async fn google_callback(
                 if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                     entry.status = GoogleOAuthSessionStatus::Linked(updated_user);
                 }
-                return oauth_html_page(loc, OAuthHtmlOutcome::EmailLinkedSuccess, "");
+                return oauth_html_page(
+                    loc,
+                    OAuthHtmlOutcome::EmailLinkedSuccess,
+                    "",
+                    &data.public_web_url,
+                );
             }
             Err(err) => {
                 let msg = match &err.kind {
@@ -534,7 +550,7 @@ pub async fn google_callback(
                 if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                     entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
                 }
-                return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg);
+                return oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg, &data.public_web_url);
             }
         }
     }
@@ -547,13 +563,23 @@ pub async fn google_callback(
                     is_new_account: false,
                 };
             }
-            oauth_html_page(loc, OAuthHtmlOutcome::SignInSuccess, "")
+            oauth_html_page(
+                loc,
+                OAuthHtmlOutcome::SignInSuccess,
+                "",
+                &data.public_web_url,
+            )
         }
         Ok(GoogleCallbackOutcome::NeedsRegistration(prefill)) => {
             if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                 entry.status = GoogleOAuthSessionStatus::NeedsRegistration(prefill);
             }
-            oauth_html_page(loc, OAuthHtmlOutcome::NeedsRegistration, "")
+            oauth_html_page(
+                loc,
+                OAuthHtmlOutcome::NeedsRegistration,
+                "",
+                &data.public_web_url,
+            )
         }
         Err(err) => {
             let msg = match &err.kind {
@@ -563,7 +589,7 @@ pub async fn google_callback(
             if let Some(mut entry) = data.google_oauth_sessions.get_mut(state) {
                 entry.status = GoogleOAuthSessionStatus::Failed(msg.clone());
             }
-            oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg)
+            oauth_html_page(loc, OAuthHtmlOutcome::Failed, &msg, &data.public_web_url)
         }
     }
 }

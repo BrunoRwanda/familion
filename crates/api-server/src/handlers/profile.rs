@@ -30,150 +30,6 @@ use crate::handlers::auth_oauth::{
 use crate::middleware::AuthenticatedUser;
 use crate::state::{AppState, GoogleOAuthSessionEntry, GoogleOAuthSessionStatus};
 
-pub(crate) enum OAuthHtmlOutcome {
-    SignInSuccess,
-    EmailLinkedSuccess,
-    NeedsRegistration,
-    Failed,
-}
-
-pub(crate) fn oauth_html_page(
-    locale: Locale,
-    outcome: OAuthHtmlOutcome,
-    detail: &str,
-) -> HttpResponse {
-    let (title, heading, subtitle, accent, is_ok) = match outcome {
-        OAuthHtmlOutcome::SignInSuccess => {
-            if locale == Locale::Rw {
-                (
-                    "Kwinjira na Google byagenze neza",
-                    "MWINJIYE NEZA",
-                    "Mushobora gufunga iyi paji mukagaruka muri Familion.",
-                    "#2a9d8f",
-                    true,
-                )
-            } else {
-                (
-                    "Google Sign-In Successful",
-                    "SIGN-IN COMPLETE",
-                    "You can close this browser tab and return to Familion.",
-                    "#2a9d8f",
-                    true,
-                )
-            }
-        }
-        OAuthHtmlOutcome::EmailLinkedSuccess => {
-            if locale == Locale::Rw {
-                (
-                    "Imeri ya Google yahujwe",
-                    "IMERI YAHUJWE NEZA",
-                    "Imeri yawe ya Google yahujwe na konti yawe. Subira muri Familion.",
-                    "#2a9d8f",
-                    true,
-                )
-            } else {
-                (
-                    "Google Email Linked",
-                    "EMAIL LINKED",
-                    "Your Google email has been linked to your account. Return to Familion.",
-                    "#2a9d8f",
-                    true,
-                )
-            }
-        }
-        OAuthHtmlOutcome::NeedsRegistration => {
-            if locale == Locale::Rw {
-                (
-                    "Konti ya Google yemejwe",
-                    "RANGIZA KWIYANDIKISHA",
-                    "Nta konti isanzwe yabonetse. Subira muri Familion wuzuze intambwe zo gufungura konti.",
-                    "#2a9d8f",
-                    true,
-                )
-            } else {
-                (
-                    "Google Verified",
-                    "COMPLETE REGISTRATION",
-                    "No existing account was found. Return to Familion to complete your registration steps.",
-                    "#2a9d8f",
-                    true,
-                )
-            }
-        }
-        OAuthHtmlOutcome::Failed => {
-            if locale == Locale::Rw {
-                (
-                    "Kwinjira na Google byanze",
-                    "KWINJIRA BYANZE",
-                    detail,
-                    "#e5383b",
-                    false,
-                )
-            } else {
-                (
-                    "Google Sign-In Failed",
-                    "SIGN-IN FAILED",
-                    detail,
-                    "#e5383b",
-                    false,
-                )
-            }
-        }
-    };
-
-    let html = format!(
-        r#"<!DOCTYPE html>
-<html lang="{lang}">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{title}</title>
-  <style>
-    body {{
-      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      background: #0b090a; color: #ffffff; font-family: system-ui, -apple-system, sans-serif;
-      padding: 24px; box-sizing: border-box;
-    }}
-    .card {{
-      max-width: 420px; width: 100%; background: #161a1d; border: 1px solid #2b292a;
-      border-radius: 14px; padding: 28px; text-align: center;
-    }}
-    .badge {{
-      display: inline-block; padding: 6px 12px; border-radius: 999px;
-      font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
-      background: {accent}22; color: {accent}; border: 1px solid {accent}55;
-      margin-bottom: 14px;
-    }}
-    h1 {{ margin: 0 0 10px; font-size: 20px; letter-spacing: 0.05em; }}
-    p {{ margin: 0; color: #b1a7a6; font-size: 14px; line-height: 1.5; }}
-  </style>
-</head>
-<body>
-  <div class="card">
-    <div class="badge">FAMILION</div>
-    <h1>{heading}</h1>
-    <p>{subtitle}</p>
-  </div>
-</body>
-</html>"#,
-        lang = locale.as_str(),
-        title = title,
-        heading = heading,
-        subtitle = subtitle,
-        accent = accent,
-    );
-
-    if is_ok {
-        HttpResponse::Ok()
-            .content_type("text/html; charset=utf-8")
-            .body(html)
-    } else {
-        HttpResponse::BadRequest()
-            .content_type("text/html; charset=utf-8")
-            .body(html)
-    }
-}
-
 pub(crate) fn user_from_record(row: AuthUserRecord, fallback_locale: Locale) -> User {
     let user_locale = Locale::from_str(&row.preferred_locale).unwrap_or(fallback_locale);
     let phone_number = if row.phone.trim().is_empty() {
@@ -384,7 +240,10 @@ pub async fn upload_profile_avatar(
             .map_err(|e| ApiError::conflict(format!("Failed reading upload: {e}"), loc))?
         {
             if buf.len() + chunk.len() > MAX_AVATAR_BYTES {
-                return Err(ApiError::conflict(t(loc, |m| m.settings.avatar_too_large), loc));
+                return Err(ApiError::conflict(
+                    t(loc, |m| m.settings.avatar_too_large),
+                    loc,
+                ));
             }
             buf.extend_from_slice(&chunk);
         }
@@ -677,14 +536,6 @@ mod tests {
             .to_request();
         let resp = actix_test::call_service(&app, req).await;
         assert_eq!(resp.status(), 401);
-    }
-
-    #[test]
-    fn oauth_html_page_supports_email_linked_outcome() {
-        let resp = oauth_html_page(Locale::En, OAuthHtmlOutcome::EmailLinkedSuccess, "");
-        assert_eq!(resp.status(), 200);
-        let resp_rw = oauth_html_page(Locale::Rw, OAuthHtmlOutcome::EmailLinkedSuccess, "");
-        assert_eq!(resp_rw.status(), 200);
     }
 
     #[actix_web::test]

@@ -51,6 +51,10 @@ pub fn configure_app(cfg: &mut web::ServiceConfig) {
     .route("/health", web::get().to(health_check))
     .route("/health", web::head().to(health_check))
     .route(
+        "/branding/icon.png",
+        web::get().to(handlers::oauth_page::branding_icon),
+    )
+    .route(
         "/releases/artifacts/{filename}",
         web::get().to(handlers::releases::download_artifact),
     )
