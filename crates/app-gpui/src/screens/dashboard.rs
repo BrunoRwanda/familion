@@ -15,9 +15,8 @@ pub mod metrics;
 pub mod wallet_detail;
 
 use gpui_kit::{
-    ColorSpace, Context, ElementId, FontWeight, InteractiveElement, IntoElement,
-    ParentElement, StatefulInteractiveElement, Styled, Window, div, linear_color_stop,
-    linear_gradient, px, svg,
+    ColorSpace, Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px, svg,
 };
 use umuryango_i18n::{Locale, t, t_args};
 

@@ -97,7 +97,8 @@ pub(crate) fn render_prefs_popover(
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(theme.text_muted)
                         .child(
-                            umuryango_i18n::t(state.locale, |m| m.auth.language_label).to_uppercase(),
+                            umuryango_i18n::t(state.locale, |m| m.auth.language_label)
+                                .to_uppercase(),
                         ),
                 )
                 .child(render_popover_option_row(

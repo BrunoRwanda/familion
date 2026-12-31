@@ -338,10 +338,9 @@ pub fn render_category_breakdown_card(
                                 EmptyHeader::new()
                                     .child(EmptyMedia::from_icon(AppIcon::Reports).theme(theme))
                                     .child(
-                                        EmptyDescription::new(t(
-                                            locale,
-                                            |m| m.report.no_categories_in_period,
-                                        ))
+                                        EmptyDescription::new(t(locale, |m| {
+                                            m.report.no_categories_in_period
+                                        }))
                                         .theme(theme),
                                     ),
                             )

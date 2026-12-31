@@ -547,10 +547,9 @@ fn render_activity_card(
                 .child(
                     EmptyHeader::new()
                         .child(EmptyMedia::new().icon(AppIcon::FuturePlans).theme(theme))
-                        .child(EmptyDescription::new(t(
-                            loc,
-                            |m| m.transactions.no_transactions,
-                        ))),
+                        .child(EmptyDescription::new(t(loc, |m| {
+                            m.transactions.no_transactions
+                        }))),
                 )
                 .children((remaining > Decimal::ZERO).then(|| {
                     Button::new("project-detail-empty-alloc-btn")

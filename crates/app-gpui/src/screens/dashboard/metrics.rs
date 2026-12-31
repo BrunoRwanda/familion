@@ -269,7 +269,8 @@ impl DashboardSnapshot {
                 let inc = wk_in[idx];
                 let out = wk_out[idx];
                 WeeklyCashflowBar {
-                    label: t(locale, |m| m.dashboard.week_short).replace("{n}", &(idx + 1).to_string()),
+                    label: t(locale, |m| m.dashboard.week_short)
+                        .replace("{n}", &(idx + 1).to_string()),
                     inflow_ratio: (inc.to_f32().unwrap_or(0.0) / y_max_f32).clamp(0.0, 1.0),
                     outflow_ratio: (out.to_f32().unwrap_or(0.0) / y_max_f32).clamp(0.0, 1.0),
                     has_inflow: inc > Decimal::ZERO,

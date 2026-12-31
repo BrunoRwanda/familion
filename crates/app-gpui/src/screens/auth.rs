@@ -407,10 +407,9 @@ impl AuthScreen {
                                                     .icon_start(AppIcon::ArrowLeft)
                                                     .theme(theme)
                                                     .disabled(state.is_busy)
-                                                    .child(umuryango_i18n::t(
-                                                        state.locale,
-                                                        |m| m.common.back,
-                                                    ))
+                                                    .child(umuryango_i18n::t(state.locale, |m| {
+                                                        m.common.back
+                                                    }))
                                                     .on_click(cx.listener(|this, _, _, cx| {
                                                         this.handle_auth_back(cx)
                                                     })),

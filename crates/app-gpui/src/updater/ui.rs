@@ -334,12 +334,16 @@ impl MandatoryUpdateDialog {
                 );
                 (msg, Some(pct), None)
             }
-            UpdateStatus::Verifying { .. } => {
-                (t(locale, |m| m.updater.verifying_checksum), Some(100.0), None)
-            }
-            UpdateStatus::Installing { .. } => {
-                (t(locale, |m| m.updater.installing_update), Some(100.0), None)
-            }
+            UpdateStatus::Verifying { .. } => (
+                t(locale, |m| m.updater.verifying_checksum),
+                Some(100.0),
+                None,
+            ),
+            UpdateStatus::Installing { .. } => (
+                t(locale, |m| m.updater.installing_update),
+                Some(100.0),
+                None,
+            ),
             UpdateStatus::ReadyToRestart {
                 version,
                 is_android,

@@ -231,8 +231,10 @@ pub fn render_day_tab(
                                                 .theme(theme),
                                         )
                                         .child(
-                                            EmptyDescription::new(t(loc, |m| m.report.no_day_activity))
-                                                .theme(theme),
+                                            EmptyDescription::new(t(loc, |m| {
+                                                m.report.no_day_activity
+                                            }))
+                                            .theme(theme),
                                         ),
                                 )
                                 .into_any_element()

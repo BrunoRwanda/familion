@@ -122,7 +122,8 @@ impl MemberDetailSnapshot {
             &format!("{joined_date} {}", member.joined_at.format("%Y")),
         );
         let birthday_label = member.birth_date.map(|dob| {
-            t(loc, |m| m.members.birthday_label).replace("{date}", &format_short_month_day(loc, dob))
+            t(loc, |m| m.members.birthday_label)
+                .replace("{date}", &format_short_month_day(loc, dob))
         });
 
         let held_wallets_raw = collect_held_wallets(&state.wallets, target_user_id);
@@ -131,7 +132,8 @@ impl MemberDetailSnapshot {
         let wallets_count_label = if held_wallets_raw.len() == 1 {
             t(loc, |m| m.members.wallet_single)
         } else {
-            t(loc, |m| m.members.wallets_count).replace("{count}", &held_wallets_raw.len().to_string())
+            t(loc, |m| m.members.wallets_count)
+                .replace("{count}", &held_wallets_raw.len().to_string())
         };
         let held_wallets: Vec<MemberWalletItem> = held_wallets_raw
             .iter()

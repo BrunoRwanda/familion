@@ -272,11 +272,15 @@ fn render_members_card(
         header = header.child(
             ButtonGroup::horizontal()
                 .child(
-                    ButtonGroupText::new(format!("{}: {}", t(locale, |m| m.members.invite_code), code))
-                        .outlined(true)
-                        .bg(theme.bg_canvas)
-                        .text_color(theme.accent_primary)
-                        .theme(theme),
+                    ButtonGroupText::new(format!(
+                        "{}: {}",
+                        t(locale, |m| m.members.invite_code),
+                        code
+                    ))
+                    .outlined(true)
+                    .bg(theme.bg_canvas)
+                    .text_color(theme.accent_primary)
+                    .theme(theme),
                 )
                 .child(
                     Button::new(format!("{id}-copy-code-btn"))

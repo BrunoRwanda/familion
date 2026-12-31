@@ -344,7 +344,9 @@ impl RootView {
                                         this.complete_sms_capture_after_save(tx_id, cx);
                                         this.state.show_quick_entry = false;
                                         this.state.set_toast(
-                                            umuryango_i18n::t(locale, |m| m.transactions.saved_offline),
+                                            umuryango_i18n::t(locale, |m| {
+                                                m.transactions.saved_offline
+                                            }),
                                             false,
                                         );
                                     }
@@ -365,8 +367,10 @@ impl RootView {
         #[cfg(target_arch = "wasm32")]
         {
             let _ = tx;
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.network_offline),
+                true,
+            );
             cx.notify();
         }
     }
@@ -477,7 +481,9 @@ impl RootView {
                                     this.quick_entry_form.editing_tx_id = None;
                                     this.state.show_quick_entry = false;
                                     this.state.set_toast(
-                                        umuryango_i18n::t(locale, |m| m.money_page.entry_updated_toast),
+                                        umuryango_i18n::t(locale, |m| {
+                                            m.money_page.entry_updated_toast
+                                        }),
                                         false,
                                     );
                                 }
@@ -497,8 +503,10 @@ impl RootView {
         #[cfg(target_arch = "wasm32")]
         {
             let _ = draft_tx;
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.network_offline),
+                true,
+            );
             cx.notify();
         }
     }
@@ -604,8 +612,10 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.network_offline),
+                true,
+            );
             cx.notify();
         }
     }

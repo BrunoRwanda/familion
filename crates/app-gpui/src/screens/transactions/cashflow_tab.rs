@@ -394,7 +394,9 @@ fn render_active_filter_chips(
             CashflowAmountFilter::All => String::new(),
             CashflowAmountFilter::Under10k => t(locale, |m| m.money_page.filter_amount_under_10k),
             CashflowAmountFilter::From10kTo50k => t(locale, |m| m.money_page.filter_amount_10k_50k),
-            CashflowAmountFilter::From50kTo200k => t(locale, |m| m.money_page.filter_amount_50k_200k),
+            CashflowAmountFilter::From50kTo200k => {
+                t(locale, |m| m.money_page.filter_amount_50k_200k)
+            }
             CashflowAmountFilter::Over200k => t(locale, |m| m.money_page.filter_amount_over_200k),
         };
         row = row.child(

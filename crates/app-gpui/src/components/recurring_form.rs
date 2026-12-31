@@ -360,7 +360,9 @@ impl RecurringForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, |m| m.money_page.recurring_linked_project_label)).theme(theme))
+            .child(
+                Label::new(t(locale, |m| m.money_page.recurring_linked_project_label)).theme(theme),
+            )
             .child(select)
     }
 
@@ -836,10 +838,9 @@ impl RecurringForm {
         let mut select = styled_outlined_select("modal-recurring-category-select", theme)
             .max_content_height(200.0)
             .disabled(categories.is_empty())
-            .placeholder(t(
-                locale,
-                |m| m.money_page.recurring_select_category_placeholder,
-            ))
+            .placeholder(t(locale, |m| {
+                m.money_page.recurring_select_category_placeholder
+            }))
             .items(categories.iter().enumerate().map(|(idx, cat)| {
                 SelectItem::new(
                     ElementId::Name(format!("modal-rec-category-{idx}").into()),

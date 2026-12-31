@@ -154,8 +154,10 @@ impl RootView {
             .iter()
             .any(|f| f.id == family_id && f.role == FamilyRole::Head);
         if !is_head {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.unauthorized_role), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.unauthorized_role),
+                true,
+            );
             cx.notify();
             return;
         }
@@ -218,8 +220,10 @@ impl RootView {
         #[cfg(target_arch = "wasm32")]
         {
             let _ = description;
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.network_offline),
+                true,
+            );
             cx.notify();
         }
     }
@@ -238,15 +242,18 @@ impl RootView {
             .iter()
             .any(|f| f.id == family_id && f.role == FamilyRole::Head);
         if !is_head {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.unauthorized_role), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.unauthorized_role),
+                true,
+            );
             cx.notify();
             return;
         }
         let phone = match normalize_rw_phone_input(&self.state.settings_family_invite_phone) {
             Ok(p) => p,
             Err(key) => {
-                self.state.set_toast(umuryango_i18n::t_dyn(locale, key), true);
+                self.state
+                    .set_toast(umuryango_i18n::t_dyn(locale, key), true);
                 cx.notify();
                 return;
             }
@@ -258,8 +265,10 @@ impl RootView {
             .iter()
             .any(|m| m.phone == phone && m.is_active)
         {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.settings.already_member), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.settings.already_member),
+                true,
+            );
             cx.notify();
             return;
         }
@@ -282,8 +291,10 @@ impl RootView {
                         Ok(()) => {
                             this.state.settings_family_invite_phone.clear();
                             this.state.settings_inputs_dirty = true;
-                            this.state
-                                .set_toast(umuryango_i18n::t(locale, |m| m.members.invite_sent), false);
+                            this.state.set_toast(
+                                umuryango_i18n::t(locale, |m| m.members.invite_sent),
+                                false,
+                            );
                             this.refresh_settings_family_members(cx);
                         }
                         Err(err) => {
@@ -301,8 +312,10 @@ impl RootView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.network_offline),
+                true,
+            );
             cx.notify();
         }
     }
@@ -378,8 +391,10 @@ impl RootView {
         #[cfg(target_arch = "wasm32")]
         {
             let _ = (family_id, member_id, role);
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.network_offline),
+                true,
+            );
             cx.notify();
         }
     }
@@ -455,8 +470,10 @@ impl RootView {
         #[cfg(target_arch = "wasm32")]
         {
             let _ = (family_id, member_id);
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.network_offline),
+                true,
+            );
             cx.notify();
         }
     }
@@ -681,8 +698,10 @@ impl RootView {
         #[cfg(target_arch = "wasm32")]
         {
             let _ = device_id;
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.network_offline),
+                true,
+            );
             cx.notify();
         }
     }

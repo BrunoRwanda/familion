@@ -23,9 +23,8 @@ impl PeriodDropdown {
         match period {
             DashboardPeriod::CurrentMonth => t(locale, |m| m.money_page.period_this_month),
             DashboardPeriod::PreviousMonth => t(locale, |m| m.money_page.period_last_month),
-            DashboardPeriod::ThisYear => {
-                t(locale, |m| m.dashboard.period_this_year).replace("{year}", &now.year().to_string())
-            }
+            DashboardPeriod::ThisYear => t(locale, |m| m.dashboard.period_this_year)
+                .replace("{year}", &now.year().to_string()),
             DashboardPeriod::AllTime => t(locale, |m| m.dashboard.period_all_time),
         }
     }

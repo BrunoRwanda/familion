@@ -159,8 +159,10 @@ impl RootView {
             .flatten();
 
         if popup_win.is_none() {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.auth.google_auth_failed), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.auth.google_auth_failed),
+                true,
+            );
             cx.notify();
             return;
         }
@@ -313,7 +315,9 @@ impl RootView {
                                 this.state.auth_register_step = 1;
                                 this.set_auth_view_mode(AuthViewMode::Register, cx);
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, |m| m.auth.google_complete_registration),
+                                    umuryango_i18n::t(locale, |m| {
+                                        m.auth.google_complete_registration
+                                    }),
                                     false,
                                 );
                             } else {

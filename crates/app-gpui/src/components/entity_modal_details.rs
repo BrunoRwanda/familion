@@ -497,11 +497,9 @@ pub(super) fn render_project_detail(
                     umuryango_i18n::t_dyn(locale, "projects.target_date"),
                     target_date_str,
                 ))
-                .children(
-                    wallet_name.map(|w| {
-                        detail_row(umuryango_i18n::t_dyn(locale, "projects.linked_wallet"), w)
-                    }),
-                )
+                .children(wallet_name.map(|w| {
+                    detail_row(umuryango_i18n::t_dyn(locale, "projects.linked_wallet"), w)
+                }))
                 .child(detail_row(
                     umuryango_i18n::t(locale, |m| m.money_page.loan_created_at),
                     updated_str,

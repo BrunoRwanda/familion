@@ -377,7 +377,9 @@ pub(crate) fn render_country_picker_page(
                         .text_sm()
                         .text_center()
                         .text_color(theme.text_muted)
-                        .child(umuryango_i18n::t(state.locale, |m| m.auth.no_countries_found)),
+                        .child(umuryango_i18n::t(state.locale, |m| {
+                            m.auth.no_countries_found
+                        })),
                 ),
         );
     } else {

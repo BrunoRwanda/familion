@@ -48,7 +48,9 @@ pub(super) fn render(
             "hide_balances_on_lock_screen",
             "settings-notif-hide-balances",
             prefs.hide_balances_on_lock_screen,
-            t(loc, |m| m.notifications_settings.hide_balances_on_lock_screen),
+            t(loc, |m| {
+                m.notifications_settings.hide_balances_on_lock_screen
+            }),
         ),
         (
             "update_alerts",
@@ -137,16 +139,17 @@ pub(super) fn render(
                             div()
                                 .text_xs()
                                 .text_color(theme.text_primary)
-                                .child(t(loc, |m| m.notifications_settings.permission_required_banner)),
+                                .child(t(loc, |m| {
+                                    m.notifications_settings.permission_required_banner
+                                })),
                         )
                         .child(
                             div().flex().flex_row().justify_end().child(
                                 Button::new("settings-notif-request-permission")
                                     .size(ButtonSize::Xs)
-                                    .label(t(
-                                        loc,
-                                        |m| m.notifications_settings.enable_phone_notifications,
-                                    ))
+                                    .label(t(loc, |m| {
+                                        m.notifications_settings.enable_phone_notifications
+                                    }))
                                     .theme(theme)
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         this.request_android_notification_permission(cx);

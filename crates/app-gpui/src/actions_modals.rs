@@ -719,13 +719,16 @@ impl RootView {
                 let phone = match normalize_rw_phone_input(&primary) {
                     Ok(p) => p,
                     Err("auth.phone_required") => {
-                        self.state
-                            .set_toast(umuryango_i18n::t(locale, |m| m.members.phone_required), true);
+                        self.state.set_toast(
+                            umuryango_i18n::t(locale, |m| m.members.phone_required),
+                            true,
+                        );
                         cx.notify();
                         return;
                     }
                     Err(key) => {
-                        self.state.set_toast(umuryango_i18n::t_dyn(locale, key), true);
+                        self.state
+                            .set_toast(umuryango_i18n::t_dyn(locale, key), true);
                         cx.notify();
                         return;
                     }
@@ -760,8 +763,10 @@ impl RootView {
         #[cfg(target_arch = "wasm32")]
         {
             let _ = (modal, primary, secondary, scope, form);
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.network_offline),
+                true,
+            );
             cx.notify();
         }
     }
@@ -829,8 +834,10 @@ impl RootView {
                 let res = fut.await;
                 let _ = this.update(cx, |this, cx| match res {
                     Ok(()) => {
-                        this.state
-                            .set_toast(umuryango_i18n::t(locale, |m| m.members.role_updated), false);
+                        this.state.set_toast(
+                            umuryango_i18n::t(locale, |m| m.members.role_updated),
+                            false,
+                        );
                         cx.notify();
                         this.refresh_active_scope(cx);
                     }
@@ -849,8 +856,10 @@ impl RootView {
         #[cfg(target_arch = "wasm32")]
         {
             let _ = (family_id, member_id, next_role);
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.errors.network_offline), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.errors.network_offline),
+                true,
+            );
             cx.notify();
         }
     }

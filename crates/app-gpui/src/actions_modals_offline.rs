@@ -51,8 +51,10 @@ impl RootView {
             }
         }
         self.state.active_modal = None;
-        self.state
-            .set_toast(umuryango_i18n::t(locale, |m| m.wallets.wallet_created), false);
+        self.state.set_toast(
+            umuryango_i18n::t(locale, |m| m.wallets.wallet_created),
+            false,
+        );
         cx.notify();
     }
 
@@ -130,8 +132,10 @@ impl RootView {
             });
         self.sync_android_local_reminders();
         self.state.active_modal = None;
-        self.state
-            .set_toast(umuryango_i18n::t(locale, |m| m.loans.repayment_recorded), false);
+        self.state.set_toast(
+            umuryango_i18n::t(locale, |m| m.loans.repayment_recorded),
+            false,
+        );
         cx.notify();
     }
 

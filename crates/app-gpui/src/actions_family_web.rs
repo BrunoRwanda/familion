@@ -243,7 +243,9 @@ impl RootView {
                                 this.state.settings_family_setup_open = false;
                                 this.state.settings_inputs_dirty = true;
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, |m| m.onboarding.joined_family_success),
+                                    umuryango_i18n::t(locale, |m| {
+                                        m.onboarding.joined_family_success
+                                    }),
                                     false,
                                 );
                             } else {
@@ -309,16 +311,11 @@ impl RootView {
         };
 
         cx.spawn(async move |this, cx| {
-            let url =
-                format!("{api_base}/api/v1/families/{family_id}/join-requests/{request_id}/{action}");
-            let res = web_fetch_json::<serde_json::Value>(
-                "POST",
-                &url,
-                None,
-                Some(&token),
-                locale,
-            )
-            .await;
+            let url = format!(
+                "{api_base}/api/v1/families/{family_id}/join-requests/{request_id}/{action}"
+            );
+            let res =
+                web_fetch_json::<serde_json::Value>("POST", &url, None, Some(&token), locale).await;
 
             let _ = this.update(cx, |this, cx| {
                 this.state.is_busy = false;

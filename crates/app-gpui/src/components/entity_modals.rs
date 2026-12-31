@@ -561,10 +561,9 @@ impl EntityModalDialog {
                             .flex_col()
                             .gap(px(6.0))
                             .child(
-                                Label::new(umuryango_i18n::t(
-                                    locale,
-                                    |m| m.projects.allocate_from_wallet,
-                                ))
+                                Label::new(umuryango_i18n::t(locale, |m| {
+                                    m.projects.allocate_from_wallet
+                                }))
                                 .theme(theme),
                             )
                             .child(wallet_select),

@@ -48,8 +48,10 @@ impl RootView {
             .onboarding_family_role
             .filter(|rel| allowed_roles.contains(rel))
         else {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.onboarding.role_required), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.onboarding.role_required),
+                true,
+            );
             cx.notify();
             return;
         };
@@ -88,8 +90,10 @@ impl RootView {
             .copied()
             .filter(|rel| allowed_roles.contains(rel))
         else {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.onboarding.role_required), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.onboarding.role_required),
+                true,
+            );
             cx.notify();
             return;
         };
@@ -201,7 +205,9 @@ impl RootView {
                                 this.state.settings_family_setup_open = false;
                                 this.state.settings_inputs_dirty = true;
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, |m| m.onboarding.joined_family_success),
+                                    umuryango_i18n::t(locale, |m| {
+                                        m.onboarding.joined_family_success
+                                    }),
                                     false,
                                 );
                             } else {

@@ -104,7 +104,8 @@ impl NotificationsScreen {
                         EmptyHeader::new()
                             .child(EmptyMedia::from_icon(AppIcon::Bell).theme(theme))
                             .child(
-                                EmptyDescription::new(t(loc, |m| m.notifications.empty)).theme(theme),
+                                EmptyDescription::new(t(loc, |m| m.notifications.empty))
+                                    .theme(theme),
                             ),
                     ),
             );

@@ -205,7 +205,9 @@ impl MembersScreen {
                 .child(
                     EmptyHeader::new()
                         .child(EmptyMedia::from_icon(AppIcon::Members).theme(theme))
-                        .child(EmptyDescription::new(t(loc, |m| m.members.no_members)).theme(theme)),
+                        .child(
+                            EmptyDescription::new(t(loc, |m| m.members.no_members)).theme(theme),
+                        ),
                 )
                 .into_any_element()
         } else {

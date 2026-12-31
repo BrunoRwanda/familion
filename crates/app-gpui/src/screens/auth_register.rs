@@ -252,7 +252,9 @@ fn render_register_step_1(
                             Checkbox::new("auth-register-terms-checkbox")
                                 .box_radius(px(5.0))
                                 .checked(state.auth_terms_accepted)
-                                .label(umuryango_i18n::t(state.locale, |m| m.legal.consent_checkbox))
+                                .label(umuryango_i18n::t(state.locale, |m| {
+                                    m.legal.consent_checkbox
+                                }))
                                 .theme(theme)
                                 .on_change(cx.listener(|this, checked: &bool, _, cx| {
                                     this.state.auth_terms_accepted = *checked;

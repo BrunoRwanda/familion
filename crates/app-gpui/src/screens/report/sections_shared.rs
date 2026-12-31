@@ -289,7 +289,11 @@ pub fn render_velocity_strip(
     let inc = &snap.metrics.income_velocity;
     let exp = &snap.metrics.expense_velocity;
     let cols = [
-        (t(loc, |m| m.report.velocity_per_day), inc.per_day, exp.per_day),
+        (
+            t(loc, |m| m.report.velocity_per_day),
+            inc.per_day,
+            exp.per_day,
+        ),
         (
             t(loc, |m| m.report.velocity_per_week),
             inc.per_week,
@@ -418,8 +422,10 @@ pub fn render_wallets_custody_card(
                             EmptyHeader::new()
                                 .child(EmptyMedia::from_icon(AppIcon::PersonalWallet).theme(theme))
                                 .child(
-                                    EmptyDescription::new(t(loc, |m| m.report.no_wallets_in_report))
-                                        .theme(theme),
+                                    EmptyDescription::new(t(loc, |m| {
+                                        m.report.no_wallets_in_report
+                                    }))
+                                    .theme(theme),
                                 ),
                         )
                         .into_any_element()
@@ -763,7 +769,9 @@ pub fn render_commitments_pair(
                             TableBody::new().children(loans.iter().take(6).enumerate().map(
                                 |(i, l)| {
                                     let dir = match l.direction {
-                                        LoanDirection::Lent => t(locale, |m| m.report.direction_lent),
+                                        LoanDirection::Lent => {
+                                            t(locale, |m| m.report.direction_lent)
+                                        }
                                         LoanDirection::Borrowed => {
                                             t(locale, |m| m.report.direction_borrowed)
                                         }

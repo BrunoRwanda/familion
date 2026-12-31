@@ -185,10 +185,9 @@ pub(in crate::screens) fn render_my_join_requests(
         .border_color(theme.border_subtle)
         .theme(theme)
         .child(
-            AlertTitle::new(umuryango_i18n::t(
-                locale,
-                |m| m.onboarding.pending_requests_title,
-            ))
+            AlertTitle::new(umuryango_i18n::t(locale, |m| {
+                m.onboarding.pending_requests_title
+            }))
             .text_color(theme.text_primary),
         )
         .child(div().flex().flex_col().gap(px(8.0)).mt(px(4.0)).children(
@@ -235,9 +234,11 @@ pub(in crate::screens) fn render_my_join_requests(
                             ),
                     )
                     .child(
-                        Badge::new(umuryango_i18n::t(locale, |m| m.members.pending_approval_badge))
-                            .secondary()
-                            .theme(theme),
+                        Badge::new(umuryango_i18n::t(locale, |m| {
+                            m.members.pending_approval_badge
+                        }))
+                        .secondary()
+                        .theme(theme),
                     )
             }),
         ))

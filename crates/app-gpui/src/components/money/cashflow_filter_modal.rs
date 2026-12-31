@@ -255,7 +255,9 @@ impl CashflowFilterModal {
                             .flex()
                             .flex_col()
                             .gap(px(8.0))
-                            .child(Label::new(t(locale, |m| m.money_page.filter_wallet)).theme(theme))
+                            .child(
+                                Label::new(t(locale, |m| m.money_page.filter_wallet)).theme(theme),
+                            )
                             .child(wallet_select),
                     )
                     .children(person_col),

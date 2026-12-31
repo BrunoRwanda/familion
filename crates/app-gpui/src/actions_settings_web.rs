@@ -25,8 +25,10 @@ impl RootView {
             .flatten();
 
         if popup_win.is_none() {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.auth.google_auth_failed), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.auth.google_auth_failed),
+                true,
+            );
             cx.notify();
             return;
         }

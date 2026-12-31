@@ -605,10 +605,9 @@ fn render_history_card(
                     .child(
                         EmptyHeader::new()
                             .child(EmptyMedia::new().icon(AppIcon::Loans).theme(theme))
-                            .child(EmptyDescription::new(t(
-                                loc,
-                                |m| m.money_page.loan_payment_history_empty,
-                            ))),
+                            .child(EmptyDescription::new(t(loc, |m| {
+                                m.money_page.loan_payment_history_empty
+                            }))),
                     )
                     .children((remaining > Decimal::ZERO).then(|| {
                         Button::new("loan-detail-empty-repay-btn")

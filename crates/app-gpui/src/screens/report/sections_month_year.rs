@@ -459,17 +459,23 @@ pub fn render_year_tab(
                                     .gap(px(10.0))
                                     .children(snap.year.loans.iter().take(6).map(|l| {
                                         let dir = match l.direction {
-                                            LoanDirection::Lent => t(loc, |m| m.report.direction_lent),
+                                            LoanDirection::Lent => {
+                                                t(loc, |m| m.report.direction_lent)
+                                            }
                                             LoanDirection::Borrowed => {
                                                 t(loc, |m| m.report.direction_borrowed)
                                             }
                                         };
                                         let st = match l.status {
-                                            LoanStatus::Repaid => t(loc, |m| m.report.status_repaid),
+                                            LoanStatus::Repaid => {
+                                                t(loc, |m| m.report.status_repaid)
+                                            }
                                             LoanStatus::Defaulted => {
                                                 t(loc, |m| m.report.status_defaulted)
                                             }
-                                            LoanStatus::Active => t(loc, |m| m.report.status_active),
+                                            LoanStatus::Active => {
+                                                t(loc, |m| m.report.status_active)
+                                            }
                                         };
                                         div()
                                             .flex()

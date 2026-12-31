@@ -189,7 +189,8 @@ impl GoalsProgressCard {
         if items.is_empty() {
             let use_add_plan = matches!(header_action, GoalsHeaderAction::AddPlan)
                 || matches!(footer_action, GoalsFooterAction::SwitchToSavingsTab);
-            let empty_msg = empty_override.unwrap_or_else(|| t(locale, |m| m.dashboard.no_goals_yet));
+            let empty_msg =
+                empty_override.unwrap_or_else(|| t(locale, |m| m.dashboard.no_goals_yet));
             let btn_label = if use_add_plan {
                 t(locale, |m| m.future_plans.new_plan)
             } else {

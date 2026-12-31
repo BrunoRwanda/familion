@@ -337,7 +337,8 @@ pub(super) fn render(
                                         .flex_col()
                                         .gap(px(6.0))
                                         .child(
-                                            Label::new(t(loc, |m| m.common.description)).theme(theme),
+                                            Label::new(t(loc, |m| m.common.description))
+                                                .theme(theme),
                                         )
                                         .child(
                                             Textarea::new(&inputs.family_desc)

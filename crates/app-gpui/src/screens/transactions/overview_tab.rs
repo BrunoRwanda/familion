@@ -29,8 +29,8 @@ pub fn render_overview_tab(
     let is_mobile = tier.is_mobile();
     let gap = px(tier.grid_gap_px());
 
-    let cashflow_sub =
-        t(locale, |m| m.dashboard.weekly_cash_flow_sub).replace("{month}", &snap.cashflow_month_name);
+    let cashflow_sub = t(locale, |m| m.dashboard.weekly_cash_flow_sub)
+        .replace("{month}", &snap.cashflow_month_name);
 
     let cashflow_card = WeeklyCashflowCard::render(
         &t(locale, |m| m.dashboard.income_vs_expense_title),

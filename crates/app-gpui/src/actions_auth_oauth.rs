@@ -527,7 +527,9 @@ impl RootView {
                                 this.state.auth_register_step = 1;
                                 this.set_auth_view_mode(AuthViewMode::Register, cx);
                                 this.state.set_toast(
-                                    umuryango_i18n::t(locale, |m| m.auth.google_complete_registration),
+                                    umuryango_i18n::t(locale, |m| {
+                                        m.auth.google_complete_registration
+                                    }),
                                     false,
                                 );
                             } else {
@@ -635,7 +637,9 @@ impl RootView {
                                 umuryango_api_client::ApiClientError::ServerError {
                                     status: 409,
                                     ..
-                                } => umuryango_i18n::t(locale, |m| m.auth.google_auth_not_configured),
+                                } => {
+                                    umuryango_i18n::t(locale, |m| m.auth.google_auth_not_configured)
+                                }
                                 _ => err.user_message(locale),
                             };
                             this.state.set_toast(msg, true);

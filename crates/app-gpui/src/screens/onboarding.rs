@@ -116,7 +116,8 @@ impl OnboardingScreen {
             ),
             OnboardingStep::FamilyCreated => (
                 "created",
-                umuryango_i18n::t(state.locale, |m| m.onboarding.family_created_title).to_uppercase(),
+                umuryango_i18n::t(state.locale, |m| m.onboarding.family_created_title)
+                    .to_uppercase(),
                 Self::render_family_created_page(state, layout.stack_gap, theme, cx)
                     .into_any_element(),
             ),
@@ -371,53 +372,51 @@ impl OnboardingScreen {
         };
         let surface_border = field_border_color(theme, false);
 
-        let mut create_card = div()
-            .id("onboarding-choose-create-btn")
-            .w_full()
-            .rounded(px(14.0))
-            .p(px(14.0))
-            .bg(theme.primary)
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(px(14.0))
-            .child(
-                div()
-                    .size(px(44.0))
-                    .flex_shrink_0()
-                    .rounded(px(10.0))
-                    .bg(create_badge_bg)
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child(
-                        gpui_kit::svg()
-                            .path(AppIcon::Add.asset_path())
-                            .size(px(IconSize::Md.px()))
-                            .text_color(on_primary),
-                    ),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap(px(2.0))
-                    .child(
-                        div()
-                            .text_sm()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(on_primary)
-                            .child(Translator::t_dyn(locale, terms::CREATE_FAMILY, None)),
-                    )
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(on_primary_sub)
-                            .child(umuryango_i18n::t(locale, |m| m.onboarding.create_family_desc)),
-                    ),
-            );
+        let mut create_card =
+            div()
+                .id("onboarding-choose-create-btn")
+                .w_full()
+                .rounded(px(14.0))
+                .p(px(14.0))
+                .bg(theme.primary)
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(14.0))
+                .child(
+                    div()
+                        .size(px(44.0))
+                        .flex_shrink_0()
+                        .rounded(px(10.0))
+                        .bg(create_badge_bg)
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(
+                            gpui_kit::svg()
+                                .path(AppIcon::Add.asset_path())
+                                .size(px(IconSize::Md.px()))
+                                .text_color(on_primary),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.0))
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(on_primary)
+                                .child(Translator::t_dyn(locale, terms::CREATE_FAMILY, None)),
+                        )
+                        .child(div().text_xs().text_color(on_primary_sub).child(
+                            umuryango_i18n::t(locale, |m| m.onboarding.create_family_desc),
+                        )),
+                );
 
         if state.is_busy {
             create_card = create_card.opacity(0.6);
@@ -507,7 +506,9 @@ impl OnboardingScreen {
             .text_sm()
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(theme.text_primary)
-            .child(umuryango_i18n::t(locale, |m| m.onboarding.continue_personal));
+            .child(umuryango_i18n::t(locale, |m| {
+                m.onboarding.continue_personal
+            }));
 
         if state.is_busy {
             personal_btn = personal_btn.opacity(0.6);
@@ -578,10 +579,9 @@ impl OnboardingScreen {
         .focus_border_color(theme.primary_hover)
         .max_content_height(220.0)
         .disabled(state.is_busy)
-        .placeholder(umuryango_i18n::t(
-            locale,
-            |m| m.onboarding.select_role_placeholder,
-        ))
+        .placeholder(umuryango_i18n::t(locale, |m| {
+            m.onboarding.select_role_placeholder
+        }))
         .theme(theme)
         .items(role_items)
         .value(selected_role.map(FamilyRelationship::slug).unwrap_or(""))
@@ -708,8 +708,10 @@ impl OnboardingScreen {
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text_muted)
                             .child(
-                                umuryango_i18n::t(locale, |m| m.onboarding.family_invite_code_label)
-                                    .to_uppercase(),
+                                umuryango_i18n::t(locale, |m| {
+                                    m.onboarding.family_invite_code_label
+                                })
+                                .to_uppercase(),
                             ),
                     )
                     .child(
@@ -851,7 +853,9 @@ impl OnboardingScreen {
                     .text_xs()
                     .text_color(theme.text_muted)
                     .text_center()
-                    .child(umuryango_i18n::t(locale, |m| m.onboarding.join_request_hint)),
+                    .child(umuryango_i18n::t(locale, |m| {
+                        m.onboarding.join_request_hint
+                    })),
             )
             .child(
                 div()

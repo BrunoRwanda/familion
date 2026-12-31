@@ -20,8 +20,9 @@ impl RootView {
         let confirm_password = self.state.settings_confirm_password_draft.clone();
 
         if current_password.is_empty() {
-            self.state.settings_current_password_error =
-                Some(umuryango_i18n::t(locale, |m| m.settings.current_password_required));
+            self.state.settings_current_password_error = Some(umuryango_i18n::t(locale, |m| {
+                m.settings.current_password_required
+            }));
             cx.notify();
             return;
         }

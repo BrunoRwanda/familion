@@ -450,7 +450,8 @@ impl RootView {
             }
         };
         if !self.state.auth_terms_accepted {
-            self.state.auth_terms_error = Some(umuryango_i18n::t(locale, |m| m.legal.consent_required));
+            self.state.auth_terms_error =
+                Some(umuryango_i18n::t(locale, |m| m.legal.consent_required));
             cx.notify();
             return;
         }
@@ -469,7 +470,8 @@ impl RootView {
             }
         };
         if !crate::screens::auth_register::is_strong_password(&password) {
-            self.state.auth_password_error = Some(umuryango_i18n::t(locale, |m| m.auth.password_weak));
+            self.state.auth_password_error =
+                Some(umuryango_i18n::t(locale, |m| m.auth.password_weak));
             cx.notify();
             return;
         }
@@ -668,7 +670,8 @@ impl RootView {
         let normalized = match normalize_rw_phone_input(&self.state.onboarding_phone_draft) {
             Ok(p) => p,
             Err(key) => {
-                self.state.set_toast(umuryango_i18n::t_dyn(locale, key), true);
+                self.state
+                    .set_toast(umuryango_i18n::t_dyn(locale, key), true);
                 cx.notify();
                 return false;
             }
@@ -718,8 +721,10 @@ impl RootView {
             .onboarding_family_role
             .filter(|rel| allowed_roles.contains(rel))
         else {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.onboarding.role_required), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.onboarding.role_required),
+                true,
+            );
             cx.notify();
             return;
         };
@@ -734,7 +739,8 @@ impl RootView {
                     }
                 }
                 Err(key) => {
-                    self.state.set_toast(umuryango_i18n::t_dyn(locale, key), true);
+                    self.state
+                        .set_toast(umuryango_i18n::t_dyn(locale, key), true);
                     cx.notify();
                     return;
                 }

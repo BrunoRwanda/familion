@@ -46,7 +46,8 @@ impl RecurringPayForm {
                 .icon(AppIcon::Info)
                 .theme(theme)
                 .child(
-                    AlertDescription::new(t(locale, |m| m.money_page.recurring_not_found)).theme(theme),
+                    AlertDescription::new(t(locale, |m| m.money_page.recurring_not_found))
+                        .theme(theme),
                 )
                 .into_any_element();
         };
@@ -337,7 +338,10 @@ impl RecurringPayForm {
         Field::new()
             .gap(px(6.0))
             .theme(theme)
-            .child(Label::new(t(locale, |m| m.money_page.recurring_actual_pay_date_label)).theme(theme))
+            .child(
+                Label::new(t(locale, |m| m.money_page.recurring_actual_pay_date_label))
+                    .theme(theme),
+            )
             .child(popover)
             .child(
                 div()

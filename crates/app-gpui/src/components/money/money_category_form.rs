@@ -469,7 +469,11 @@ impl RootView {
                 );
             }
 
-            let toast_msg = t_args(locale, |m| m.categories.updated_toast, &[("name", &saved_name)]);
+            let toast_msg = t_args(
+                locale,
+                |m| m.categories.updated_toast,
+                &[("name", &saved_name)],
+            );
             self.state.editing_category_id = None;
             self.state.active_category_dialog = None;
             self.state.category_form_name.clear();
@@ -501,7 +505,11 @@ impl RootView {
             };
         }
 
-        let toast_msg = t_args(locale, |m| m.categories.saved_toast, &[("name", &saved_name)]);
+        let toast_msg = t_args(
+            locale,
+            |m| m.categories.saved_toast,
+            &[("name", &saved_name)],
+        );
 
         self.state.editing_category_id = None;
         self.state.active_category_dialog = None;
@@ -658,7 +666,11 @@ impl RootView {
             );
         }
 
-        let msg = t_args(locale, |m| m.categories.deleted_toast, &[("name", &cat.name)]);
+        let msg = t_args(
+            locale,
+            |m| m.categories.deleted_toast,
+            &[("name", &cat.name)],
+        );
         self.state.set_toast(msg, false);
         cx.notify();
 

@@ -395,7 +395,8 @@ impl RootView {
             .or_else(|| self.state.wallets.first().map(|w| w.id));
 
         let Some(source_wallet_id) = source_wallet_id else {
-            self.state.set_toast(t(locale, |m| m.wallets.no_wallets), true);
+            self.state
+                .set_toast(t(locale, |m| m.wallets.no_wallets), true);
             cx.notify();
             return;
         };
@@ -522,8 +523,10 @@ impl RootView {
                                     );
                                     this.state.active_modal = None;
                                     this.state.entity_form.recurring_pay_date_picker_open = false;
-                                    this.state
-                                        .set_toast(t(locale, |m| m.transactions.saved_offline), false);
+                                    this.state.set_toast(
+                                        t(locale, |m| m.transactions.saved_offline),
+                                        false,
+                                    );
                                 }
                                 Err(dom_err) => this.state.set_toast(dom_err.to_string(), true),
                             }

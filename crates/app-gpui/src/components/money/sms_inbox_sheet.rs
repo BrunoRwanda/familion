@@ -127,11 +127,9 @@ impl SmsInboxSheet {
                             cx.notify();
                         });
                     })
-                    .child(
-                        SheetHeader::new().child(
-                            SheetTitle::new(t(locale, |m| m.sms_capture.inbox_title)).theme(theme),
-                        ),
-                    )
+                    .child(SheetHeader::new().child(
+                        SheetTitle::new(t(locale, |m| m.sms_capture.inbox_title)).theme(theme),
+                    ))
                     .child(
                         div()
                             .id("sms-inbox-list")
@@ -181,7 +179,10 @@ fn render_pending_row(
             t(locale, |m| m.sms_capture.kind_income),
             BadgeVariant::Secondary,
         ),
-        SmsKind::Expense => (t(locale, |m| m.sms_capture.kind_expense), BadgeVariant::Default),
+        SmsKind::Expense => (
+            t(locale, |m| m.sms_capture.kind_expense),
+            BadgeVariant::Default,
+        ),
         SmsKind::Transfer { .. } => (
             t(locale, |m| m.sms_capture.kind_transfer),
             BadgeVariant::Outline,

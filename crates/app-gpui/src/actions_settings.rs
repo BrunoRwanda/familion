@@ -328,8 +328,10 @@ impl RootView {
         let locale = self.state.locale;
         let full_name = self.state.settings_profile_name_draft.trim().to_string();
         if full_name.is_empty() {
-            self.state
-                .set_toast(umuryango_i18n::t(locale, |m| m.auth.full_name_required), true);
+            self.state.set_toast(
+                umuryango_i18n::t(locale, |m| m.auth.full_name_required),
+                true,
+            );
             cx.notify();
             return;
         }
@@ -337,7 +339,8 @@ impl RootView {
         let phone = match normalize_rw_phone_input(&self.state.settings_profile_phone_draft) {
             Ok(p) => p,
             Err(key) => {
-                self.state.set_toast(umuryango_i18n::t_dyn(locale, key), true);
+                self.state
+                    .set_toast(umuryango_i18n::t_dyn(locale, key), true);
                 cx.notify();
                 return;
             }
@@ -352,7 +355,8 @@ impl RootView {
             (d, m, y) => match validate_birth_date(d, m, y, Utc::now().date_naive()) {
                 Ok(dob) => Some(dob),
                 Err(key) => {
-                    self.state.set_toast(umuryango_i18n::t_dyn(locale, key), true);
+                    self.state
+                        .set_toast(umuryango_i18n::t_dyn(locale, key), true);
                     cx.notify();
                     return;
                 }
@@ -1003,7 +1007,9 @@ impl RootView {
                                 umuryango_api_client::ApiClientError::ServerError {
                                     status: 409,
                                     ..
-                                } => umuryango_i18n::t(locale, |m| m.auth.google_auth_not_configured),
+                                } => {
+                                    umuryango_i18n::t(locale, |m| m.auth.google_auth_not_configured)
+                                }
                                 _ => err.user_message(locale),
                             };
                             this.state.set_toast(msg, true);

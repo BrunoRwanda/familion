@@ -237,8 +237,9 @@ impl ReportTimeDropdown {
                 )),
         );
 
-        let mut group = DropdownMenuGroup::new()
-            .child(DropdownMenuLabel::new(t(locale, |m| m.report.period_section_label)).theme(theme));
+        let mut group = DropdownMenuGroup::new().child(
+            DropdownMenuLabel::new(t(locale, |m| m.report.period_section_label)).theme(theme),
+        );
 
         for period in ReportPeriod::ALL {
             let is_active = period == active_period;

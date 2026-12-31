@@ -120,10 +120,9 @@ pub fn write_report_export(
     include_appendix: bool,
 ) -> Result<PathBuf, String> {
     if cfg!(target_arch = "wasm32") {
-        return Err(umuryango_i18n::t(
-            snap.locale,
-            |m| m.report.export_wasm_unavailable,
-        ));
+        return Err(umuryango_i18n::t(snap.locale, |m| {
+            m.report.export_wasm_unavailable
+        }));
     }
 
     let bytes = match fmt {

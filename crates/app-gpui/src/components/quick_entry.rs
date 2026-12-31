@@ -141,20 +141,32 @@ impl QuickEntryDialog {
         let is_editing = form.editing_tx_id.is_some();
         let header_title = match form.mode {
             QuickEntryMode::Expense => match (is_editing, is_family) {
-                (true, true) => umuryango_i18n::t(locale, |m| m.money_page.modal_edit_family_expense),
+                (true, true) => {
+                    umuryango_i18n::t(locale, |m| m.money_page.modal_edit_family_expense)
+                }
                 (true, false) => {
                     umuryango_i18n::t(locale, |m| m.money_page.modal_edit_personal_expense)
                 }
-                (false, true) => umuryango_i18n::t(locale, |m| m.money_page.modal_log_family_expense),
+                (false, true) => {
+                    umuryango_i18n::t(locale, |m| m.money_page.modal_log_family_expense)
+                }
                 (false, false) => {
                     umuryango_i18n::t(locale, |m| m.money_page.modal_log_personal_expense)
                 }
             },
             QuickEntryMode::Income => match (is_editing, is_family) {
-                (true, true) => umuryango_i18n::t(locale, |m| m.money_page.modal_edit_family_income),
-                (true, false) => umuryango_i18n::t(locale, |m| m.money_page.modal_edit_personal_income),
-                (false, true) => umuryango_i18n::t(locale, |m| m.money_page.modal_add_family_income),
-                (false, false) => umuryango_i18n::t(locale, |m| m.money_page.modal_add_personal_income),
+                (true, true) => {
+                    umuryango_i18n::t(locale, |m| m.money_page.modal_edit_family_income)
+                }
+                (true, false) => {
+                    umuryango_i18n::t(locale, |m| m.money_page.modal_edit_personal_income)
+                }
+                (false, true) => {
+                    umuryango_i18n::t(locale, |m| m.money_page.modal_add_family_income)
+                }
+                (false, false) => {
+                    umuryango_i18n::t(locale, |m| m.money_page.modal_add_personal_income)
+                }
             },
             QuickEntryMode::Handover => handover_label.clone(),
         };
@@ -721,10 +733,9 @@ impl QuickEntryDialog {
             let view_for_wallet = cx.entity().clone();
             let mut select = NativeSelect::new(select_id)
                 .boxed(true)
-                .placeholder(umuryango_i18n::t(
-                    locale,
-                    |m| m.wallets.select_wallet_placeholder,
-                ))
+                .placeholder(umuryango_i18n::t(locale, |m| {
+                    m.wallets.select_wallet_placeholder
+                }))
                 .options(
                     wallets
                         .iter()
@@ -867,10 +878,9 @@ impl QuickEntryDialog {
                 umuryango_i18n::t(locale, |m| m.transactions.select_destination_wallet)
             })?;
             if dest == source_id {
-                return Err(umuryango_i18n::t(
-                    locale,
-                    |m| m.transactions.select_destination_wallet,
-                ));
+                return Err(umuryango_i18n::t(locale, |m| {
+                    m.transactions.select_destination_wallet
+                }));
             }
             Some(dest)
         } else {

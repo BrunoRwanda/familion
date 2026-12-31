@@ -210,7 +210,10 @@ impl TransactionsScreen {
             .flex()
             .flex_col()
             .gap(px(10.0))
-            .child(section_label(t(locale, |m| m.money_page.tab_cashflow), theme))
+            .child(section_label(
+                t(locale, |m| m.money_page.tab_cashflow),
+                theme,
+            ))
             .child(
                 div()
                     .w_full()

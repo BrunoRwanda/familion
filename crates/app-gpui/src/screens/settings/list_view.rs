@@ -276,7 +276,8 @@ pub(super) fn render(
         )
         // Account group
         .children(
-            show_account.then(|| settings_section_label(t(loc, |m| m.settings.section_account), theme)),
+            show_account
+                .then(|| settings_section_label(t(loc, |m| m.settings.section_account), theme)),
         )
         .children(show_profile.then(|| {
             settings_list_row_with_leading(
@@ -375,8 +376,9 @@ pub(super) fn render(
         )
         // Security & App group
         .children(
-            show_security
-                .then(|| settings_section_label(t(loc, |m| m.settings.section_security_app), theme)),
+            show_security.then(|| {
+                settings_section_label(t(loc, |m| m.settings.section_security_app), theme)
+            }),
         )
         .children(show_devices.then(|| {
             settings_list_row(
