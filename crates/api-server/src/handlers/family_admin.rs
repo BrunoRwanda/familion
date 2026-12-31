@@ -28,7 +28,10 @@ pub(crate) fn validate_creator_protection(
         } else {
             "errors.cannot_demote_family_creator"
         };
-        return Err(ApiError::forbidden(umuryango_i18n::t_dyn(locale, key), locale));
+        return Err(ApiError::forbidden(
+            umuryango_i18n::t_dyn(locale, key),
+            locale,
+        ));
     }
     Ok(())
 }

@@ -280,7 +280,10 @@ pub async fn create_project(
     let target_time = if payload.item_kind == ProjectItemKind::Task {
         match payload.target_time.as_deref() {
             Some(raw) => normalize_target_time(raw).map_err(|_| {
-                ApiError::validation(t(user.locale, |m| m.errors.invalid_time_format), user.locale)
+                ApiError::validation(
+                    t(user.locale, |m| m.errors.invalid_time_format),
+                    user.locale,
+                )
             })?,
             None => None,
         }

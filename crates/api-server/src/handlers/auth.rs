@@ -347,7 +347,10 @@ pub async fn register(
         .filter(|s| !s.is_empty())
     {
         let claims = decode_google_signup_token(tok, &data.jwt_secret).map_err(|_| {
-            ApiError::conflict(umuryango_i18n::t(loc, |m| m.auth.google_signup_expired), loc)
+            ApiError::conflict(
+                umuryango_i18n::t(loc, |m| m.auth.google_signup_expired),
+                loc,
+            )
         })?;
         (Some(claims.sub), claims.email, claims.avatar_url)
     } else {
