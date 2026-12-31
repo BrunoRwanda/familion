@@ -182,6 +182,7 @@ impl RootView {
         let web_notif_prompt_open = {
             crate::web_platform::request_web_notification_permission();
             !crate::web_platform::is_web_notification_granted()
+                && !crate::web_platform::is_web_notification_denied()
         };
         #[cfg(not(target_arch = "wasm32"))]
         let web_notif_prompt_open = false;
@@ -678,20 +679,13 @@ impl RootView {
             return None;
         }
         #[cfg(target_arch = "wasm32")]
-        if crate::web_platform::is_web_notification_granted() {
+        if crate::web_platform::is_web_notification_granted()
+            || crate::web_platform::is_web_notification_denied()
+        {
             return None;
         }
         let loc = self.state.locale;
-        #[cfg(target_arch = "wasm32")]
-        let is_denied = crate::web_platform::is_web_notification_denied();
-        #[cfg(not(target_arch = "wasm32"))]
-        let is_denied = false;
-
-        let desc = if is_denied {
-            umuryango_i18n::t(loc, |m| m.notifications.web_prompt_denied_desc)
-        } else {
-            umuryango_i18n::t(loc, |m| m.notifications.web_prompt_desc)
-        };
+        let desc = umuryango_i18n::t(loc, |m| m.notifications.web_prompt_desc);
 
         Some(
             div()
@@ -754,7 +748,7 @@ impl RootView {
                                     cx.notify();
                                 })),
                         )
-                        .children((!is_denied).then(|| {
+                        .child(
                             Button::new("web-notif-allow-btn")
                                 .variant(ButtonVariant::Default)
                                 .size(ButtonSize::Xs)
@@ -765,8 +759,8 @@ impl RootView {
                                     crate::web_platform::request_web_notification_permission();
                                     this.web_notif_prompt_open = false;
                                     cx.notify();
-                                }))
-                        })),
+                                })),
+                        ),
                 )
                 .into_any_element(),
         )
