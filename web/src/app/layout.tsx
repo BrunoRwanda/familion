@@ -41,7 +41,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${anton.variable} ${jakarta.variable} ${baiJamjuree.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen bg-editorial-canvas text-editorial-ink antialiased">
+      <body
+        className="min-h-screen bg-editorial-canvas text-editorial-ink antialiased"
+        suppressHydrationWarning
+      >
         <Toaster>{children}</Toaster>
       </body>
     </html>
